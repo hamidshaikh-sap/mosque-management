@@ -1,3 +1,4 @@
+import { isVerifiedConnection } from '@mosque/db';
 import { z } from 'zod';
 
 const Origin = z
@@ -42,6 +43,14 @@ const Env = z
     for (const name of ['PUBLIC_ORIGIN', 'STAFF_ORIGIN', 'OIDC_ISSUER'] as const) {
       if (!env[name].startsWith('https://'))
         ctx.addIssue({ code: 'custom', path: [name], message: 'Production needs HTTPS.' });
+    }
+    for (const name of ['DATABASE_API_URL', 'DATABASE_PUBLIC_URL'] as const) {
+      if (!isVerifiedConnection(env[name]))
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: 'Production needs ?sslmode=verify-full.',
+        });
     }
     if (!env.OIDC_CLIENT_SECRET)
       ctx.addIssue({

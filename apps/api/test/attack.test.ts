@@ -304,21 +304,28 @@ describe('B. sign-in and return address', () => {
     );
     expect(() => guardRequest(h.config, request('/healthz'), reply)).not.toThrow();
   });
+  const production = {
+    NODE_ENV: 'production',
+    DATABASE_API_URL: 'postgres://db.example/mosque?sslmode=verify-full',
+    DATABASE_PUBLIC_URL: 'postgres://db.example/mosque?sslmode=verify-full',
+    PUBLIC_ORIGIN: 'https://mosque.example',
+    STAFF_ORIGIN: 'https://staff.example',
+    OIDC_ISSUER: 'https://id.example',
+    OIDC_CLIENT_ID: 'c',
+    OIDC_CLIENT_SECRET: 's',
+    OIDC_MFA_ACR: 'mfa',
+  };
   it('B5 two ports on one host name are not accepted as separate hosts', () => {
     // Cookies ignore the port, so both sites would receive both session cookies.
     expect(() =>
-      readConfig({
-        NODE_ENV: 'production',
-        DATABASE_API_URL: 'x',
-        DATABASE_PUBLIC_URL: 'x',
-        PUBLIC_ORIGIN: 'https://mosque.example',
-        STAFF_ORIGIN: 'https://mosque.example:8443',
-        OIDC_ISSUER: 'https://id.example',
-        OIDC_CLIENT_ID: 'c',
-        OIDC_CLIENT_SECRET: 's',
-        OIDC_MFA_ACR: 'mfa',
-      }),
-    ).toThrow();
+      readConfig({ ...production, STAFF_ORIGIN: 'https://mosque.example:8443' }),
+    ).toThrow(/STAFF_ORIGIN/);
+  });
+  it('production refuses a database connection that nobody checks', () => {
+    expect(readConfig(production).NODE_ENV).toBe('production');
+    for (const name of ['DATABASE_API_URL', 'DATABASE_PUBLIC_URL'])
+      for (const url of ['postgres://db.example/mosque', 'postgres://db.example/m?sslmode=require'])
+        expect(() => readConfig({ ...production, [name]: url })).toThrow(new RegExp(name));
   });
   it('B6 a public session with MFA is useless on the staff host', async () => {
     const { token } = await signIn(account('crosser'), '', 'public');

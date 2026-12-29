@@ -64,7 +64,7 @@ it('treats any error it does not recognise as unknown', () => {
 
 describe('settings', () => {
   const good = {
-    DATABASE_WORKER_URL: 'postgres://x',
+    DATABASE_WORKER_URL: 'postgres://x/y?sslmode=verify-full',
     STAFF_ORIGIN: 'https://staff.example.org',
     SMTP_URL: 'smtps://mail.example.org',
     MAIL_FROM: 'no-reply@example.org',
@@ -74,10 +74,13 @@ describe('settings', () => {
     expect(() => readConfig({ ...good, SMTP_URL: 'ftp://planted' })).not.toThrow(/planted/);
     expect(() => readConfig({ ...good, MAIL_FROM: undefined })).toThrow(/MAIL_FROM/);
   });
-  it('refuses plain staff links in production', () => {
+  it('refuses plain staff links and an unchecked database in production', () => {
     expect(readConfig({ ...good, NODE_ENV: 'production' }).STAFF_ORIGIN).toBe(good.STAFF_ORIGIN);
     expect(() =>
       readConfig({ ...good, NODE_ENV: 'production', STAFF_ORIGIN: 'http://staff.example.org' }),
     ).toThrow(/STAFF_ORIGIN/);
+    expect(() =>
+      readConfig({ ...good, NODE_ENV: 'production', DATABASE_WORKER_URL: 'postgres://x/y' }),
+    ).toThrow(/DATABASE_WORKER_URL/);
   });
 });

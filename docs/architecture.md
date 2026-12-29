@@ -73,6 +73,22 @@ Public pages carry an `ETag` made from the answer itself and `Cache-Control: pub
 
 The rules live in `packages/domain/src/freshness.ts` and are the same for phones and TVs: check every 30 seconds, stop saying "current" after 60 seconds without a successful check, and hide times at the earliest of local midnight, source expiry or six hours. If the device clock cannot be trusted, hide them.
 
+## Running it
+
+Four images come from one [Dockerfile](../Dockerfile): web, API, worker and a database tool. They run as an ordinary user, write nothing to disk, and get every setting from outside. Staging and production run the same digests.
+
+```
+Visitor ── load balancer ── web ×2 ── API ×2 ── PostgreSQL 18 + standby
+                                       worker ×2 ┘
+```
+
+- [infra](../infra) describes this for Amazon's London region, with one copy of each program in each of two zones. It is code only. Any host that runs containers and PostgreSQL 18 will do.
+- The API and the worker refuse to start in production unless the database connection is encrypted and the server's certificate is checked.
+- **Database changes only add.** During a release, and after a rollback, the older programs use the same database. A test refuses a migration that takes something away.
+- A single mosque can be restored from an isolated copy without touching the others. [restore.ts](../packages/db/src/restore.ts) states for each table what may come back. Access, queued messages and erased records do not.
+
+[Runbooks](runbooks) say who does what. [Evidence](evidence) records what was measured, and what was not.
+
 ## Leaving things out on purpose
 
 No Redis, Kafka, Kubernetes, native app, public chat or AI. Add one only when a measurement shows the need and a named person will run it.

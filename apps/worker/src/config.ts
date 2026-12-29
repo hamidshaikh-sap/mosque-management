@@ -1,3 +1,4 @@
+import { isVerifiedConnection } from '@mosque/db';
 import { z } from 'zod';
 
 const Env = z
@@ -12,11 +13,18 @@ const Env = z
     MAIL_FROM: z.string().min(3),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === 'production' && !env.STAFF_ORIGIN.startsWith('https://'))
+    if (env.NODE_ENV !== 'production') return;
+    if (!env.STAFF_ORIGIN.startsWith('https://'))
       ctx.addIssue({
         code: 'custom',
         path: ['STAFF_ORIGIN'],
         message: 'Production needs HTTPS.',
+      });
+    if (!isVerifiedConnection(env.DATABASE_WORKER_URL))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DATABASE_WORKER_URL'],
+        message: 'Production needs ?sslmode=verify-full.',
       });
   });
 export type Config = z.output<typeof Env>;
