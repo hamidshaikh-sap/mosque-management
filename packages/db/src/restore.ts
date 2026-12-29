@@ -145,6 +145,12 @@ export async function restoreSite(o: {
   await Promise.all([copy.connect(), live.connect()]);
   try {
     await requireTwoAlikeDatabases(copy, live);
+    // The worker writes the book also while a mosque is suspended, so it has to wait. The lock comes
+    // before the first look at the records, and ends with this connection.
+    await live.query(
+      `select pg_advisory_lock(hashtextextended('book:' || id, 0)) from registry.mosque where slug = $1`,
+      [o.slug],
+    );
     await copy.query('begin isolation level repeatable read read only');
     await live.query('begin isolation level repeatable read');
     const site = await holdSite(live, o.slug);

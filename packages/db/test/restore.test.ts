@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fridayInput, ordinaryInput } from '@mosque/domain/testing';
 import {
   RESTORE_RULES,
@@ -360,6 +360,27 @@ describe('one mosque', () => {
     expect(after['ops.outbox']).toEqual([]);
   });
 
+  it('waits for the worker to finish with the book, and holds it off after that', async () => {
+    await backUp();
+    const lock = `hashtextextended('book:' || '${IDS.a1}', 0)`;
+    await live.admin.query('begin');
+    await live.admin.query(`select pg_advisory_xact_lock(${lock})`);
+    let done = false;
+    const running = restore().then(() => {
+      done = true;
+    });
+    const blocked = `select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted`;
+    await vi.waitFor(async () => {
+      expect((await live.admin.query<{ n: number }>(blocked)).rows[0]?.n).toBe(1);
+    });
+    expect(done).toBe(false);
+    await live.admin.query('commit');
+    await running;
+    const { rows } = await live.admin.query<{ free: boolean }>(
+      `select pg_try_advisory_xact_lock(${lock}) as free`,
+    );
+    expect(rows[0]?.free).toBe(true);
+  });
   it('counts again what went back from a gift after the backup', async () => {
     await backUp();
     await atSite(
