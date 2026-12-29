@@ -56,6 +56,9 @@ describe.each(
       place: 'z',
       days: 'Mon',
       names: 'n',
+      amount: '£1',
+      least: '£1',
+      most: '£2',
     };
     for (const [key] of source) expect(t(key, values), key).not.toMatch(/[{}]/);
   });
