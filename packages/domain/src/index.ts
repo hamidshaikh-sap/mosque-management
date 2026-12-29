@@ -8,3 +8,4 @@ export * from './postcode.js';
 export * from './audit.js';
 export * from './events.js';
 export * from './messages.js';
+export * from './operations.js';
