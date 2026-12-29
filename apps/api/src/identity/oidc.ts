@@ -21,6 +21,9 @@ export interface Attempt {
 /** Staff must have signed in at the provider within half a day. This also makes it report when. */
 const STAFF_MAX_AGE_S = 12 * 3600;
 
+/** Nobody can sign in for now. People already signed in, and visitors, are not affected. */
+export class ProviderUnavailable extends Error {}
+
 @Injectable()
 export class OidcProvider {
   private discovered: Promise<oidc.Configuration> | undefined;
@@ -114,7 +117,7 @@ export class OidcProvider {
       .catch((error: unknown) => {
         // Try again on the next sign-in instead of keeping a failed lookup.
         this.discovered = undefined;
-        throw error;
+        throw new ProviderUnavailable('The identity provider did not answer', { cause: error });
       });
     return this.discovered;
   }

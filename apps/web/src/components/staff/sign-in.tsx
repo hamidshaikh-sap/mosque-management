@@ -6,6 +6,8 @@ const PROBLEMS: Record<string, string> = {
   expired: 'That sign-in took too long or was already used. Start again.',
   failed:
     'The sign-in could not be confirmed. Start again. If it fails twice, ask your site administrator.',
+  unavailable:
+    'The sign-in service is not answering. Try again in a few minutes. Visitors still see the approved times. If a time must change now, use the office notice and call the backup custodian.',
   signed_out: 'You are signed out.',
 };
 

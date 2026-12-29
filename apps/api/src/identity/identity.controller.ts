@@ -6,6 +6,7 @@ import { CONFIG, type Config } from '../config.js';
 import { Endpoint, Input, type InputOf } from '../http/endpoint.js';
 import { COOKIE, cookieName, Cred, LOGIN_COOKIE, originOf, sessionToken } from '../http/session.js';
 import { IdentityService } from './identity.service.js';
+import { ProviderUnavailable } from './oidc.js';
 
 @Controller()
 export class IdentityController {
@@ -20,15 +21,25 @@ export class IdentityController {
     @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
   ) {
-    const { url, id } = await this.identity.begin(request.site, {
-      returnTo: query.returnTo,
-      stepUp: query.stepUp === '1',
-      invitationToken: query.invitation,
-    });
+    void reply.header('cache-control', 'no-store');
+    const started = await this.identity
+      .begin(request.site, {
+        returnTo: query.returnTo,
+        stepUp: query.stepUp === '1',
+        invitationToken: query.invitation,
+      })
+      .catch((error: unknown) => {
+        if (error instanceof ProviderUnavailable) return null;
+        throw error;
+      });
+    if (!started) {
+      request.log.warn({ requestId: request.id }, 'sign-in provider unavailable');
+      const origin = originOf(this.config, request.site);
+      return reply.redirect(`${origin}/sign-in?problem=unavailable`, 302);
+    }
     return reply
-      .setCookie(LOGIN_COOKIE, id, { ...COOKIE, maxAge: 600 })
-      .header('cache-control', 'no-store')
-      .redirect(url, 302);
+      .setCookie(LOGIN_COOKIE, started.id, { ...COOKIE, maxAge: 600 })
+      .redirect(started.url, 302);
   }
 
   @Endpoint(routes.callback)
