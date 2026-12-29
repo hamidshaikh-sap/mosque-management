@@ -2,6 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { atSite, enableModule, insertFinance, insertSession, siteOf } from '@mosque/db/testing';
 import { declarationText } from '@mosque/domain';
 import { startStandIn, type StandIn, type StandInEvent } from '@mosque/payments/stand-in';
+import { createApp } from '../src/app.js';
+import { csrfToken } from '../src/http/session.js';
 import { IDS, startHarness, type Harness, type SiteKey } from './harness.js';
 
 let h: Harness;
@@ -651,6 +653,79 @@ describe('giving', () => {
     h.setNow(START);
   });
 
+  it('says that nothing was paid only when that is known', async () => {
+    const body = { pence: 1200, language: 'en', giftAid: null };
+    const campaign = await made('tre', '/campaigns', {
+      fundId: fixture.zakat,
+      title: 'Stopped after a gift',
+      about: 'A fictional campaign for testing',
+      leastPence: 100,
+      mostPence: 9000,
+      opens: { date: '2027-07-05', time: { time: '14:00' } },
+      closes: { date: '2027-07-20', time: { time: '14:00' } },
+    });
+    await approve('campaign', campaign.id);
+    /** Somebody opens the page, and pays or not. No signed message has arrived. */
+    const opened = async (campaignId: unknown, pays: boolean) => {
+      const same = key();
+      const { json } = await open('/gifts', { ...body, campaignId }, { key: same });
+      const page = pageOf(String(json.url));
+      if (pays) await company.pay(page.id, { quiet: true });
+      return { page: page.id, again: () => open('/gifts', { ...body, campaignId }, { key: same }) };
+    };
+    const [paid, left] = [await opened(campaign.id, true), await opened(campaign.id, false)];
+    const [late, unseen] = [
+      await opened(fixture.campaign, true),
+      await opened(fixture.campaign, false),
+    ];
+    const silent = () => {
+      company.fail(...Array.from({ length: 3 }, () => ({ status: 500, code: 'api_down' })));
+    };
+    // The company does not answer, so nobody knows. The page is left as it is.
+    silent();
+    expect(await codeOf(unseen.again())).toEqual([409, 'maybe_paid']);
+    expect(company.session(unseen.page).status).toBe('open');
+
+    await post('tre', `/campaigns/${String(campaign.id)}/stop`);
+    expect(await codeOf(paid.again())).toEqual([409, 'maybe_paid']);
+    // This page could be closed, so nobody paid on it, and nobody will.
+    expect(await codeOf(left.again())).toEqual([409, 'campaign_closed']);
+    expect(company.session(left.page).status).toBe('expired');
+    expect(await codeOf(left.again()), 'and once more').toEqual([409, 'campaign_closed']);
+
+    h.advance(36 * MINUTE);
+    const answer = await late.again();
+    expect([answer.status, answer.json.code]).toEqual([409, 'maybe_paid']);
+    expect(answer.json.detail).not.toMatch(/nothing was paid/i);
+    silent();
+    expect(await codeOf(unseen.again()), 'over, and no answer').toEqual([409, 'maybe_paid']);
+    h.setNow(START);
+  }, 20_000);
+
+  it('takes nothing for Gift Aid that would start another cell or row at HMRC', async () => {
+    const before = await count('finance.gift');
+    for (const bad of [
+      { house: '7\tLS6 2AB\t\t\t05/07/27\t9000' },
+      { house: '7\nMr\tAnn' },
+      { firstName: 'Ann\u2028Mr' },
+      { lastName: 'Be\u0085' },
+      { title: 'Mr\r' + 'x' },
+      { house: '4242 4242 4242 4242' },
+    ])
+      expect(
+        await codeOf(
+          open('/gifts', {
+            campaignId: fixture.campaign,
+            pence: 2500,
+            language: 'en',
+            giftAid: { ...giftAid(2500), ...bad },
+          }),
+        ),
+        JSON.stringify(bad),
+      ).toEqual([400, 'invalid_request']);
+    expect(await count('finance.gift')).toBe(before);
+  });
+
   it('opens no second page for a gift that is finished', async () => {
     const o = { key: key() };
     const body = { campaignId: fixture.campaign, pence: 1500, language: 'en', giftAid: null };
@@ -876,8 +951,12 @@ describe('entries by people', () => {
       corrects: wrong?.id,
       purpose: 'It was entered twice',
     });
-    expect(fix).toMatchObject({ kind: 'correction', pence: 1000, parts: [] });
-    // The reviewer sees which entry goes away, not only a number.
+    // The reviewer sees which entry goes away and from which fund, not only a number.
+    expect(fix).toMatchObject({
+      kind: 'correction',
+      pence: 1000,
+      parts: [{ fund: { id: fixture.zakat }, pence: 1000 }],
+    });
     expect(fix.corrects).toEqual({
       id: wrong?.id,
       kind: 'payment_out',
@@ -885,7 +964,8 @@ describe('entries by people', () => {
       purpose: wrong?.purpose,
       bookedOn: wrong?.bookedOn,
     });
-    await approve('entry', fix.id);
+    expect(await codeOf(decide('rev', 'entry', fix.id))).toEqual([409, 'say_independent']);
+    await approve('entry', fix.id, { independent: true });
     expect(await balance(fixture.zakat)).toBe(held + 1000);
     const [back, first] = await itemsOf('tre', `/journal?limit=2&fundId=${fixture.zakat}`);
     expect(back).toMatchObject({ purpose: 'It was entered twice', correctable: false });
@@ -1058,6 +1138,10 @@ describe('Gift Aid', () => {
     });
     expect((await mark({ held: true })).json).toMatchObject({ sentOn: '2027-07-05', held: true });
     await approve('entry', early.id);
+    // Whoever approves it sees what the claim asked for and what HMRC has paid.
+    expect((await itemsOf('rev', '/entries?limit=1'))[0]).toMatchObject({
+      claim: { id: claim.id, sentOn: '2027-07-05', asksPence: claim.asksPence, paidPence: 100 },
+    });
     const much = await received(Number(claim.asksPence) - 99);
     expect(await codeOf(decide('rev', 'entry', much.id))).toEqual([409, 'claim_overpaid']);
     expect((await itemsOf('rev', '/claims'))[0]).toMatchObject({ id: claim.id, paidPence: 100 });
@@ -1068,7 +1152,7 @@ describe('Gift Aid', () => {
       corrects: entry?.id,
       purpose: 'Wrong amount',
     });
-    await approve('entry', fix.id);
+    await approve('entry', fix.id, { independent: true });
     expect((await itemsOf('rev', '/claims'))[0]).toMatchObject({ paidPence: 0 });
     expect(await codeOf(post('tre', '/claims'))).toEqual([409, 'claim_empty']);
 
@@ -1115,6 +1199,40 @@ describe('a bank statement', () => {
       expect((await explain('tre', e.journalId)).status).toBe(200);
     expect(await codeOf(explain('rev', waiting[0]?.journalId))).toEqual([403, 'forbidden']);
     expect(await codeOf(explain('tre', IDS.a1))).toEqual([404, 'not_found']);
+    for (const nothing of ['xxx', '...', '12 34'])
+      expect(await codeOf(explain('tre', waiting[0]?.journalId, nothing)), nothing).toEqual([
+        400,
+        'invalid_request',
+      ]);
+
+    // Somebody who is treasurer and reviewer explains one of them, so another person has to check.
+    const one = waiting.at(-1);
+    expect((await explain('both', one?.journalId, 'It arrives next week')).status).toBe(200);
+    expect((await itemsOf('rev', `${at}/entries`)).at(-1)).toMatchObject({
+      explainedBy: 'Person both',
+    });
+    await move('tre', 'ready');
+    const seen = (as: string) => get(as, at).then((r) => r.json);
+    const { workedBy, explained, bookPence } = await seen('rev');
+    expect(workedBy).toEqual(expect.arrayContaining(['Person tre', 'Person both']));
+    expect(explained).toEqual({
+      lines: 0,
+      linesPence: 0,
+      entries: waiting.length,
+      entriesPence: waiting.reduce((sum, w) => sum + Number(w.pence), 0),
+    });
+    const lastDay = `account = 'bank' and journal_id in (select id from finance.journal where booked_on <= $1)`;
+    const { rows } = await h.t.admin.query<{ n: string }>(
+      `select sum(pence) as n from finance.line where mosque_id = $2 and ${lastDay}`,
+      [open?.toOn, IDS.a1],
+    );
+    expect(bookPence).toBe(Number(rows[0]?.n));
+    expect([(await seen('both')).mine, (await seen('rev')).mine]).toEqual([true, false]);
+    expect(await codeOf(decide('both', 'statement', fixture.statement))).toEqual([
+      409,
+      'another_person',
+    ]);
+    await move('tre', 'matching');
 
     const note = { note: 'The second line is not the payment to the food bank' };
     expect(await codeOf(post('rev', `${at}/return`, note))).toEqual([409, 'statement_not_ready']);
@@ -1202,6 +1320,10 @@ describe('a bank statement', () => {
       openLines: 0,
     });
     expect(await itemsOf('tre', `${at}/lines?view=open`)).toEqual([]);
+    expect(await itemsOf('rev', `${at}/lines?view=explained`)).toMatchObject([
+      { text: 'INTEREST', explanation: 'Interest from the bank', answeredBy: 'Person tre' },
+    ]);
+    expect((await get('rev', at)).json.explained).toMatchObject({ lines: 1, linesPence: 55 });
     expect((await itemsOf('rev', `${at}/lines?limit=1`))[0]).toMatchObject({
       match: { journalId: match?.journalId },
       could: [],
@@ -1209,6 +1331,118 @@ describe('a bank statement', () => {
     expect((await answer(paid, { open: true })).json).toMatchObject({ openLines: 1 });
     expect((await get('tre', at)).json).toMatchObject({ gap: 'statement_lines_open' });
     await goTo(START);
+  });
+});
+
+describe('a book that was made in test mode, on a platform that is live now', () => {
+  let live: Awaited<ReturnType<typeof createApp>>;
+  const ask = async (as: string | null, method: 'GET' | 'POST', path: string, body?: Json) => {
+    const host = as ? 'staff.localhost:3000' : 'localhost:3000';
+    const res = await live
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method,
+        url: as ? site(path) : `/v1/public/mosques/example-north${path}`,
+        remoteAddress: ip,
+        headers: {
+          host,
+          origin: `http://${host}`,
+          ...key(),
+          ...(as ? { cookie: `__Host-staff=${as}`, 'x-csrf-token': csrfToken(as) } : {}),
+        },
+        ...(body ? { payload: body } : {}),
+      });
+    return { status: res.statusCode, json: res.json<Json>() };
+  };
+  beforeAll(async () => {
+    live = await createApp(
+      {
+        ...h.config,
+        PAYMENTS_MODE: 'live',
+        // Built from parts, so that no scanner takes them for keys. The account is the same one.
+        PAYMENTS: {
+          [NORTH]: { key: `rk_${'live'}_Example0000001`, webhook: `whsec_${'E'.repeat(14)}` },
+        },
+        PAYMENTS_STAND_IN: undefined,
+      },
+      { now: () => h.now(), strictResponses: true, logStream: { write: () => undefined } },
+    );
+  });
+  afterAll(() => live.close());
+
+  it('stays a rehearsal: its receipts say so, and nobody can give to it', async () => {
+    const { reference } = await give({ pence: 5000, giftAid: giftAid(5000) });
+    await pay(reference);
+    expect((await ask(null, 'POST', '/gifts/status', { reference })).json).toMatchObject({
+      state: 'paid',
+      test: true,
+    });
+    expect((await ask(null, 'GET', '/giving')).json).toMatchObject({ test: false, charity: null });
+    expect(
+      await codeOf(
+        ask(null, 'POST', '/gifts', {
+          campaignId: fixture.campaign,
+          pence: 500,
+          language: 'en',
+          giftAid: null,
+        }),
+      ),
+    ).toEqual([409, 'giving_closed']);
+    expect((await ask('tre', 'GET', '')).json).toMatchObject({
+      test: false,
+      bookTest: true,
+      charity: { test: true, connected: false },
+    });
+  });
+
+  it('sends nothing to HMRC and pays nothing out', async () => {
+    const claim = await made('tre', '/claims');
+    const entry = await made('tre', '/entries', {
+      kind: 'payment_out',
+      payee: 'Example Food Bank',
+      purpose: 'Food parcels in July',
+      parts: [{ fundId: fixture.zakat, pence: 1 }],
+    });
+    const yes = (what: string, id: unknown) =>
+      ask('rev', 'POST', '/decisions', { what, id, result: 'approved', independent: true });
+    const no = [409, 'other_mode'];
+    expect(await codeOf(ask('rev', 'GET', `/claims/${String(claim.id)}/schedule`))).toEqual(no);
+    expect(await codeOf(yes('claim', claim.id))).toEqual(no);
+    expect(await codeOf(yes('entry', entry.id))).toEqual(no);
+    const refused = { result: 'refused', reason: 'Only a rehearsal' };
+    for (const [what, id] of [
+      ['claim', claim.id],
+      ['entry', entry.id],
+    ])
+      expect((await ask('rev', 'POST', '/decisions', { what, id, ...refused })).status).toBe(200);
+    expect(await codeOf(ask('tre', 'POST', '/claims'))).toEqual(no);
+    expect(
+      await codeOf(
+        ask('tre', 'POST', '/entries', {
+          kind: 'payment_out',
+          payee: 'Example Food Bank',
+          purpose: 'Food parcels in July',
+          parts: [{ fundId: fixture.zakat, pence: 1 }],
+        }),
+      ),
+    ).toEqual(no);
+  });
+
+  it('never becomes a real one', async () => {
+    const { charity } = (await ask('tre', 'GET', '')).json as { charity: Json };
+    const same = ['legalName', 'register', 'registerNumber', 'hmrcRef', 'providerAccount'];
+    const real = await ask('tre', 'POST', '/charities', {
+      ...Object.fromEntries(same.map((k) => [k, charity[k]])),
+      bankEnding: '1234',
+      authority: 'Minutes of 1 July 2027, item 4 (fictional)',
+    });
+    expect([real.status, real.json.test], JSON.stringify(real.json)).toEqual([201, false]);
+    const id = real.json.id;
+    expect(
+      await codeOf(ask('rev', 'POST', '/decisions', { what: 'charity', id, result: 'approved' })),
+    ).toEqual([409, 'other_mode']);
+    await decide('rev', 'charity', id, { result: 'refused', reason: 'Only a rehearsal' });
   });
 });
 

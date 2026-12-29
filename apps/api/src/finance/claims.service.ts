@@ -3,16 +3,20 @@ import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { Database, once, type Credential, type SiteTx } from '@mosque/db';
 import { claim, claimItem, declaration, fund, gift } from '@mosque/db/schema/finance';
 import { giftAidShares, localDateAt, SCHEDULE_HEAD, scheduleRow } from '@mosque/domain';
+import { Payments } from '@mosque/payments';
 import { ApiProblem, notFound } from '../http/problem.js';
 import { decodeCursor, namesOf, pageOf, UUID, type Paging } from '../registry/shared.js';
-import { checked, eitherOfThem, explain, peopleOf, preparedNow } from './shared.js';
+import { checked, eitherOfThem, explain, peopleOf, preparedNow, sameMode } from './shared.js';
 
 type ClaimRow = typeof claim.$inferSelect;
 
 /** Gift Aid claims. The database chooses the gifts. Nothing is sent to HMRC from here. */
 @Injectable()
 export class ClaimsService {
-  constructor(private readonly database: Database) {}
+  constructor(
+    private readonly database: Database,
+    private readonly payments: Payments,
+  ) {}
 
   list(credential: Credential, mosqueId: string, paging: Paging) {
     return this.database.withSite(credential, mosqueId, 'finance:read', async (tx) => {
@@ -30,6 +34,7 @@ export class ClaimsService {
 
   prepare(credential: Credential, mosqueId: string, key: string) {
     return this.write(credential, mosqueId, async (tx) => {
+      await sameMode(tx, this.payments);
       const { body } = await once(tx, { key, route: 'prepareClaim', body: {} }, async () => {
         const [made] = await tx.db
           .insert(claim)
@@ -48,6 +53,7 @@ export class ClaimsService {
   schedule(credential: Credential, mosqueId: string, claimId: string) {
     return eitherOfThem(this.database, credential, mosqueId, async (tx) => {
       const view = await oneClaim(tx, claimId);
+      await sameMode(tx, this.payments);
       const rows = await tx.db
         .select({ donor: declaration, paidAt: gift.paidAt, pence: claimItem.pence })
         .from(claimItem)
@@ -102,7 +108,7 @@ async function oneClaim(tx: SiteTx, claimId: string) {
   return view;
 }
 
-async function claimViews(tx: SiteTx, rows: ClaimRow[]) {
+export async function claimViews(tx: SiteTx, rows: ClaimRow[]) {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const sum = (kind: 'gift' | 'give_back') =>

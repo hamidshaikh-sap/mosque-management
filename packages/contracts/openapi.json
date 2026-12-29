@@ -190,7 +190,7 @@
         "properties": {
           "explanation": {
             "type": "string",
-            "minLength": 3,
+            "minLength": 1,
             "maxLength": 300
           }
         },
@@ -204,7 +204,7 @@
         "properties": {
           "explanation": {
             "type": "string",
-            "minLength": 3,
+            "minLength": 1,
             "maxLength": 500
           }
         },
@@ -1242,7 +1242,7 @@
             "properties": {
               "explanation": {
                 "type": "string",
-                "minLength": 3,
+                "minLength": 1,
                 "maxLength": 300
               }
             },
@@ -1883,45 +1883,6 @@
         ],
         "additionalProperties": false
       },
-      "StatementEntry": {
-        "type": "object",
-        "properties": {
-          "journalId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string",
-            "description": "Its purpose, or the payment company’s own number."
-          },
-          "bookedOn": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "pence": {
-            "type": "integer",
-            "description": "Whole pence in pounds sterling."
-          },
-          "explanation": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "journalId",
-          "kind",
-          "label",
-          "bookedOn",
-          "pence",
-          "explanation"
-        ],
-        "additionalProperties": false,
-        "description": "In the book, and not on the statement."
-      },
       "ImportInput": {
         "type": "object",
         "properties": {
@@ -2058,6 +2019,52 @@
           "itemId"
         ],
         "additionalProperties": false
+      },
+      "StatementEntry": {
+        "type": "object",
+        "properties": {
+          "journalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Its purpose, or the payment company’s own number."
+          },
+          "bookedOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "explanation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "explainedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "journalId",
+          "kind",
+          "label",
+          "bookedOn",
+          "pence",
+          "explanation",
+          "explainedBy"
+        ],
+        "additionalProperties": false,
+        "description": "In the book, and not on the statement."
       },
       "RoomBookingInput": {
         "type": "object",
@@ -2560,7 +2567,7 @@
               "independent": {
                 "type": "boolean",
                 "default": false,
-                "description": "For a payment out: you and your family gain nothing from it."
+                "description": "For a payment out or a correction: you and your family gain nothing from it."
               }
             },
             "required": [
@@ -4416,100 +4423,6 @@
         ],
         "additionalProperties": false
       },
-      "StatementLine": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "onDay": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "text": {
-            "type": "string"
-          },
-          "pence": {
-            "type": "integer",
-            "description": "Whole pence in pounds sterling."
-          },
-          "match": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "journalId": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "kind": {
-                "type": "string"
-              },
-              "label": {
-                "type": "string",
-                "description": "Its purpose, or the payment company’s own number."
-              },
-              "bookedOn": {
-                "$ref": "#/components/schemas/LocalDate"
-              }
-            },
-            "required": [
-              "journalId",
-              "kind",
-              "label",
-              "bookedOn"
-            ],
-            "additionalProperties": false
-          },
-          "explanation": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "could": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "journalId": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "kind": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string",
-                  "description": "Its purpose, or the payment company’s own number."
-                },
-                "bookedOn": {
-                  "$ref": "#/components/schemas/LocalDate"
-                }
-              },
-              "required": [
-                "journalId",
-                "kind",
-                "label",
-                "bookedOn"
-              ],
-              "additionalProperties": false
-            },
-            "description": "Entries of the same amount without a line, nearest day first. A person chooses."
-          }
-        },
-        "required": [
-          "id",
-          "onDay",
-          "text",
-          "pence",
-          "match",
-          "explanation",
-          "could"
-        ],
-        "additionalProperties": false
-      },
       "StaffTime": {
         "type": "object",
         "properties": {
@@ -4706,6 +4619,107 @@
           "next",
           "unconfirmedBefore",
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "StatementLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "onDay": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "text": {
+            "type": "string"
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "match": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "journalId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "description": "Its purpose, or the payment company’s own number."
+              },
+              "bookedOn": {
+                "$ref": "#/components/schemas/LocalDate"
+              }
+            },
+            "required": [
+              "journalId",
+              "kind",
+              "label",
+              "bookedOn"
+            ],
+            "additionalProperties": false
+          },
+          "explanation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answeredBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "could": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "journalId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Its purpose, or the payment company’s own number."
+                },
+                "bookedOn": {
+                  "$ref": "#/components/schemas/LocalDate"
+                }
+              },
+              "required": [
+                "journalId",
+                "kind",
+                "label",
+                "bookedOn"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Entries of the same amount without a line, nearest day first. A person chooses."
+          }
+        },
+        "required": [
+          "id",
+          "onDay",
+          "text",
+          "pence",
+          "match",
+          "explanation",
+          "answeredBy",
+          "could"
         ],
         "additionalProperties": false
       },
@@ -5747,123 +5761,6 @@
         ],
         "additionalProperties": false
       },
-      "BankStatement": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "fromOn": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "toOn": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "openingPence": {
-            "type": "integer",
-            "description": "Whole pence in pounds sterling."
-          },
-          "closingPence": {
-            "type": "integer",
-            "description": "Whole pence in pounds sterling."
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "matching",
-              "ready",
-              "approved",
-              "dropped"
-            ]
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Why the reviewer sent it back."
-          },
-          "gap": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "What still keeps it from being closed."
-          },
-          "lines": {
-            "type": "integer"
-          },
-          "openLines": {
-            "type": "integer"
-          },
-          "openEntries": {
-            "type": "integer"
-          },
-          "preparedBy": {
-            "type": "string"
-          },
-          "preparedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "mine": {
-            "type": "boolean",
-            "description": "You prepared it, so somebody else has to check it."
-          },
-          "result": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "approved",
-              "refused",
-              null
-            ]
-          },
-          "reviewedBy": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "reviewedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "fromOn",
-          "toOn",
-          "openingPence",
-          "closingPence",
-          "state",
-          "note",
-          "gap",
-          "lines",
-          "openLines",
-          "openEntries",
-          "preparedBy",
-          "preparedAt",
-          "mine",
-          "result",
-          "reviewedBy",
-          "reviewedAt",
-          "reason"
-        ],
-        "additionalProperties": false
-      },
       "MoneyEntryInput": {
         "oneOf": [
           {
@@ -6279,123 +6176,6 @@
           "finance:review"
         ]
       },
-      "Charity": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "legalName": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 120
-          },
-          "register": {
-            "$ref": "#/components/schemas/CharityRegister"
-          },
-          "registerNumber": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 20
-          },
-          "hmrcRef": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "minLength": 3,
-            "maxLength": 20,
-            "description": "What HMRC calls the charity. Null when it has no Gift Aid."
-          },
-          "providerAccount": {
-            "type": "string",
-            "pattern": "^acct_[A-Za-z0-9]{8,64}$"
-          },
-          "bankEnding": {
-            "type": "string",
-            "pattern": "^\\d{4}$"
-          },
-          "authority": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 300,
-            "description": "Where the trustees’ decision is written."
-          },
-          "connected": {
-            "type": "boolean",
-            "description": "Whether the server has a key for this payment account."
-          },
-          "endedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "preparedBy": {
-            "type": "string"
-          },
-          "preparedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "mine": {
-            "type": "boolean",
-            "description": "You prepared it, so somebody else has to check it."
-          },
-          "result": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "approved",
-              "refused",
-              null
-            ]
-          },
-          "reviewedBy": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "reviewedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "legalName",
-          "register",
-          "registerNumber",
-          "hmrcRef",
-          "providerAccount",
-          "bankEnding",
-          "authority",
-          "connected",
-          "endedAt",
-          "preparedBy",
-          "preparedAt",
-          "mine",
-          "result",
-          "reviewedBy",
-          "reviewedAt",
-          "reason"
-        ],
-        "additionalProperties": false
-      },
       "EventDate": {
         "type": "object",
         "properties": {
@@ -6497,6 +6277,128 @@
           "endsAt",
           "cancelled",
           "booking"
+        ],
+        "additionalProperties": false
+      },
+      "Charity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "register": {
+            "$ref": "#/components/schemas/CharityRegister"
+          },
+          "registerNumber": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 20
+          },
+          "hmrcRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 20,
+            "description": "What HMRC calls the charity. Null when it has no Gift Aid."
+          },
+          "providerAccount": {
+            "type": "string",
+            "pattern": "^acct_[A-Za-z0-9]{8,64}$"
+          },
+          "bankEnding": {
+            "type": "string",
+            "pattern": "^\\d{4}$"
+          },
+          "authority": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "description": "Where the trustees’ decision is written."
+          },
+          "test": {
+            "type": "boolean",
+            "description": "Entered in test mode. Nothing in its book is real, and it stays like that."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Whether the server has a key for this payment account, in the same mode."
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it or worked on it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "legalName",
+          "register",
+          "registerNumber",
+          "hmrcRef",
+          "providerAccount",
+          "bankEnding",
+          "authority",
+          "test",
+          "connected",
+          "endedAt",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
         ],
         "additionalProperties": false
       },
@@ -6798,7 +6700,7 @@
           },
           "mine": {
             "type": "boolean",
-            "description": "You prepared it, so somebody else has to check it."
+            "description": "You prepared it or worked on it, so somebody else has to check it."
           },
           "result": {
             "type": [
@@ -7066,7 +6968,7 @@
           },
           "mine": {
             "type": "boolean",
-            "description": "You prepared it, so somebody else has to check it."
+            "description": "You prepared it or worked on it, so somebody else has to check it."
           },
           "result": {
             "type": [
@@ -7111,6 +7013,164 @@
           "state",
           "stoppedAt",
           "stoppedBy",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "BankStatement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "toOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "openingPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "closingPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "matching",
+              "ready",
+              "approved",
+              "dropped"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the reviewer sent it back."
+          },
+          "gap": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What still keeps it from being closed."
+          },
+          "lines": {
+            "type": "integer"
+          },
+          "openLines": {
+            "type": "integer"
+          },
+          "openEntries": {
+            "type": "integer"
+          },
+          "explained": {
+            "type": "object",
+            "properties": {
+              "lines": {
+                "type": "integer"
+              },
+              "linesPence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              },
+              "entries": {
+                "type": "integer"
+              },
+              "entriesPence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              }
+            },
+            "required": [
+              "lines",
+              "linesPence",
+              "entries",
+              "entriesPence"
+            ],
+            "additionalProperties": false,
+            "description": "What has an explanation in place of a match."
+          },
+          "bookPence": {
+            "type": "integer",
+            "description": "At the bank on the last day, as the book has it."
+          },
+          "workedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who entered, matched, explained or finished it. None of them can approve it."
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it or worked on it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "fromOn",
+          "toOn",
+          "openingPence",
+          "closingPence",
+          "state",
+          "note",
+          "gap",
+          "lines",
+          "openLines",
+          "openEntries",
+          "explained",
+          "bookPence",
+          "workedBy",
           "preparedBy",
           "preparedAt",
           "mine",
@@ -7221,7 +7281,7 @@
           },
           "mine": {
             "type": "boolean",
-            "description": "You prepared it, so somebody else has to check it."
+            "description": "You prepared it or worked on it, so somebody else has to check it."
           },
           "result": {
             "type": [
@@ -7298,213 +7358,6 @@
         ],
         "additionalProperties": false,
         "description": "Who has access, and links that are still unused."
-      },
-      "MoneyEntry": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "payment_out",
-              "provider_item",
-              "gift_aid",
-              "correction"
-            ]
-          },
-          "pence": {
-            "type": "integer",
-            "description": "Whole pence in pounds sterling."
-          },
-          "payee": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "purpose": {
-            "type": "string"
-          },
-          "parts": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "fund": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "name": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name"
-                  ],
-                  "additionalProperties": false
-                },
-                "pence": {
-                  "type": "integer",
-                  "description": "Whole pence in pounds sterling."
-                }
-              },
-              "required": [
-                "fund",
-                "pence"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "item": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "kind": {
-                "type": "string"
-              },
-              "pence": {
-                "type": "integer",
-                "description": "Whole pence in pounds sterling."
-              },
-              "account": {
-                "type": "string",
-                "enum": [
-                  "donations",
-                  "fees",
-                  "refunds",
-                  "disputes"
-                ]
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "pence",
-              "account"
-            ],
-            "additionalProperties": false
-          },
-          "claimId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "corrects": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "payment_out",
-                  "provider_item",
-                  "gift_aid",
-                  "correction"
-                ]
-              },
-              "payee": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "purpose": {
-                "type": "string"
-              },
-              "bookedOn": {
-                "$ref": "#/components/schemas/LocalDate"
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "payee",
-              "purpose",
-              "bookedOn"
-            ],
-            "additionalProperties": false
-          },
-          "preparedBy": {
-            "type": "string"
-          },
-          "preparedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "mine": {
-            "type": "boolean",
-            "description": "You prepared it, so somebody else has to check it."
-          },
-          "result": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "approved",
-              "refused",
-              null
-            ]
-          },
-          "reviewedBy": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "reviewedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "pence",
-          "payee",
-          "purpose",
-          "parts",
-          "item",
-          "claimId",
-          "corrects",
-          "preparedBy",
-          "preparedAt",
-          "mine",
-          "result",
-          "reviewedBy",
-          "reviewedAt",
-          "reason"
-        ],
-        "additionalProperties": false
       },
       "MonthlyReport": {
         "type": "object",
@@ -8161,6 +8014,245 @@
         ],
         "additionalProperties": false
       },
+      "MoneyEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "payment_out",
+              "provider_item",
+              "gift_aid",
+              "correction"
+            ]
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "payee": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fund": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "pence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                }
+              },
+              "required": [
+                "fund",
+                "pence"
+              ],
+              "additionalProperties": false
+            },
+            "description": "For a correction, the parts of the entry that it takes back."
+          },
+          "item": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "pence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              },
+              "account": {
+                "type": "string",
+                "enum": [
+                  "donations",
+                  "fees",
+                  "refunds",
+                  "disputes"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "pence",
+              "account"
+            ],
+            "additionalProperties": false
+          },
+          "claim": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sentOn": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/LocalDate"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "asksPence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              },
+              "paidPence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              }
+            },
+            "required": [
+              "id",
+              "sentOn",
+              "asksPence",
+              "paidPence"
+            ],
+            "additionalProperties": false,
+            "description": "The claim that HMRC paid, for Gift Aid received."
+          },
+          "corrects": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "payment_out",
+                  "provider_item",
+                  "gift_aid",
+                  "correction"
+                ]
+              },
+              "payee": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "bookedOn": {
+                "$ref": "#/components/schemas/LocalDate"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "payee",
+              "purpose",
+              "bookedOn"
+            ],
+            "additionalProperties": false
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it or worked on it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "pence",
+          "payee",
+          "purpose",
+          "parts",
+          "item",
+          "claim",
+          "corrects",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
       "Booking": {
         "type": "object",
         "properties": {
@@ -8219,102 +8311,6 @@
           "offerEndsAt",
           "site",
           "event"
-        ],
-        "additionalProperties": false
-      },
-      "FinanceOverview": {
-        "type": "object",
-        "properties": {
-          "test": {
-            "type": "boolean",
-            "description": "No real money moves here."
-          },
-          "charity": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Charity"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "funds": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "bankPence": {
-                  "type": "integer",
-                  "description": "Whole pence in pounds sterling."
-                },
-                "providerPence": {
-                  "type": "integer",
-                  "description": "Whole pence in pounds sterling."
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "bankPence",
-                "providerPence"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "toCheck": {
-            "type": "object",
-            "properties": {
-              "charity": {
-                "type": "integer"
-              },
-              "fund": {
-                "type": "integer"
-              },
-              "campaign": {
-                "type": "integer"
-              },
-              "entry": {
-                "type": "integer"
-              },
-              "claim": {
-                "type": "integer"
-              },
-              "statement": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "charity",
-              "fund",
-              "campaign",
-              "entry",
-              "claim",
-              "statement"
-            ],
-            "additionalProperties": false
-          },
-          "problems": {
-            "type": "integer"
-          },
-          "openDeposits": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "test",
-          "charity",
-          "funds",
-          "toCheck",
-          "problems",
-          "openDeposits"
         ],
         "additionalProperties": false
       },
@@ -8520,6 +8516,110 @@
           "changes",
           "liveRevision",
           "upToDate"
+        ],
+        "additionalProperties": false
+      },
+      "FinanceOverview": {
+        "type": "object",
+        "properties": {
+          "test": {
+            "type": "boolean",
+            "description": "No real money moves here."
+          },
+          "bookTest": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether this book is a rehearsal, whatever the platform runs in now. Null before the first charity."
+          },
+          "charity": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Charity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "funds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "bankPence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                },
+                "providerPence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "bankPence",
+                "providerPence"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "toCheck": {
+            "type": "object",
+            "properties": {
+              "charity": {
+                "type": "integer"
+              },
+              "fund": {
+                "type": "integer"
+              },
+              "campaign": {
+                "type": "integer"
+              },
+              "entry": {
+                "type": "integer"
+              },
+              "claim": {
+                "type": "integer"
+              },
+              "statement": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "charity",
+              "fund",
+              "campaign",
+              "entry",
+              "claim",
+              "statement"
+            ],
+            "additionalProperties": false
+          },
+          "problems": {
+            "type": "integer"
+          },
+          "openDeposits": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "test",
+          "bookTest",
+          "charity",
+          "funds",
+          "toCheck",
+          "problems",
+          "openDeposits"
         ],
         "additionalProperties": false
       },
@@ -22145,6 +22245,7 @@
               "type": "string",
               "enum": [
                 "open",
+                "explained",
                 "all"
               ],
               "default": "all"

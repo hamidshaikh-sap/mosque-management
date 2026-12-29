@@ -37,6 +37,8 @@ const TOO_LATE = new ApiProblem(
   'page_over',
   'This payment page has closed. Nothing was paid on it. Start again.',
 );
+/** Each of these says that nothing was paid. On a page that was open before, that needs a look. */
+const OVER = [CLOSED, STOPPED, TOO_LATE];
 const FINISHED = new ApiProblem(
   409,
   'gift_finished',
@@ -46,6 +48,11 @@ const NO_PAGE = new ApiProblem(
   503,
   'payments_unavailable',
   'The payment page cannot be opened at the moment. Nothing was paid. Try again in a few minutes.',
+);
+const MAYBE_PAID = new ApiProblem(
+  409,
+  'maybe_paid',
+  'We do not know yet whether this gift was paid. Look it up with its reference before you give again.',
 );
 
 /** For people who give, and for the payment company. Nobody here is signed in. */
@@ -64,6 +71,7 @@ export class GivingService {
       const { test } = this.payments;
       const [who] = await db
         .select({
+          test: recipient.test,
           account: recipient.providerAccount,
           giftAid: recipient.giftAid,
           name: recipient.legalName,
@@ -72,7 +80,8 @@ export class GivingService {
         })
         .from(recipient)
         .where(eq(recipient.mosqueId, mosqueId));
-      if (!who || !this.payments.for(who.account)) return { test, charity: null, campaigns: [] };
+      if (who?.test !== test || !this.payments.for(who.account))
+        return { test, charity: null, campaigns: [] };
       const fees = alias(fund, 'fees');
       const aided = alias(fund, 'aided');
       const now = this.database.now();
@@ -124,6 +133,50 @@ export class GivingService {
     const site = await this.database.publicRead((db) => siteBySlug(db, slug));
     const reference = referenceFor('gift', key, input);
     const hash = sha256(plainReference(reference));
+    try {
+      return { reference, url: await this.open(slug, site, hash, input) };
+    } catch (error) {
+      const over = error instanceof AccessError || OVER.some((p) => p === error);
+      if ((over || error === NO_PAGE) && (await this.maybePaid(site.mosqueId, hash, over)))
+        throw MAYBE_PAID;
+      throw error;
+    }
+  }
+
+  /**
+   * This form was sent before, and its page was open. Our book does not know yet what became of it.
+   * When it is `over`, close the page: nobody paid on one that could be closed, or that had ended.
+   */
+  private async maybePaid(mosqueId: string, hash: string, over: boolean): Promise<boolean> {
+    const [before] = await this.database.withGift(
+      mosqueId,
+      hash,
+      (tx) =>
+        tx.db
+          .select({
+            status: gift.status,
+            page: gift.sessionRef,
+            account: recipient.providerAccount,
+          })
+          .from(gift)
+          .innerJoin(recipient, eq(recipient.id, gift.recipientId)),
+      { reading: true },
+    );
+    if (before?.status !== 'started' || !before.page) return false;
+    if (!over) return true;
+    const became = await this.payments
+      .for(before.account)
+      ?.closePage(before.page)
+      .catch(() => undefined);
+    return became !== 'closed' && became !== 'expired';
+  }
+
+  private async open(
+    slug: string,
+    site: { mosqueId: string; name: string },
+    hash: string,
+    input: GiftInput,
+  ): Promise<string> {
     const write = () =>
       this.database.withGift(site.mosqueId, hash, (tx) => this.write(tx, hash, input));
     const mine = await write()
@@ -156,11 +209,12 @@ export class GivingService {
       });
     } catch (error) {
       // Refused, so nobody is sent there. If closing fails as well, the page ends by itself.
-      await provider.closePage(page.ref).catch(() => undefined);
+      // A page from before is closed by `maybePaid`, which needs to know what it was.
+      if (!mine.sessionRef) await provider.closePage(page.ref).catch(() => undefined);
       if (error instanceof AccessError) throw CLOSED;
       return explain(error);
     }
-    return { reference, url: page.url };
+    return page.url;
   }
 
   private async write(tx: GiftTx, hash: string, input: GiftInput) {
@@ -169,7 +223,10 @@ export class GivingService {
       .select()
       .from(recipient)
       .where(found ? eq(recipient.id, found.recipientId) : isNull(recipient.endedAt));
-    const provider = who && !who.endedAt ? this.payments.for(who.providerAccount) : undefined;
+    const provider =
+      who && !who.endedAt && who.test === this.payments.test
+        ? this.payments.for(who.providerAccount)
+        : undefined;
     if (!who || !provider) throw CLOSED;
     const agreed = input.giftAid;
     if (!found) {
@@ -240,6 +297,7 @@ export class GivingService {
             gift,
             campaign: campaign.title,
             fund: fund.name,
+            test: recipient.test,
             charity: {
               name: recipient.legalName,
               register: recipient.register,
@@ -257,7 +315,7 @@ export class GivingService {
         if (!row) throw notFound('A gift with this reference');
         return {
           state: row.gift.status,
-          test: this.payments.test,
+          test: row.test,
           pence: row.gift.pence,
           returnedPence: row.gift.returnedPence,
           campaign: row.campaign,
@@ -287,7 +345,7 @@ export class GivingService {
     if (!provider) throw notFound('This account');
     const event = read(provider, body, signature);
     if (!event) return DONE;
-    const stored = await this.database.withProvider(account, async (tx) => {
+    const stored = await this.database.withProvider(account, this.payments.test, async (tx) => {
       const { orgId, mosqueId, now } = tx;
       const { id, type, happenedAt, facts } = event;
       const [added] = await tx.db
