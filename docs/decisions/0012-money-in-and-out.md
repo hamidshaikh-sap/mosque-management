@@ -83,12 +83,23 @@ God names who receives the alms: "Alms are meant only for the poor, the needy, t
 1. The signature is checked over the exact bytes, before the database is touched.
 2. The number of the event is stored once. Only amounts, states and the company's own numbers are kept, never a name, an email address or the raw message.
 3. The worker posts it. The entry carries the number of the payment, refund, dispute or deposit, and the database accepts each of those once.
-4. A refund that arrives before its payment waits for it. Anything that does not fit is set aside for a person, and nothing is posted.
-5. Every hour the worker asks the company for the last three days of events, so a lost message is found.
+4. A refund that arrives before its payment waits for it, for three days at most. [The company tries to deliver for that long](https://docs.stripe.com/webhooks), in no promised order. Anything that does not fit is set aside for a person, and nothing is posted.
+5. Every hour the worker asks the company for the last three days of events, so a lost message is found. Once a day it asks for the last 29 days. That also fills the gap after a restore from a backup.
 
 Coming back from the payment page proves nothing. The page asks our own record.
 
+**A stop closes the pages that are open.** When a campaign is stopped or over, a fund is closed, the account changes, giving is switched off or the mosque is suspended, the worker closes every open payment page within about a minute. Somebody who paid before that has given, and the gift goes into the book.
+
 These continue when the service is switched off or the mosque is suspended, because refunds and deposits do not stop.
+
+## Deposits at the bank
+
+1. The company sends a list with each automatic deposit. The deposit goes into the book when every movement on the list has its entry, and the list adds up to the penny.
+2. A movement that the company made by itself, such as a monthly fee, has no message. The treasurer says what it was and the reviewer checks it. After three days they may do the same for any movement whose message never came.
+3. A deposit that the bank refuses is booked back. [Its money returns to the balance](https://docs.stripe.com/reports/reporting-categories) and is in a later deposit.
+4. Deposits must stay automatic. [The company cannot list what is inside a deposit that somebody asks for by hand](https://docs.stripe.com/payouts/reconciliation), so such a one is set aside for a person.
+
+Staff get a short email, once a day and in the daytime, while something waits for the reviewer, or a message or an old deposit needs an explanation. It names no amount, fund or donor.
 
 ## What we do not do
 
@@ -101,6 +112,13 @@ These continue when the service is switched off or the mosque is suspended, beca
 
 - **Not tried against the real payment company.** All tests use a stand-in that signs messages with the same library. Someone must repeat the release checks with a test account before the first gift.
 - A person who can reach the server's settings can read the restricted key. Limit who has that access.
+- A stop takes up to a minute to reach pages that are already open, or longer while the payment company does not answer. Each page also ends by itself 35 minutes after it was opened.
+- Apple Pay and Google Pay appear on the company's page with cards. [They cannot be left out](https://docs.stripe.com/payments/payment-methods/integration-options).
+- When two people explain a refund by hand, our record of the gift does not show that refund. Withdraw its Gift Aid as well.
+- A gift that was partly refunded before it was claimed is not claimed at all.
+- A refund that fails after its Gift Aid was given back is not claimed again.
+- Campaigns come back stopped after any restore, and the payment account needs its two people again.
+- Nobody can look a gift up while the mosque is suspended or no longer listed.
 - The bank text on a statement can hold a payer's name. Leave out what is not needed.
 - Seven years, and the claim rate of 25p in the pound, are settings to confirm with the charity's accountant.
 - A solicitor or accountant has not read this.

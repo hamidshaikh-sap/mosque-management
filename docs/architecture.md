@@ -31,24 +31,28 @@ A write also holds its site and grant until it commits. A suspension or removal 
 | `mosque_owner`  | Run migrations. Never used by the running application |
 | `mosque_api`    | Work inside one proved scope                          |
 | `mosque_worker` | Relay queued work, then act inside one site           |
-| `mosque_public` | Read the `pub` schema. Nothing else                   |
+| `mosque_public` | Read the `pub` schema, and what the giving page shows |
 
 ## One owner for each write
 
 Each module has its own database schema and is the only code that writes there. `pnpm check:boundaries` fails the build if a module imports another module's tables.
 
-| Module        | Schema                 | Records                                                |
-| ------------- | ---------------------- | ------------------------------------------------------ |
-| Registry      | `registry`, `identity` | operators, mosques, grants, invitations, sessions      |
-| Worship       | `worship`              | drafts, day heads, revisions, slots                    |
-| Content       | `content`              | notices, translations, events                          |
-| Participation | `participation`        | registrations, waiting list, shifts, consent           |
-| Facilities    | `facilities`           | rooms, bookings, equipment, maintenance, appointments  |
-| Education     | `education`            | guardian links, classes, lessons, attendance, progress |
-| Care          | `care`                 | callback requests, cases, assignments, reviews         |
-| Finance       | `finance`              | funds, intents, provider events, journal, declarations |
-| Operations    | `ops`                  | audit, outbox, deliveries, idempotency keys            |
-| Public views  | `pub`                  | approved copies for the public role                    |
+| Module        | Schema                 | Records                                                               |
+| ------------- | ---------------------- | --------------------------------------------------------------------- |
+| Registry      | `registry`, `identity` | operators, mosques, grants, invitations, sessions                     |
+| Worship       | `worship`              | drafts, day heads, revisions, slots                                   |
+| Content       | `content`              | notices, translations, events                                         |
+| Participation | `participation`        | registrations, waiting list, shifts, consent                          |
+| Facilities    | `facilities`           | rooms, bookings, equipment, maintenance, appointments                 |
+| Education     | `education`            | guardian links, classes, lessons, attendance, progress                |
+| Care          | `care`                 | callback requests, cases, assignments, reviews                        |
+| Finance       | `finance`              | funds, campaigns, gifts, signed messages, journal, claims, statements |
+| Operations    | `ops`                  | audit, outbox, deliveries, idempotency keys                           |
+| Public views  | `pub`                  | approved copies for the public role                                   |
+
+## Money
+
+`packages/payments` is the only code that speaks to the payment company. It can open and close a payment page and read what happened, and nothing else. The API stores what the company signed. The worker writes the book from it (`apps/worker/src/money.ts`), one mosque at a time, under a lock that approvals and restores take as well. See [decision 0012](decisions/0012-money-in-and-out.md).
 
 ## Publishing a day
 

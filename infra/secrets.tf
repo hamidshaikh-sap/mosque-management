@@ -13,6 +13,7 @@ locals {
     "OIDC_CLIENT_SECRET", # from the identity provider
     "SMTP_URL",           # smtps:// address and login of the mail service
     "PUSH_PRIVATE_KEY",   # only when `push` is set; made by `web-push generate-vapid-keys`
+    "PAYMENTS",           # only when `payments` is set; restricted keys, see the release runbook
   ])
 }
 

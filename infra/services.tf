@@ -23,8 +23,13 @@ locals {
         OIDC_MFA_ACR   = var.identity.mfa_acr
         }, var.push == null ? {} : {
         PUSH_PUBLIC_KEY = var.push.public_key
+        }, var.payments == null ? {} : {
+        PAYMENTS_MODE = var.payments.mode
       })
-      secrets = ["DATABASE_API_URL", "DATABASE_PUBLIC_URL", "OIDC_CLIENT_SECRET"]
+      secrets = concat(
+        ["DATABASE_API_URL", "DATABASE_PUBLIC_URL", "OIDC_CLIENT_SECRET"],
+        var.payments == null ? [] : ["PAYMENTS"],
+      )
     }
     # Two workers are safe: each event is claimed once.
     worker = {
@@ -34,8 +39,14 @@ locals {
         }, var.push == null ? {} : {
         PUSH_PUBLIC_KEY = var.push.public_key
         PUSH_CONTACT    = var.push.contact
+        }, var.payments == null ? {} : {
+        PAYMENTS_MODE = var.payments.mode
       })
-      secrets = concat(["DATABASE_WORKER_URL", "SMTP_URL"], var.push == null ? [] : ["PUSH_PRIVATE_KEY"])
+      secrets = concat(
+        ["DATABASE_WORKER_URL", "SMTP_URL"],
+        var.push == null ? [] : ["PUSH_PRIVATE_KEY"],
+        var.payments == null ? [] : ["PAYMENTS"],
+      )
     }
     # Not a service. A person starts it for one command and it ends.
     migrate = {
