@@ -1,0 +1,66 @@
+# Architecture
+
+One TypeScript codebase: a web app, an API, a worker and a PostgreSQL 18 database.
+
+```
+Phone, TV, print ─┐
+                  ├─ Next.js (public host, staff host) ── /v1 ── NestJS API ── PostgreSQL 18
+Staff browser ────┘                                         │                      │
+                                     OpenID Connect provider┘      Worker ─────────┘── email, push
+```
+
+## Access
+
+**One tenant per operator, one site per mosque.** Every scoped row carries both `org_id` and `mosque_id`, joined by composite foreign keys.
+
+A request passes four checks. Each one works even if another fails.
+
+| Check                                                                           | Where                                                     |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Live session, right host, second factor for staff                               | `Database.authenticate` in `packages/db/src/scoped-tx.ts` |
+| A current grant for this exact site and permission, read again on every request | `isAllowed` in `packages/domain/src/grants.ts`            |
+| Transaction-local context, so a reused connection carries nothing over          | `setContext` in `packages/db/src/scoped-tx.ts`            |
+| Forced row security under roles that do not own the tables                      | `packages/db/migrations`                                  |
+
+| Database role   | May do                                                |
+| --------------- | ----------------------------------------------------- |
+| `mosque_owner`  | Run migrations. Never used by the running application |
+| `mosque_api`    | Work inside one proved scope                          |
+| `mosque_worker` | Relay queued work, then act inside one site           |
+| `mosque_public` | Read the `pub` schema. Nothing else                   |
+
+## One owner for each write
+
+Each module has its own database schema and is the only code that writes there. `pnpm check:boundaries` fails the build if a module imports another module's tables.
+
+| Module        | Schema                 | Records                                                |
+| ------------- | ---------------------- | ------------------------------------------------------ |
+| Registry      | `registry`, `identity` | operators, mosques, grants, invitations, sessions      |
+| Worship       | `worship`              | drafts, day heads, revisions, slots                    |
+| Content       | `content`              | notices, translations, events                          |
+| Participation | `participation`        | registrations, waiting list, shifts, consent           |
+| Facilities    | `facilities`           | rooms, bookings, equipment, maintenance, appointments  |
+| Education     | `education`            | guardian links, classes, lessons, attendance, progress |
+| Care          | `care`                 | callback requests, cases, assignments, reviews         |
+| Finance       | `finance`              | funds, intents, provider events, journal, declarations |
+| Operations    | `ops`                  | audit, outbox, deliveries, idempotency keys            |
+| Public views  | `pub`                  | approved copies for the public role                    |
+
+## Publishing a day
+
+One transaction does all of this, or none of it:
+
+1. Check the session, second factor and grant, then hold the grant.
+2. Return the stored answer if this idempotency key already ran.
+3. Lock the day head, creating it for a first publication.
+4. Compare `If-Match` with the live revision. A stale value returns 412.
+5. Check the draft's site, status, base revision and author.
+6. Write the revision, slots, head, public copy, audit row, outbox row and stored answer.
+
+## Screens
+
+The rules live in `packages/domain/src/freshness.ts` and are the same for phones and TVs: check every 30 seconds, stop saying "current" after 60 seconds without a successful check, and hide times at the earliest of local midnight, source expiry or six hours. If the device clock cannot be trusted, hide them.
+
+## Leaving things out on purpose
+
+No Redis, Kafka, Kubernetes, native app, public chat or AI. Add one only when a measurement shows the need and a named person will run it.
