@@ -1,0 +1,11 @@
+# Forge runtime state — never committed (written by `forge init`)
+sessions/
+cache/
+trace/
+atlas.cache.json
+metrics.jsonl
+jev-memory.jsonl
+jev-skills.json
+provenance.json
+runtime-map.json
+ship/

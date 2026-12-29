@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "incremental": false,
+    "declaration": false,
+    "declarationMap": false,
+    "customConditions": ["source"],
+    "lib": ["ES2024", "DOM"],
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "packages/*/*.ts",
+    "apps/api",
+    "apps/worker",
+    "tests"
+  ],
+  "exclude": ["**/dist", "**/node_modules"]
+}

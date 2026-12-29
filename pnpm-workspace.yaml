@@ -1,0 +1,46 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests
+
+# One place for every version. Pin exact releases; upgrade on purpose.
+catalog:
+  '@asteasolutions/zod-to-openapi': 9.3.0
+  '@nestjs/common': 12.7.6
+  '@nestjs/core': 12.7.6
+  '@nestjs/platform-fastify': 12.7.6
+  '@nestjs/testing': 12.7.6
+  '@swc/core': 1.16.32
+  '@testcontainers/postgresql': 12.2.4
+  '@types/node': 24.19.5
+  '@types/pg': 8.23.1
+  drizzle-kit: 0.31.11
+  drizzle-orm: 0.45.4
+  fastify: 5.12.10
+  openapi-fetch: 0.17.0
+  openapi-typescript: 7.13.0
+  openid-client: 6.9.1
+  pg: 8.23.1
+  pg-boss: 12.43.0
+  pino: 10.4.0
+  reflect-metadata: 0.2.2
+  rxjs: 7.8.2
+  temporal-polyfill: 1.0.9
+  typescript: 6.0.3
+  unplugin-swc: 2.0.0
+  vitest: 5.1.2
+  zod: 4.6.7
+
+# Only these packages may run install scripts.
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+  sharp: true
+  # Optional native speed-ups pulled in by test containers; not needed.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
+
+# Refuse packages published in the last day. Do not add exceptions; pin an older release.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true

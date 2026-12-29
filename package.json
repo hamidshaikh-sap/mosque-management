@@ -1,0 +1,37 @@
+{
+  "name": "uk-mosque-network",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "setup:local": "node scripts/setup-local.mjs",
+    "build": "tsc -b",
+    "build:packages": "tsc -b",
+    "format": "prettier --write .",
+    "test": "pnpm -r test",
+    "contract:generate": "pnpm --filter @mosque/contracts generate",
+    "db:migrate": "pnpm --filter @mosque/db migrate",
+    "db:seed": "pnpm --filter @mosque/db seed",
+    "db:bootstrap": "pnpm --filter @mosque/db bootstrap",
+    "check": "tsc -b && pnpm run \"/^check:.*/\"",
+    "check:format": "prettier --check . --log-level warn",
+    "check:types": "tsc -p tsconfig.lint.json",
+    "check:lint": "eslint . --max-warnings 0",
+    "check:boundaries": "depcruise packages --config .dependency-cruiser.cjs",
+    "check:contract": "pnpm --filter @mosque/contracts check",
+    "check:migrations": "pnpm --filter @mosque/db drift",
+    "check:tests": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "catalog:",
+    "typescript-eslint": "8.77.0"
+  }
+}

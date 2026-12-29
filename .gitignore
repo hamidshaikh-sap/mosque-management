@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+infra/**/.terraform/
+infra/**/*.tfstate*
+# Never store real timetables, member, case or donor files here.
+/private/
+*.dump
+*.forge-bak-*
+packages/db/.drift/
+.forge/atlas.json
+.forge/sandbox.json
