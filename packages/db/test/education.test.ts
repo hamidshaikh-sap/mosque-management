@@ -523,6 +523,28 @@ describe('E04 notes', () => {
     expect(await lead(words)).toEqual(['Private words', 'Reads well']);
   });
 
+  it('stay private when either of the two rules that hide them is lost', async () => {
+    const bodies = () =>
+      member('mother', async (tx) =>
+        (await tx.db.select({ audience: note.audience }).from(note)).map((n) => n.audience),
+      );
+    const rules = await t.admin.query<{ policyname: string; qual: string }>(
+      `select policyname, qual from pg_policies
+       where schemaname = 'education' and tablename = 'note'
+         and policyname in ('guardian', 'never_private')`,
+    );
+    const set = (name: string, rule: string) =>
+      t.admin.query(`alter policy ${name} on education.note using (${rule})`);
+    expect(rules.rows).toHaveLength(2);
+    for (const { policyname, qual } of rules.rows)
+      try {
+        await set(policyname, policyname === 'guardian' ? 'app.guards(child_id)' : 'true');
+        expect(await bodies(), policyname).toEqual(['guardians']);
+      } finally {
+        await set(policyname, qual);
+      }
+  });
+
   it('never change their words or their readers, and a withdrawn note is gone for guardians', async () => {
     for (const change of [{ audience: 'guardians' as const }, { body: 'Other words' }])
       expect(
@@ -616,6 +638,17 @@ describe('leaving', () => {
     now = new Date();
     await left(364);
     expect((await worker.cleanUp()).children).toBe(0);
+    // The database keeps the record by itself, whatever the worker asks for.
+    const c = await t.admin.connect();
+    try {
+      await c.query('begin');
+      await c.query(`select set_config('app.scope', 'cleanup', true)`);
+      await c.query('set local role mosque_worker');
+      expect((await c.query('delete from education.child')).rowCount).toBe(0);
+    } finally {
+      await c.query('rollback');
+      c.release();
+    }
     await left(366);
     expect((await worker.cleanUp()).children).toBe(1);
     now = keep;

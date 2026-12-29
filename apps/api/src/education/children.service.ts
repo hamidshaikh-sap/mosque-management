@@ -397,7 +397,8 @@ async function view(tx: SiteTx, childId: string) {
     .select({ link: guardianLink, name: person.displayName, checker: checker.displayName })
     .from(guardianLink)
     .innerJoin(person, eq(person.id, guardianLink.personId))
-    .innerJoin(checker, eq(checker.id, guardianLink.verifiedBy))
+    // A name that cannot be read must never hide somebody's access.
+    .leftJoin(checker, eq(checker.id, guardianLink.verifiedBy))
     .where(eq(guardianLink.childId, childId))
     .orderBy(desc(guardianLink.id))
     .limit(SHOWN);
@@ -420,7 +421,7 @@ async function view(tx: SiteTx, childId: string) {
       proof: link.proof,
       phone: link.phone,
       verifiedAt: link.verifiedAt.toISOString(),
-      verifiedBy,
+      verifiedBy: verifiedBy ?? 'Former colleague',
       until: link.until.toISOString(),
       endedAt: link.endedAt?.toISOString() ?? null,
       open: link.endedAt === null && link.until > tx.now,

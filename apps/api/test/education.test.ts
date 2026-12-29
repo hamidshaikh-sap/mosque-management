@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { allRoutes } from '@mosque/contracts';
 import { LARGEST_CLASS } from '@mosque/domain';
-import { atSite, enableModule, insertSession } from '@mosque/db/testing';
+import { atSite, enableModule, insertEducation, insertSession } from '@mosque/db/testing';
 import { IDS, startHarness, type Harness } from './harness.js';
 
 let h: Harness;
@@ -235,7 +235,24 @@ describe('a class', () => {
     expect(view<ClassView>(await staff('GET', `/classes/${classId}`, 'lead')).lessonsLeft).toBe(14);
   });
 
-  it('holds sixty children, even when two are added at the same moment', async () => {
+  it('takes no child after its last day', async () => {
+    const classId = await newClass('Over', { lastDate: '2027-09-20' });
+    const add = () =>
+      staff(
+        'POST',
+        `/classes/${classId}/children`,
+        'lead',
+        { name: 'Late Child', pickup: 'Parent' },
+        key(),
+      );
+    await goTo('2027-09-20T22:59:59Z');
+    expect((await add()).status).toBe(201);
+    await goTo('2027-09-20T23:00:00Z');
+    expect((await add()).json.code).toBe('class_over');
+    await goTo(START);
+  });
+
+  it('holds sixty children, even when eight are added at the same moment', async () => {
     const classId = await newClass('A full class');
     await atSite(
       h.t.admin,
@@ -253,9 +270,9 @@ describe('a class', () => {
     );
     const add = (name: string) =>
       staff('POST', `/classes/${classId}/children`, 'lead', { name, pickup: 'Parent' }, key());
-    const both = await Promise.all([add('One'), add('Two')]);
-    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
-    expect((await add('Three')).json.code).toBe('class_full');
+    const all = await Promise.all(Array.from({ length: 8 }, (_, i) => add(`Child ${i}`)));
+    expect(all.filter((r) => r.status === 201)).toHaveLength(1);
+    expect(all.filter((r) => r.json.code === 'class_full')).toHaveLength(7);
   });
 });
 
@@ -322,8 +339,29 @@ describe('E01 a verified guardian', () => {
     }
   });
 
+  it('stays in view, and can be ended, when nobody can name who checked the papers', async () => {
+    await h.person('aunt', [], { host: 'public' });
+    await h.person('unknown-checker', [], { host: 'public' });
+    const { child, link } = await insertEducation(h.t.admin, 'a1', {
+      lead: h.personId('unknown-checker'),
+      teacher: h.personId('teacher'),
+      guardian: h.personId('aunt'),
+    });
+    expect((await self('GET', `/children/${child}`, 'aunt')).status).toBe(200);
+    const seen = view<ChildView>(await staff('GET', `/children/${child}`, 'lead'));
+    expect(seen.guardians).toMatchObject([
+      { id: link, name: 'Person aunt', open: true, verifiedBy: 'Former colleague' },
+    ]);
+    await staff('POST', `/children/${child}/guardians/${link}/end`, 'lead');
+    expect((await self('GET', `/children/${child}`, 'aunt')).status).toBe(404);
+  });
   it('is renewed only by a new check, and ends by itself on its last day', async () => {
-    const { childId } = await school('Renewing');
+    const { classId, childId } = await school('Renewing');
+    const linked = async () =>
+      items<Json>(await staff('GET', `/classes/${classId}/children`, 'lead')).map((c) => [
+        c.guardians,
+        c.nextEnd,
+      ]);
     const linkId = await openLink(childId);
     const body = { proof: 'council_letter', phone: null, until: '2027-10-01' };
     const renewed = view<ChildView>(
@@ -336,8 +374,10 @@ describe('E01 a verified guardian', () => {
     });
     await goTo('2027-10-01T22:59:59Z');
     expect((await self('GET', `/children/${childId}`, 'mother')).status).toBe(200);
+    expect(await linked()).toEqual([[1, '2027-10-01T23:00:00.000Z']]);
     await goTo('2027-10-01T23:00:00Z');
     expect((await self('GET', `/children/${childId}`, 'mother')).status).toBe(404);
+    expect(await linked()).toEqual([[0, null]]);
     // The link that ran out makes room for a new one.
     expect((await link(childId, 'mother')).status).toBe(201);
     expect((await self('GET', `/children/${childId}`, 'mother')).status).toBe(200);
@@ -558,6 +598,12 @@ describe('E03 a teacher', () => {
     );
     const notes = await staff('GET', `/teaching/classes/${next}${child}/notes`, 'other-teacher');
     expect(notes.json.items).toEqual([]);
+    // A guardian still sees the class that ended, without its coming lessons.
+    const record = view<RecordView>(await self('GET', `/children/${childId}`, 'mother'));
+    expect(record.classes.map((c) => [c.name, c.current, c.next.length])).toEqual([
+      ['Next class', true, 4],
+      ['First class', false, 0],
+    ]);
     // The lead still has the whole history.
     expect(items<NoteView>(await staff('GET', `${child}/notes`, 'lead'))).toHaveLength(1);
   });
@@ -590,6 +636,20 @@ describe('E04 a note', () => {
       `select action, detail::text from ops.audit where action = 'note.written'`,
     );
     expect(JSON.stringify(rows)).not.toMatch(/SECRET|teachers|guardians/);
+  });
+
+  it('is shown with the class it was written in, also to a teacher of both', async () => {
+    const { classId, childId } = await school('Morning');
+    const evening = await newClass('Evening');
+    await assign(evening, 'teacher');
+    await staff('POST', `/children/${childId}/placement`, 'lead', { from: null, to: evening });
+    await write(classId, childId, 'teachers', 'Words of the morning');
+    const notes = async (id: string) =>
+      items<NoteView>(
+        await staff('GET', `/teaching/classes/${id}/children/${childId}/notes`, 'teacher'),
+      );
+    expect(await notes(classId)).toHaveLength(1);
+    expect(await notes(evening)).toEqual([]);
   });
 
   it('is written once for each decision, and can be taken back by its writer or the lead', async () => {
