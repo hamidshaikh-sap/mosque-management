@@ -18,6 +18,7 @@ Software cannot tick these boxes. Each needs a named person, a date and evidence
 - [ ] A fluent reviewer checks the Arabic, Urdu and Bengali text. Drafts stay hidden until then.
 - [ ] Compare 30 consecutive days against the approved source, including two Fridays, with no unexplained difference.
 - [ ] Rehearse a correction on two Fridays per site. A phone and the hall screen match within 60 seconds.
+- [ ] Rehearse a withdrawal as well, and write down how long the second person took ([decision 0005](decisions/0005-withdrawal-needs-two-people.md)).
 - [ ] Unplug the network from the real hall screen and watch the warning, expiry, midnight change and recovery.
 - [ ] Read the screen from the back of the hall.
 - [ ] People who use a screen reader, a keyboard and 200% zoom complete the main tasks.
@@ -39,4 +40,4 @@ Software cannot tick these boxes. Each needs a named person, a date and evidence
 - [ ] **Education:** the safeguarding lead signs off guardian checks, [who sees what](decisions/0010-children-guardians-and-classes.md) and pickup rules for the right UK nation. A second lead is named, because nobody can check their own papers. The operator confirms how long children's records are kept, and completes a privacy assessment that covers children.
 - [ ] **Private help:** a safeguarding lead signs off [who sees what](decisions/0011-asking-for-private-help.md), the words on the page and what a volunteer does when somebody is in danger. Hours when a trained person really answers the number, tested by calling it. A lead, at least one woman and one man as volunteers, and two reviewers who take no cases, so that one can be away. The operator confirms the two periods, one year and 28 days, and completes a DPIA.
 - [ ] **Private help, every year:** call or check each emergency number on the page against its own website, and write the date in `apps/web/src/lib/helplines.ts`.
-- [ ] **Finance:** legal recipient, trustee approval, merchant account, bank destination, Gift Aid scope and restricted fund rules, for each charity separately.
+- [ ] **Finance:** the release checks with a real test account of the payment company in a separate environment, and an accountant who has read [decision 0012](decisions/0012-money-in-and-out.md). Then: legal recipient, trustee approval, merchant account, bank destination, Gift Aid scope and restricted fund rules, for each charity separately.
