@@ -32,6 +32,7 @@ Do this as soon as something is worse than before. Look for the cause afterwards
 
 1. If a service that can be switched off is at fault, switch it off for the mosque: staff workspace, **Services**.
 2. Otherwise put the previous digests back and apply. **Leave the database as it is.** Migrations only add, so the previous programs keep working on it. A test refuses any other kind of migration.
+   - A newer rule can still be stricter than an older program expects. With the money programs from before migration 0028, nobody can approve a correction. It waits, nothing is lost, and it goes through once the newer programs are back ([rehearsed](../evidence/2026-12-29-rehearsal.md#rollback)).
 3. Run the smoke check, then correct and approve a time.
 4. Repair data separately, reviewed by a second person.
 
