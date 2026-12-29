@@ -9,6 +9,10 @@
   },
   "scripts": {
     "setup:local": "node scripts/setup-local.mjs",
+    "dev": "tsc -b && pnpm run \"/^dev:.*/\"",
+    "dev:packages": "tsc -b --watch --preserveWatchOutput",
+    "dev:api": "pnpm --filter @mosque/api dev",
+    "dev:web": "pnpm --filter @mosque/web dev",
     "build": "tsc -b",
     "build:packages": "tsc -b",
     "format": "prettier --write .",
