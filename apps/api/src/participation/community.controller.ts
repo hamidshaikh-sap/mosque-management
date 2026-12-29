@@ -6,7 +6,7 @@ import { conditional } from '../http/conditional.js';
 import { Endpoint, Input, type InputOf } from '../http/endpoint.js';
 import { Cred } from '../http/session.js';
 import { BookingsService } from './bookings.service.js';
-import { EventsService } from './events.service.js';
+import { EventsService } from '../content/events.service.js';
 import { MessagesService } from './messages.service.js';
 import { ShiftsService } from './shifts.service.js';
 

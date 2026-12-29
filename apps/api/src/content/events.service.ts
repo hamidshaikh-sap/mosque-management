@@ -16,7 +16,7 @@ import {
   siteBySlug,
   type Language,
   type Paging,
-} from './shared.js';
+} from '../participation/shared.js';
 
 type Input = z.output<typeof EventInput>;
 type EventRow = typeof event.$inferSelect;
