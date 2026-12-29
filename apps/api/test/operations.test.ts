@@ -160,6 +160,8 @@ describe('a room', () => {
     expect([notMine.status, notMine.json.code]).toEqual([403, 'not_yours']);
     const given = await staff('POST', `/room-bookings/${id}/cancellation`, 'coordinator');
     expect(given.json.status).toBe('cancelled');
+    const listed = items<RoomBookingView>(await staff('GET', '/room-bookings', 'coordinator'));
+    expect(listed.map((b) => b.id)).not.toContain(id);
     expect((await ask(hall, '19:00', {}, 'second')).status).toBe(201);
   });
 
@@ -223,10 +225,37 @@ describe('a room', () => {
     expect((await ask(roomId, '18:00', { date: '2027-06-01' })).status).toBe(201);
   });
 
+  it('keeps what happened: a past booking stays, and an ended closure keeps its days', async () => {
+    const [used, shut] = [await addRoom('Room in use'), await addRoom('Room under repair')];
+    const { id } = view<RoomBookingView>(await ask(used, '10:00', { date: '2027-03-01' }));
+    const closureId =
+      view<RoomView>(
+        await close(shut, { from: { date: '2027-03-01', time: { time: '09:00' } }, until: null }),
+      ).closures[0]?.id ?? '';
+    await goTo('2027-03-01T11:00:00Z');
+    for (const late of [
+      await decide(id, 'approve'),
+      await decide(id, 'cancel'),
+      await staff('POST', `/room-bookings/${id}/cancellation`, 'coordinator'),
+    ])
+      expect([late.status, late.json.code]).toEqual([409, 'booking_passed']);
+    await staff('POST', `/rooms/${shut}/closures/${closureId}/end`, 'caretaker');
+    const { rows } = await h.t.admin.query(
+      'select lower(during) as "from", upper(during) as "until" from facilities.closure where id = $1',
+      [closureId],
+    );
+    expect(rows).toEqual([
+      { from: new Date('2027-03-01T09:00:00Z'), until: new Date('2027-03-01T11:00:00Z') },
+    ]);
+    await goTo('2027-03-01T09:00:00Z');
+  });
+
   it('refuses an end before the start, a passed time, and a time the clocks skip', async () => {
     const roomId = await addRoom('Garden room');
     const bad = await close(roomId, { until: { date: '2027-03-10', time: { time: '12:00' } } });
     expect([bad.status, bad.json.code]).toEqual([422, 'invalid_time']);
+    const passed = await close(roomId, { until: { date: '2027-03-01', time: { time: '08:00' } } });
+    expect(passed.json.issues).toMatchObject([{ path: 'until.date' }]);
     expect((await ask(roomId, '08:00', { date: '2027-03-01' })).json.code).toBe('invalid_time');
     expect((await ask(roomId, '01:30', { date: '2027-03-28' })).json.issues).toMatchObject([
       { code: 'time_does_not_exist' },
@@ -519,6 +548,8 @@ describe('an appointment', () => {
     await goTo('2027-03-02T10:00:00Z');
     const late = await self('POST', `/appointments/${made.id}/cancellation`, 'yusuf');
     expect([late.status, late.json.code]).toEqual([409, 'time_gone']);
+    const withdrawn = await staff('POST', `/appointment-times/${timeId}/withdrawal`, 'coordinator');
+    expect([withdrawn.status, withdrawn.json.code]).toEqual([409, 'time_gone']);
   });
 
   it('needs the service to be on, and a person who signed in', async () => {
@@ -568,6 +599,10 @@ describe('the monthly review', () => {
     // The day before and the day after do not belong to April.
     await event({ audience: 'men', startDate: '2027-03-31', taken: 300 });
     await event({ audience: 'men', startDate: '2027-05-01', taken: 300 });
+    const off = await event({ audience: 'everyone', startDate: '2027-04-20', taken: 50 });
+    await h.t.admin.query('update pub.occurrence set cancelled = true where occurrence_id = $1', [
+      off,
+    ]);
     const by = h.personId('coordinator');
     const shift = { startsAt: '2027-04-10T17:00:00Z', endsAt: '2027-04-10T19:00:00Z' };
     await insertShift(h.t.admin, 'a1', { ...shift, people: 2 }, by);
@@ -585,6 +620,16 @@ describe('the monthly review', () => {
     await h.t.admin.query(
       `update facilities.slot set taken = true where mosque_id = $1 and starts_at >= '2027-04-01'`,
       [IDS.a1],
+    );
+    const unused = await insertSlot(
+      h.t.admin,
+      'a1',
+      { kind: 'imam', startsAt: '2027-04-13T08:00:00Z', endsAt: '2027-04-13T08:20:00Z' },
+      by,
+    );
+    await h.t.admin.query(
+      'update facilities.slot set cancelled_at = now(), cancelled_by = $2 where id = $1',
+      [unused, by],
     );
     const roomId = await addRoom('Reading room');
     await decide(
@@ -614,7 +659,7 @@ describe('the monthly review', () => {
     const report = view<ReportView>(res);
     expect(report.events).toEqual({
       held: 3,
-      cancelled: 0,
+      cancelled: 1,
       places: {
         groups: { everyone: 120, women: null, men: 10, families: 0, young_people: 0 },
         total: null,
@@ -637,6 +682,14 @@ describe('the monthly review', () => {
     });
     for (const secret of ['Person ', 'Leak', h.personId('coordinator')])
       expect(res.text).not.toContain(secret);
+
+    // What happens in May does not rewrite April.
+    await goTo('2027-05-04T09:00:00Z');
+    const open = items<RepairView>(await staff('GET', '/repairs', 'caretaker'));
+    const lift = open.find((r) => r.title === 'Lift')?.id ?? '';
+    const done = await staff('POST', `/repairs/${lift}/closure`, 'caretaker', { outcome: 'Reset' });
+    expect(done.status, done.text).toBe(200);
+    expect((await read('2027-04')).json).toEqual(res.json);
   });
 
   it('counts who was given access and whose access was ended early', async () => {

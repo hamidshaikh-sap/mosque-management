@@ -112,12 +112,18 @@ export function ruleOf(error: unknown): string | null {
  * A date and time that a person chose on the mosque's own clock, and that is still to come. With
  * `orNow`, one that has passed becomes this moment instead of a refusal.
  */
-export function chosenTime(tx: SiteTx, date: string, time: TimeInput, orNow = false): Date {
+export function chosenTime(
+  tx: SiteTx,
+  date: string,
+  time: TimeInput,
+  /** `at` names the part of the request it came from, such as `until.` */
+  { orNow = false, at = '' }: { orNow?: boolean; at?: string } = {},
+): Date {
   const found = resolveLocalTime(date, time);
   if (!found.ok)
     throw new ApiProblem(422, 'invalid_time', 'This time cannot be used on that day.', [
       {
-        path: found.problem.code === 'offset_required' ? 'time.offset' : 'time',
+        path: `${at}${found.problem.code === 'offset_required' ? 'time.offset' : 'time'}`,
         code: found.problem.code,
         message:
           found.problem.code === 'offset_required'
@@ -125,11 +131,11 @@ export function chosenTime(tx: SiteTx, date: string, time: TimeInput, orNow = fa
             : 'This time does not exist on that day.',
       },
     ]);
-  const at = new Date(found.value.instant);
-  if (at <= tx.now && orNow) return tx.now;
-  if (at <= tx.now)
+  const moment = new Date(found.value.instant);
+  if (moment <= tx.now && orNow) return tx.now;
+  if (moment <= tx.now)
     throw new ApiProblem(422, 'invalid_time', 'This time has passed.', [
-      { path: 'date', message: 'Choose a time that is still to come.' },
+      { path: `${at}date`, message: 'Choose a time that is still to come.' },
     ]);
-  return at;
+  return moment;
 }

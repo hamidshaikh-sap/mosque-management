@@ -87,9 +87,10 @@ export class RoomsService {
   ) {
     return this.manage(credential, mosqueId, async (tx) => {
       await once(tx, { key, route: 'closeRoom', body: { roomId, ...input } }, async () => {
-        const until = input.until && chosenTime(tx, input.until.date, input.until.time);
+        const until =
+          input.until && chosenTime(tx, input.until.date, input.until.time, { at: 'until.' });
         // "Since this morning" means from now: what already happened cannot be blocked.
-        const from = chosenTime(tx, input.from.date, input.from.time, true);
+        const from = chosenTime(tx, input.from.date, input.from.time, { orNow: true, at: 'from.' });
         if (until && until <= from)
           throw new ApiProblem(422, 'invalid_time', 'The end is not after the start.', [
             { path: 'until.date', message: 'Choose an end that is later than the start.' },

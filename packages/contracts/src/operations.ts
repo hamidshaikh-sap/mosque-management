@@ -46,6 +46,9 @@ export const AppointmentTimesInput = z
     }),
   })
   .meta({ id: 'AppointmentTimesInput' });
+export const CounterAppointment = z
+  .strictObject({ name: text(120), phone: Phone.nullable(), people: Visitors })
+  .meta({ id: 'CounterAppointment' });
 export const StaffTime = z
   .strictObject({
     ...TimeFields,
@@ -76,6 +79,7 @@ export const RoomInput = z
     notes: text(400).nullable(),
   })
   .meta({ id: 'RoomInput' });
+export const RoomUpdate = RoomInput.extend({ inUse: z.boolean() }).meta({ id: 'RoomUpdate' });
 export const StaffRoom = z
   .strictObject({
     id: Id,
@@ -136,6 +140,10 @@ export const RoomBooking = z
 export const ItemInput = z
   .strictObject({ name: text(80), keptAt: text(120) })
   .meta({ id: 'ItemInput' });
+export const ItemUpdate = ItemInput.extend({ inUse: z.boolean() }).meta({ id: 'ItemUpdate' });
+export const LoanInput = z
+  .strictObject({ borrower: text(120), phone: Phone.nullable(), dueOn: LocalDate })
+  .meta({ id: 'LoanInput' });
 export const StaffItem = z
   .strictObject({
     id: Id,
@@ -170,6 +178,8 @@ export const RepairInput = z
     message: 'Choose a room or an item, not both.',
   })
   .meta({ id: 'RepairInput' });
+export const RepairAssignment = z.strictObject({ to: text(120) }).meta({ id: 'RepairAssignment' });
+export const RepairClosure = z.strictObject({ outcome: text(400) }).meta({ id: 'RepairClosure' });
 export const Repair = z
   .strictObject({
     id: Id,
@@ -190,15 +200,18 @@ export const Repair = z
 // The monthly review
 const Count = z.number().int().min(0);
 /** A small group can never leave the service, even by mistake: this shape has no room for it. */
-export const People = z
-  .union([z.literal(0), z.number().int().min(SMALLEST_GROUP)])
-  .nullable()
-  .meta({
-    id: 'People',
-    description: `Counts people or families. Null means fewer than ${SMALLEST_GROUP}, who could be recognised.`,
-  });
+const few = z.union([z.literal(0), z.number().int().min(SMALLEST_GROUP)]).nullable();
+export const People = few.meta({
+  id: 'People',
+  description: `Counts people or families. Null means fewer than ${SMALLEST_GROUP}, who could be recognised.`,
+});
 const byGroup = <K extends z.ZodEnum>(group: K) =>
-  z.strictObject({ groups: z.record(group, People), total: People });
+  z.strictObject({
+    groups: z.record(group, People),
+    total: few.meta({
+      description: 'Null when a group is hidden, because the total would reveal it.',
+    }),
+  });
 export const Month = z
   .string()
   .regex(/^20\d{2}-(0[1-9]|1[0-2])$/, 'Use a year and month, such as 2027-07.')
@@ -324,9 +337,7 @@ export const operationsRoutes = {
     summary: 'Give a time to someone at the counter or on the phone',
     params: time,
     headers: IdempotencyHeader,
-    body: z
-      .strictObject({ name: text(120), phone: Phone.nullable(), people: Visitors })
-      .meta({ id: 'CounterAppointment' }),
+    body: CounterAppointment,
     responses: { 201: ok(StaffTime) },
   }),
   cancelAppointmentFor: route({
@@ -367,7 +378,7 @@ export const operationsRoutes = {
     access: 'staff',
     summary: 'Correct a room, or take it out of use',
     params: room,
-    body: RoomInput.extend({ inUse: z.boolean() }).meta({ id: 'RoomUpdate' }),
+    body: RoomUpdate,
     responses: { 200: ok(StaffRoom) },
   }),
   closeRoom: route({
@@ -464,7 +475,7 @@ export const operationsRoutes = {
     access: 'staff',
     summary: 'Correct an item, or take it out of use',
     params: item,
-    body: ItemInput.extend({ inUse: z.boolean() }).meta({ id: 'ItemUpdate' }),
+    body: ItemUpdate,
     responses: { 200: ok(StaffItem) },
   }),
   lendItem: route({
@@ -475,9 +486,7 @@ export const operationsRoutes = {
     summary: 'Lend an item to one person until a date',
     params: item,
     headers: IdempotencyHeader,
-    body: z
-      .strictObject({ borrower: text(120), phone: Phone.nullable(), dueOn: LocalDate })
-      .meta({ id: 'LoanInput' }),
+    body: LoanInput,
     responses: { 201: ok(StaffItem) },
   }),
   returnItem: route({
@@ -519,7 +528,7 @@ export const operationsRoutes = {
     access: 'staff',
     summary: 'Say who repairs it, a person or a firm',
     params: repair,
-    body: z.strictObject({ to: text(120) }).meta({ id: 'RepairAssignment' }),
+    body: RepairAssignment,
     responses: { 200: ok(Repair) },
   }),
   closeRepair: route({
@@ -529,7 +538,7 @@ export const operationsRoutes = {
     access: 'staff',
     summary: 'Close a report and say what was done',
     params: repair,
-    body: z.strictObject({ outcome: text(400) }).meta({ id: 'RepairClosure' }),
+    body: RepairClosure,
     responses: { 200: ok(Repair) },
   }),
 

@@ -6188,7 +6188,8 @@ export interface components {
                         families?: components["schemas"]["People"];
                         young_people?: components["schemas"]["People"];
                     };
-                    total: components["schemas"]["People"];
+                    /** @description Null when a group is hidden, because the total would reveal it. */
+                    total: 0 | number | null;
                 };
             };
             shifts: {
@@ -6211,7 +6212,8 @@ export interface components {
                         imam?: components["schemas"]["People"];
                         visit?: components["schemas"]["People"];
                     };
-                    total: components["schemas"]["People"];
+                    /** @description Null when a group is hidden, because the total would reveal it. */
+                    total: 0 | number | null;
                 };
             };
             repairs: {

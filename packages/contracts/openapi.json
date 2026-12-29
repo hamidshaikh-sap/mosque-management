@@ -4516,7 +4516,22 @@
                     }
                   },
                   "total": {
-                    "$ref": "#/components/schemas/People"
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 10
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null when a group is hidden, because the total would reveal it."
                   }
                 },
                 "required": [
@@ -4601,7 +4616,22 @@
                     }
                   },
                   "total": {
-                    "$ref": "#/components/schemas/People"
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 10
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null when a group is hidden, because the total would reveal it."
                   }
                 },
                 "required": [
