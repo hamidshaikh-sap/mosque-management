@@ -8,10 +8,12 @@ import {
   giftAidOn,
   giftAidShares,
   isBalanced,
+  isOneCell,
   penceOf,
   pounds,
   readStatement,
   returnedDeposit,
+  saysSomething,
   scheduleRow,
   type Line,
 } from './index.js';
@@ -142,6 +144,31 @@ describe('Gift Aid', () => {
       '25.50',
     ]);
   });
+  it('never lets a name start another cell or row', () => {
+    const donor = { title: null, firstName: 'A\tB', lastName: 'C\r\nD', house: '1\u2028' };
+    const row = scheduleRow({ ...donor, postcode: 'LS6 2AB' }, '2027-07-06', 100);
+    expect(row).toHaveLength(9);
+    expect(row.join('')).not.toMatch(/[\t\r\n\u2028]/);
+    for (const text of ['Amina', '12a', 'Flat 3, 10 High Street', "O'Brien", 'آمنة', 'Ångström'])
+      expect(isOneCell(text), text).toBe(true);
+    for (const text of [
+      'a\tb',
+      '\tx',
+      'a\nb',
+      'a\rb',
+      'a\u0000',
+      'a\u0085b',
+      'a\u2028b',
+      'a\u2029b',
+    ])
+      expect(isOneCell(text), JSON.stringify(text)).toBe(false);
+  });
+  it('takes no number that is as long as a card number', () => {
+    // Thirteen digits is the shortest card number. A house number or a phone number is shorter.
+    expect(isOneCell('1'.repeat(12))).toBe(true);
+    expect(isOneCell('1'.repeat(13))).toBe(false);
+    expect(isOneCell('1111 1111-1111 1111')).toBe(false);
+  });
   it('knows a full postcode', () => {
     expect(['ls62ab', ' LS6  2AB ', 'SW1A 1AA'].map(fullPostcode)).toEqual([
       'LS6 2AB',
@@ -150,6 +177,25 @@ describe('Gift Aid', () => {
     ]);
     for (const text of ['LS6', '', '12345', 'LS6 2A', '=LS6 2AB'])
       expect(fullPostcode(text)).toBeNull();
+  });
+});
+
+describe('an explanation', () => {
+  it('has at least two words in any language', () => {
+    for (const text of ['Bank charges', 'Rent for July', 'رسوم البنك', 'ব্যাংকের খরচ', 'فیس\nبینک'])
+      expect(saysSomething(text), text).toBe(true);
+    for (const text of [
+      '',
+      '...',
+      'Fine',
+      '? ? ?',
+      '12 34',
+      'a b',
+      'ok.',
+      '-- --',
+      'Interest 2027',
+    ])
+      expect(saysSomething(text), text).toBe(false);
   });
 });
 

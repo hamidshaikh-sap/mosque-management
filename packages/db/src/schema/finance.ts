@@ -42,6 +42,11 @@ const scope = { orgId: uuid('org_id').notNull(), mosqueId: uuid('mosque_id').not
 const by = (name: string) => uuid(name).references(() => person.id);
 const oneOf = (column: AnyPgColumn, values: readonly string[]) =>
   sql`${column} in (${sql.raw(values.map((v) => `'${v}'`).join(','))})`;
+// Neither a space, a digit nor a sign, twice. Vowel signs of Bengali and Urdu count as letters.
+const WORD = '[^[:space:]!-@\\u005b-\\u0060{-~\\u2010-\\u206f]{2}';
+/** At least two words, because three dots explain nothing. */
+const saysSomething = (column: AnyPgColumn) =>
+  sql`${column} ~ ${sql.raw(`'${WORD}.*[[:space:]].*${WORD}'`)}`;
 const siteOf = (name: string, t: { orgId: AnyPgColumn; mosqueId: AnyPgColumn }) =>
   foreignKey({ name, columns: [t.orgId, t.mosqueId], foreignColumns: [mosque.orgId, mosque.id] });
 
@@ -82,6 +87,8 @@ export const recipient = finance.table(
     /** The payment company's own number for this account. Never a key. */
     providerAccount: text('provider_account').notNull(),
     bankEnding: text('bank_ending').notNull(),
+    /** Entered in test mode, so nothing in its book is real. It stays like that. */
+    test: boolean('test').notNull().default(true),
     /** Where the trustees' decision is written. */
     authority: text('authority').notNull(),
     ...twoPeople,
@@ -290,6 +297,11 @@ export const declaration = finance.table(
       'declaration_plain',
       sql`concat_ws(E'\n', ${t.title}, ${t.firstName}, ${t.lastName}, ${t.house}) !~ '(^|\n)[-=+@\t\r]'`,
     ),
+    // A tab or a new line would start another cell, and a long number may be a card.
+    check(
+      'declaration_one_cell',
+      sql`concat_ws(' / ', ${t.title}, ${t.firstName}, ${t.lastName}, ${t.house}) !~ '[\\u0001-\\u001f\\u007f-\\u009f\\u2028\\u2029]|([0-9][ -]?){13}'`,
+    ),
   ],
 );
 
@@ -327,6 +339,7 @@ export const event = finance.table(
       sql`num_nonnulls(${t.explanation}, ${t.explainedBy}) = case when ${t.state} = 'explained' then 2 else 0 end
         and char_length(${t.explanation}) between 3 and 500`,
     ),
+    check('event_says', saysSomething(t.explanation)),
   ],
 );
 
@@ -528,7 +541,7 @@ export const entry = finance.table(
     claimId: uuid('claim_id'),
     corrects: uuid('corrects'),
     ...twoPeople,
-    /** The reviewer says that they and their family gain nothing from this payment. */
+    /** The reviewer says that they and their family gain nothing from a payment or a correction. */
     independent: boolean('independent'),
   },
   (t) => [
@@ -564,7 +577,7 @@ export const entry = finance.table(
     check('entry_item_account', oneOf(t.itemAccount, ITEM_ACCOUNTS)),
     check(
       'entry_independent',
-      sql`(${t.kind} = 'payment_out' and ${t.result} is not distinct from 'approved') = coalesce(${t.independent}, false)`,
+      sql`(${t.kind} in ('payment_out','correction') and ${t.result} is not distinct from 'approved') = coalesce(${t.independent}, false)`,
     ),
     check(
       'entry_text',
@@ -611,6 +624,8 @@ export const statement = finance.table(
     closingPence: pence('closing_pence').notNull(),
     ...twoPeople,
     readyAt: at('ready_at'),
+    /** Written by the database. Nobody approves a statement that they worked on. */
+    readyBy: by('ready_by'),
     /** Why the reviewer sent it back. */
     note: text('note'),
     droppedAt: at('dropped_at'),
@@ -644,6 +659,8 @@ export const statementLine = finance.table(
     /** The entry in the book that it is, or a reason why the book has none. */
     journalId: uuid('journal_id'),
     explanation: text('explanation'),
+    /** Who gave that answer. Written by the database. */
+    answeredBy: by('answered_by'),
   },
   (t) => [
     foreignKey({
@@ -664,6 +681,7 @@ export const statementLine = finance.table(
       'statement_line_text',
       sql`char_length(${t.text}) between 1 and 100 and char_length(${t.explanation}) between 3 and 300`,
     ),
+    check('statement_line_says', saysSomething(t.explanation)),
   ],
 );
 /** An entry in the book that the bank does not show yet, and why. */
@@ -674,6 +692,8 @@ export const openItem = finance.table(
     statementId: uuid('statement_id').notNull(),
     journalId: uuid('journal_id').notNull(),
     explanation: text('explanation').notNull(),
+    /** Who wrote that. Written by the database. */
+    explainedBy: by('explained_by'),
   },
   (t) => [
     primaryKey({ name: 'open_item_pk', columns: [t.statementId, t.journalId] }),
@@ -688,5 +708,6 @@ export const openItem = finance.table(
       foreignColumns: [journal.orgId, journal.mosqueId, journal.id],
     }),
     check('open_item_text', sql`char_length(${t.explanation}) between 3 and 300`),
+    check('open_item_says', saysSomething(t.explanation)),
   ],
 );

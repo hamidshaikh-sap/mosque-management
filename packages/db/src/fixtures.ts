@@ -651,7 +651,7 @@ export async function insertCare(
 export async function insertFinance(
   db: pg.Pool,
   site: 'a1' | 'a2' | 'b1',
-  who: { treasurer: string; reviewer: string },
+  who: { treasurer: string; reviewer: string; realMoney?: boolean | undefined },
   at = '2027-07-05T09:00:00Z',
 ) {
   const { orgId, mosqueId } = siteOf(site);
@@ -708,6 +708,7 @@ export async function insertFinance(
         provider_account: account,
         bank_ending: '0000',
         authority: 'Fictional minutes for testing',
+        test: !who.realMoney,
       });
       const general = '10000000-0000-7000-8000-0000000000' + site;
       await two('fund', {

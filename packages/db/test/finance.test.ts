@@ -537,6 +537,17 @@ describe('the charity behind the money', () => {
     );
   });
 
+  it('goes from test to real money only while its book is empty', async () => {
+    await decide('recipient', await charity({ ...next, test: false }));
+    await decide('recipient', await charity({ providerAccount: 'acct_ExampleNew2', test: true }));
+    // One gift that somebody only started is enough: test and real gifts never share a book.
+    await start({ aid: false });
+    const real = await charity({ providerAccount: 'acct_ExampleNew3', test: false });
+    expect(await refusal(decide('recipient', real))).toBe('recipient_other_mode');
+    await decide('recipient', real, { no: 'This mosque was the rehearsal' });
+    await decide('recipient', await charity({ providerAccount: 'acct_ExampleNew3' }));
+  });
+
   it('ends the account before it, and one waits at a time', async () => {
     const row = await charity(next);
     expect(await refusal(charity({ providerAccount: 'acct_ExampleNew2' }))).toBe(
@@ -917,9 +928,16 @@ describe('a Gift Aid declaration', () => {
           });
         }),
       );
-    for (const bad of ['=1+1', '+44', '-1', '@x', '\tx'])
-      for (const field of ['firstName', 'lastName', 'house'] as const)
+    for (const field of ['firstName', 'lastName', 'house'] as const) {
+      for (const bad of ['=1+1', '+44', '-1', '@x'])
         expect(await add({ [field]: bad }), `${field} ${bad}`).toBe('declaration_plain');
+      // Each of these starts another cell or row where the schedule is pasted, or is a card number.
+      for (const bad of ['7\t=1+1', '7\nMr', '7\rMr', 'a\u0085b', 'a\u2028b', '4242 4242-42424242'])
+        expect(await add({ [field]: bad }), `${field} ${bad}`).toBe('declaration_one_cell');
+    }
+    expect(await add({ house: '7', title: 'Mr\tx' })).toBe('declaration_one_cell');
+    // The rule looks at each part alone, so a long house name with a short number is fine.
+    expect(await add({ firstName: 'Ann 123456', house: 'Flat 1234567' })).toBe('allowed');
     expect(await add({ title: '=1' })).toBe('declaration_plain');
     expect(await add({ postcode: 'ZZ11ZZ' })).toBe('declaration_text');
     expect(await add({ lastName: 'x'.repeat(36) })).toBe('declaration_text');
@@ -947,7 +965,7 @@ describe('a Gift Aid declaration', () => {
 describe('F03: what the payment company signed', () => {
   const ACCOUNT = 'acct_Examplea1';
   const arrive = (evt: string, over: Partial<typeof event.$inferInsert> = {}, account = ACCOUNT) =>
-    db.withProvider(account, async (tx) => {
+    db.withProvider(account, true, async (tx) => {
       const { rowCount } = await tx.db
         .insert(event)
         .values({
@@ -982,6 +1000,16 @@ describe('F03: what the payment company signed', () => {
     expect(await arrive('evt_2', {}, 'acct_ExampleNew1')).toBe(1);
   });
 
+  it('is not taken in for the other mode, test or real, of the same account', async () => {
+    const seen = (test: boolean) =>
+      db.withProvider(ACCOUNT, test, (tx) => Promise.resolve(tx.mosqueId));
+    expect([await seen(true), await seen(false)]).toEqual([IDS.a1, null]);
+    expect([(await worker.moneySites(true)).length, await worker.moneySites(false)]).toEqual([
+      1,
+      [],
+    ]);
+  });
+
   it('is not taken in for an account that nobody approved', async () => {
     const row = await charity({ providerAccount: 'acct_ExampleNew1' });
     expect(await arrive('evt_1', {}, 'acct_ExampleNew1')).toBeNull();
@@ -1003,7 +1031,7 @@ describe('F03: what the payment company signed', () => {
   it('opens nothing else, and queues nothing else', async () => {
     await paid();
     await arrive('evt_1');
-    const seen = await db.withProvider(ACCOUNT, async (tx) => {
+    const seen = await db.withProvider(ACCOUNT, true, async (tx) => {
       const n = [];
       for (const table of [gift, declaration, journal, line, claim, entry, fund, campaign])
         n.push((await tx.db.select({ id: table.id }).from(table)).length);
@@ -1012,12 +1040,12 @@ describe('F03: what the payment company signed', () => {
     expect(seen).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
     expect(
       await refusal(
-        db.withProvider(ACCOUNT, (tx) => tx.emit({ topic: 'draft.submitted', payload: {} })),
+        db.withProvider(ACCOUNT, true, (tx) => tx.emit({ topic: 'draft.submitted', payload: {} })),
       ),
     ).toBe('42501');
     expect(
       await refusal(
-        db.withProvider(ACCOUNT, (tx) => tx.db.update(event).set({ state: 'explained' })),
+        db.withProvider(ACCOUNT, true, (tx) => tx.db.update(event).set({ state: 'explained' })),
       ),
     ).toBe('allowed');
     expect(await count('event', `state = 'waiting'`), 'nothing moved').toBe(1);
@@ -1046,6 +1074,8 @@ describe('F03: what the payment company signed', () => {
       ).then((r) => r.rowCount);
     expect(await explain('evt_1')).toBe(0);
     expect(await settle('evt_1', 'set_aside')).toBe('allowed');
+    for (const nothing of ['...', 'Fine', '12 34', '?? !!'])
+      expect(await refusal(explain('evt_1', { explanation: nothing })), nothing).toBe('event_says');
     expect(await settle('evt_1', 'done')).toBe('23001');
     expect(await settle('evt_1', 'explained'), 'a program').toBe('event_explained');
     expect(await refusal(explain('evt_1', { explainedBy: id.rita }))).toBe('42501');
@@ -1296,18 +1326,20 @@ describe('F04: the book', () => {
     const correct = (corrects: string, pence = 4_000) =>
       propose({ kind: 'correction', corrects, pence }, {});
     const less = await correct(wrong?.id ?? '', 3_999);
-    expect(await refusal(decide('entry', less))).toBe('entry_parts');
+    expect(await refusal(decide('entry', less, OK))).toBe('entry_parts');
     const [first, second] = [await correct(wrong?.id ?? ''), await correct(wrong?.id ?? '')];
-    await decide('entry', first);
+    // It gives money back to a fund, so the one who was paid could hide the payment with it.
+    expect(await refusal(decide('entry', first))).toBe('entry_independent');
+    await decide('entry', first, OK);
     expect(await balance(zakat(), 'bank')).toBe(10_000);
     expect(await balance(zakat(), 'spending')).toBe(0);
-    expect(await refusal(decide('entry', second))).toBe('journal_source');
+    expect(await refusal(decide('entry', second, OK))).toBe('journal_source');
   });
 
   it('never corrects what the payment company signed, or a correction', async () => {
     const g = await paid();
     const row = await propose({ kind: 'correction', corrects: g.journal, pence: 10_000 }, {});
-    expect(await refusal(decide('entry', row))).toBe('entry_corrects');
+    expect(await refusal(decide('entry', row, OK))).toBe('entry_corrects');
     await bank([g]);
     await decide('entry', await spend(100), OK);
     const latest = async () =>
@@ -1319,9 +1351,10 @@ describe('F04: the book', () => {
     await decide(
       'entry',
       await propose({ kind: 'correction', corrects: await latest(), pence: 100 }, {}),
+      OK,
     );
     const again = await propose({ kind: 'correction', corrects: await latest(), pence: 100 }, {});
-    expect(await refusal(decide('entry', again))).toBe('entry_corrects');
+    expect(await refusal(decide('entry', again, OK))).toBe('entry_corrects');
   });
 });
 
@@ -1417,6 +1450,28 @@ describe('F05: a Gift Aid claim', () => {
   });
   const order = (a: unknown, b: unknown, list: unknown[]) => list.indexOf(a) - list.indexOf(b);
 
+  it('gives nothing back when the refund failed before the approval', async () => {
+    const [g, cancelled] = [await paid(), await paid()];
+    await claimed();
+    await back(g, 4_000);
+    await prepares((tx) =>
+      tx.db
+        .update(declaration)
+        .set({ cancelledAt: tx.now, cancelledBy: tx.actor.personId })
+        .where(eq(declaration.id, cancelled.id)),
+    );
+    const early = await newClaim();
+    expect(await items(early)).toHaveLength(2);
+    // The refund did not reach the donor, so the charity has the money again.
+    await back(g, 4_000, 'refund_failed:re_1', 'refund_failed');
+    expect(await refusal(decide('claim', early))).toBe('claim_out_of_date');
+    await decide('claim', early, { no: 'The refund failed' });
+    const next = await claimed();
+    expect(await items(next), 'only what is still withdrawn').toEqual([
+      ['give_back', cancelled.id, 10_000],
+    ]);
+  });
+
   it('stops four years after a gift', async () => {
     await paid();
     await moveTo(new Date('2031-07-05T14:00:00+01:00'));
@@ -1471,6 +1526,7 @@ describe('F05: a Gift Aid claim', () => {
     await decide(
       'entry',
       await propose({ kind: 'correction', corrects: rows[0]?.id ?? '', pence: 2_700 }, {}),
+      OK,
     );
     await decide('entry', await receive({ [main]: 2_700 }));
   });
@@ -1622,10 +1678,10 @@ describe('F06: deposits', () => {
     const undo = () =>
       propose({ kind: 'correction', corrects: rows[0]?.id ?? '', pence: 1_500 }, {});
     const spare = await undo();
-    await decide('entry', await undo());
+    await decide('entry', await undo(), OK);
     expect(await count('deposit_item', 'journal_id is null')).toBe(1);
     await decide('entry', second);
-    expect(await refusal(decide('entry', spare))).toBe('journal_source');
+    expect(await refusal(decide('entry', spare, OK))).toBe('journal_source');
     // Once it is at the bank, the answer is part of the deposit.
     const { rows: said } = await t.admin.query<{ id: string }>(
       `select journal_id as id from finance.deposit_item where id = 'txn_fee'`,
@@ -1647,7 +1703,22 @@ describe('F06: deposits', () => {
       { kind: 'correction', corrects: said[0]?.id ?? '', pence: 1_500 },
       {},
     );
-    expect(await refusal(decide('entry', late))).toBe('entry_corrects');
+    expect(await refusal(decide('entry', late, OK))).toBe('entry_corrects');
+  });
+
+  it('hold a refund once, also when its message comes while two people explain it', async () => {
+    const g = await paid();
+    await seen('po_1', -4_000, [
+      { id: 'txn_1', kind: 'refund', pence: -4_000, feePence: 0, source: 'refund:re_1' },
+    ]);
+    const row = await propose(
+      { kind: 'provider_item', itemId: 'txn_1', itemAccount: 'refunds' },
+      { [at.a1.zakat]: 4_000 },
+    );
+    // The worker posts the refund in one step, and links the item of the deposit in a later one.
+    await back(g, 4_000, 'refund:re_1');
+    expect(await refusal(decide('entry', row))).toBe('entry_item');
+    expect(await balance(at.a1.zakat, 'provider')).toBe(6_000);
   });
 
   it('that the bank sent back undo what they posted', async () => {
@@ -1694,23 +1765,31 @@ describe('F06: bank statements', () => {
       }
       return { id: statementId, lines: lineIds };
     }, who);
-  const match = (lineId: string, set: Partial<typeof statementLine.$inferInsert>) =>
+  const match = (lineId: string, set: Partial<typeof statementLine.$inferInsert>, who?: string) =>
     refusal(
-      prepares((tx) => tx.db.update(statementLine).set(set).where(eq(statementLine.id, lineId))),
+      prepares(
+        (tx) => tx.db.update(statementLine).set(set).where(eq(statementLine.id, lineId)),
+        who,
+      ),
     );
-  const leave = (statementId: string, journalId: string) =>
+  const leave = (
+    statementId: string,
+    journalId: string,
+    who?: string,
+    explanation = 'Not at the bank yet',
+  ) =>
     refusal(
-      prepares((tx) =>
-        tx.db
-          .insert(openItem)
-          .values({ ...here(tx), statementId, journalId, explanation: 'Not at the bank yet' }),
+      prepares(
+        (tx) => tx.db.insert(openItem).values({ ...here(tx), statementId, journalId, explanation }),
+        who,
       ),
     );
   const move = (statementId: string, set: StatementRow, as = prepares) =>
     as((tx) => tx.db.update(statement).set(set).where(eq(statement.id, statementId))).then(
       (r) => r.rowCount,
     );
-  const ready = (statementId: string) => refusal(move(statementId, { readyAt: now }));
+  const ready = (statementId: string, who?: string) =>
+    refusal(move(statementId, { readyAt: now }, (fn) => prepares(fn, who)));
 
   it('close when every line and every entry has its other half or a reason', async () => {
     const d = await bank([await paid()]);
@@ -1759,13 +1838,13 @@ describe('F06: bank statements', () => {
 
   it('cannot be ready while the sum is wrong', async () => {
     const s = await enter({ closingPence: 11 }, [['2027-07-05', 10]]);
-    await match(s.lines[0] ?? '', { explanation: 'Interest' });
+    await match(s.lines[0] ?? '', { explanation: 'Interest from the bank' });
     expect(await ready(s.id)).toBe('statement_sum');
   });
 
   it('follow each other without a gap', async () => {
     const first = await enter({}, [['2027-07-05', 10]]);
-    await match(first.lines[0] ?? '', { explanation: 'Interest' });
+    await match(first.lines[0] ?? '', { explanation: 'Interest from the bank' });
     await ready(first.id);
     await decide('statement', first.id);
     await moveTo(new Date('2027-08-05T12:00:00Z'));
@@ -1799,6 +1878,76 @@ describe('F06: bank statements', () => {
     expect(await refusal(enter({ toOn: '2027-07-06' }, []))).toBe('statement_future');
     expect(await refusal(enter({ fromOn: '2027-07-06' }, []))).toMatch(/statement_/);
     expect(await refusal(enter({}, [['2027-07-06', 1]]))).toBe('line_day');
+  });
+
+  it('are never approved by somebody who worked on them, whoever typed them in', async () => {
+    // "both" is treasurer and reviewer, as somebody at a small mosque may be. Rita reviews only.
+    const d = await bank([await paid()]);
+    const only: [string, number][] = [['2027-07-05', d.pence]];
+    const steps = {
+      'matched a line': async (who: string, s: { id: string; lines: string[] }) =>
+        match(s.lines[0] ?? '', { journalId: d.journal }, who),
+      'finished it': async (who: string, s: { id: string }) => ready(s.id, who),
+    };
+    for (const [what, step] of Object.entries(steps)) {
+      const s = await enter({}, only);
+      for (const each of Object.values(steps))
+        expect(await each(each === step ? 'both' : 'tess', s)).toBe('allowed');
+      expect(await refusal(decide('statement', s.id, { who: 'both' })), what).toBe(
+        'statement_worked_on',
+      );
+      expect(await move(s.id, { droppedAt: now }), what).toBe(1);
+    }
+    // The bank has nothing yet, so the entry is explained, and somebody else words it again.
+    const s = await enter({}, []);
+    expect(await leave(s.id, d.journal, 'both')).toBe('allowed');
+    const again = (explanation: string) =>
+      prepares((tx) =>
+        tx.db.update(openItem).set({ explanation }).where(eq(openItem.statementId, s.id)),
+      );
+    await again('Not at the bank yet');
+    expect(await ready(s.id)).toBe('allowed');
+    expect(await refusal(decide('statement', s.id, { who: 'both' })), 'the same words').toBe(
+      'statement_worked_on',
+    );
+    await move(s.id, { readyAt: null });
+    await again('It arrives next week');
+    await ready(s.id);
+    await decide('statement', s.id, { who: 'both' });
+  });
+
+  it('forget who answered a line when the answer is taken back', async () => {
+    const d = await bank([await paid()]);
+    const s = await enter({}, [['2027-07-05', d.pence]]);
+    const [only = ''] = s.lines;
+    const answered = async () =>
+      (
+        await t.admin.query<{ by: string | null }>(
+          'select answered_by as by from finance.statement_line',
+        )
+      ).rows[0]?.by;
+    expect(await match(only, { journalId: d.journal }, 'both')).toBe('allowed');
+    expect(await answered()).toBe(id.both);
+    expect(await match(only, { journalId: null }, 'both')).toBe('allowed');
+    expect(await answered()).toBeNull();
+    expect(await match(only, { answeredBy: id.tess }), 'said by the caller').toBe('42501');
+    expect(await match(only, { journalId: d.journal })).toBe('allowed');
+    expect(await ready(s.id)).toBe('allowed');
+    await decide('statement', s.id, { who: 'both' });
+  });
+
+  it('are not closed by explanations that say nothing', async () => {
+    // The book says that £97.00 arrived. The bank shows £90.00.
+    const d = await bank([await paid()]);
+    const s = await enter({}, [['2027-07-05', 9_000]]);
+    for (const nothing of ['...', 'Fine', '1 2 3', 'a b', '.. ..', '“” ‘’']) {
+      expect(await match(s.lines[0] ?? '', { explanation: nothing }), nothing).toBe(
+        'statement_line_says',
+      );
+      expect(await leave(s.id, d.journal, 'tess', nothing), nothing).toBe('open_item_says');
+    }
+    for (const words of ['بینک کا سود', 'ব্যাংকের সুদ', 'Bank interest'])
+      expect(await match(s.lines[0] ?? '', { explanation: words }), words).toBe('allowed');
   });
 
   it('let go of their matches when they are dropped, and stay dropped', async () => {
@@ -1989,7 +2138,7 @@ describe('who sees money', () => {
     await open('b1');
     await charity({ providerAccount: 'acct_ExampleWait' }, 'a2');
     await t.admin.query(`update registry.mosque set status = 'suspended' where id = $1`, [IDS.a1]);
-    expect(await worker.moneySites()).toEqual([
+    expect(await worker.moneySites(true)).toEqual([
       { ...siteOf('a1'), account: 'acct_Examplea1' },
       { ...siteOf('b1'), account: 'acct_Exampleb1' },
     ]);
@@ -2059,7 +2208,7 @@ describe('how long it is kept', () => {
       ['evt_aside', 'set_aside'],
       ['evt_waiting', 'waiting'],
     ] as const) {
-      await db.withProvider('acct_Examplea1', (tx) =>
+      await db.withProvider('acct_Examplea1', true, (tx) =>
         tx.db.insert(event).values({
           ...here(tx),
           id: evt,
