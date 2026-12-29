@@ -3,6 +3,8 @@ import type { Page } from '@playwright/test';
 import { colleague, expect, IDS, sameClock, test } from './world.js';
 
 const OUT = process.env.SHOTS ?? '';
+// People look at these, so they are as sharp as a modern screen.
+test.use({ deviceScaleFactor: 2 });
 test('screenshots', async ({ world, page }) => {
   await sameClock(world, page, '2027-07-09T13:00:00Z');
   await world.publish('a1', fridayInput('14:30', '14:45'));
@@ -69,8 +71,8 @@ test('screenshots of the staff workspace', async ({ world, browser }) => {
     { role: 'content_approver', at: 'a1' },
   ]);
   const site = `/sites/${IDS.a1}`;
-  const desk = { viewport: { width: 1280, height: 800 } };
-  const phone = { viewport: { width: 390, height: 844 } };
+  const desk = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 };
+  const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 };
   const open = async (token: string, options: object) => {
     const p = await colleague(world, browser, token, noon, options);
     await p.goto('/');
