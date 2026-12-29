@@ -643,6 +643,214 @@ export async function insertCare(
   );
 }
 
+/**
+ * A charity, two funds, a campaign and one gift of £100 to zakat, followed all the way: the book,
+ * the deposit, the Gift Aid claim, a payment out and a bank statement. Everything two people decide
+ * is decided by two people.
+ */
+export async function insertFinance(
+  db: pg.Pool,
+  site: 'a1' | 'a2' | 'b1',
+  who: { treasurer: string; reviewer: string },
+  at = '2027-07-05T09:00:00Z',
+) {
+  const { orgId, mosqueId } = siteOf(site);
+  const day = at.slice(0, 10);
+  return atSite(
+    db,
+    site,
+    async (c) => {
+      const be = (person: string) =>
+        c.query(`select set_config('app.actor_id',$1,true), set_config('app.time',$2,true)`, [
+          person,
+          at,
+        ]);
+      const add = async (table: string, row: Record<string, unknown>, back = 'id') => {
+        const all = { org_id: orgId, mosque_id: mosqueId, ...row };
+        const places = Object.keys(all).map((_, i) => '$' + String(i + 1));
+        const { rows } = await c.query<Record<string, string>>(
+          `insert into finance.${table} (${Object.keys(all).join(', ')})
+           values (${places.join(', ')}) returning ${back}`,
+          Object.values(all),
+        );
+        return rows[0]?.[back] ?? '';
+      };
+      const prepare = async (table: string, row: Record<string, unknown>) => {
+        await be(who.treasurer);
+        return add(table, { ...row, prepared_by: who.treasurer, prepared_at: at });
+      };
+      const approve = async (table: string, id: string, also = '') => {
+        await be(who.reviewer);
+        await c.query(
+          `update finance.${table} set reviewed_by = $1, reviewed_at = $2, result = 'approved'${also} where id = $3`,
+          [who.reviewer, at, id],
+        );
+        return id;
+      };
+      const two = async (table: string, row: Record<string, unknown>) =>
+        approve(table, await prepare(table, row));
+      const book = async (
+        row: { kind: string; source: string; gift_id?: string; booked_on: string },
+        lines: [fund: string, account: string, pence: number][],
+      ) => {
+        const journal = await add('journal', { ...row, posted_at: at });
+        for (const [fund_id, account, pence] of lines)
+          await add('line', { journal_id: journal, fund_id, account, pence });
+        return journal;
+      };
+
+      const account = `acct_Example${site}`;
+      const recipient = await two('recipient', {
+        legal_name: 'Example Trust (fictional)',
+        register: 'england_wales',
+        register_number: `000000${site}`,
+        hmrc_ref: 'ZZ00000',
+        provider_account: account,
+        bank_ending: '0000',
+        authority: 'Fictional minutes for testing',
+      });
+      const general = '10000000-0000-7000-8000-0000000000' + site;
+      await two('fund', {
+        id: general,
+        name: 'General fund',
+        kind: 'general',
+        rules: 'Running the mosque and its services',
+        fees_from: general,
+        gift_aid_to: general,
+      });
+      const zakat = '20000000-0000-7000-8000-0000000000' + site;
+      await two('fund', {
+        id: zakat,
+        name: 'Zakat',
+        kind: 'zakat',
+        rules: 'Paid out as the named person decided',
+        decided_by: 'Example Scholar (fictional)',
+        decision: 'Fictional letter for testing',
+        fees_from: general,
+        gift_aid_to: general,
+      });
+      const campaign = await two('campaign', {
+        fund_id: zakat,
+        title: 'Zakat at Example Mosque',
+        about: 'A fictional campaign for testing',
+        opens_at: at,
+        closes_at: new Date(Date.parse(at) + 300 * 86_400_000).toISOString(),
+        least_pence: 100,
+        most_pence: 1_000_000,
+      });
+      const gift = await add('gift', {
+        campaign_id: campaign,
+        fund_id: zakat,
+        recipient_id: recipient,
+        reference_hash: sha256(`gift ${site}`),
+        pence: 10_000,
+        created_at: at,
+      });
+      await add('declaration', {
+        id: gift,
+        first_name: 'Secretname',
+        last_name: 'Donor',
+        house: '1',
+        postcode: 'ZZ1 1ZZ',
+        wording: 'Words for Example Trust (fictional)',
+        given_at: at,
+      });
+      const payment = `pi_example_${site}`;
+      await c.query(
+        `update finance.gift set session_ref = $1, status = 'paid', payment_ref = $2, paid_at = $3 where id = $4`,
+        [`cs_example_${site}`, payment, at, gift],
+      );
+      const gave = await book(
+        { kind: 'gift', source: `payment:${payment}`, gift_id: gift, booked_on: day },
+        [
+          [zakat, 'provider', 10_000],
+          [zakat, 'donations', -10_000],
+        ],
+      );
+      await add('event', {
+        id: `evt_example_${site}`,
+        account,
+        type: 'checkout.session.completed',
+        facts: {},
+        happened_at: at,
+        received_at: at,
+      });
+      const deposit = await add('deposit', {
+        id: `po_example_${site}`,
+        pence: 9_700,
+        arrives_on: day,
+        seen_at: at,
+      });
+      await add('deposit_item', {
+        id: `txn_example_${site}`,
+        deposit_id: deposit,
+        kind: 'charge',
+        pence: 10_000,
+        fee_pence: 300,
+        source: `payment:${payment}`,
+        journal_id: gave,
+      });
+      await c.query(`update finance.deposit set status = 'posted' where id = $1`, [deposit]);
+      const banked = await book({ kind: 'deposit', source: `deposit:${deposit}`, booked_on: day }, [
+        [zakat, 'provider', -10_000],
+        [zakat, 'bank', 10_000],
+        [general, 'bank', -300],
+        [general, 'fees', 300],
+      ]);
+      const claim = await two('claim', { hmrc_ref: 'taken from the charity' });
+      await be(who.treasurer);
+      await c.query('update finance.claim set sent_on = $1 where id = $2', [day, claim]);
+      const enter = async (
+        row: Record<string, unknown> & { pence: number },
+        parts: Record<string, number>,
+        also = '',
+      ) => {
+        const entry = await prepare('entry', row);
+        for (const [fund_id, pence] of Object.entries(parts))
+          await add('entry_part', { entry_id: entry, fund_id, pence }, 'entry_id');
+        return approve('entry', entry, also);
+      };
+      await enter(
+        { kind: 'gift_aid', claim_id: claim, purpose: 'Gift Aid received', pence: 2_500 },
+        { [general]: 2_500 },
+      );
+      const spent = await enter(
+        { kind: 'payment_out', payee: 'Example Charity', purpose: 'Zakat paid out', pence: 4_000 },
+        { [zakat]: 4_000 },
+        ', independent = true',
+      );
+      const statement = await prepare('statement', {
+        from_on: day,
+        to_on: day,
+        opening_pence: 0,
+        closing_pence: 9_700,
+      });
+      const line = await add('statement_line', {
+        statement_id: statement,
+        on_day: day,
+        text: 'PAYOUT',
+        pence: 9_700,
+      });
+      await c.query('update finance.statement_line set journal_id = $1 where id = $2', [
+        banked,
+        line,
+      ]);
+      const { rows } = await c.query<{ id: string }>(
+        `select id from finance.journal where mosque_id = $1 and kind = 'entry'`,
+        [mosqueId],
+      );
+      for (const { id } of rows)
+        await add(
+          'open_item',
+          { statement_id: statement, journal_id: id, explanation: 'Not at the bank yet' },
+          'journal_id',
+        );
+      return { recipient, general, zakat, campaign, gift, payment, claim, spent, statement };
+    },
+    'finance:prepare',
+  );
+}
+
 export async function insertShift(
   db: pg.Pool | pg.Client,
   site: 'a1' | 'a2' | 'b1',

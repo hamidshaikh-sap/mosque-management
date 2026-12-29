@@ -369,6 +369,9 @@ describe('the hourly round', () => {
       values ('${IDS.orgA}','${IDS.a1}','${author}','old','r','h',now() - interval '3 days'), ('${IDS.orgA}','${IDS.a1}','${author}','new','r','h',now())`);
     expect(await w.worker.database.cleanUp()).toEqual({
       bookings: 0,
+      gifts: 0,
+      moneyEvents: 0,
+      declarations: 0,
       helpers: 0,
       appointments: 0,
       loans: 0,

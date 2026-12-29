@@ -53,6 +53,16 @@ variable "push" {
   default = null
 }
 
+variable "payments" {
+  description = "Set it only after each charity has signed off its accounts. `live` takes real money, `test` never does. The keys are a secret (PAYMENTS). Leave empty while nobody can give."
+  type        = object({ mode = string })
+  default     = null
+  validation {
+    condition     = var.payments == null || contains(["live", "test"], try(var.payments.mode, ""))
+    error_message = "Use live or test."
+  }
+}
+
 variable "alert_email" {
   description = "A shared mailbox that two people read. Alarms go there."
   type        = string

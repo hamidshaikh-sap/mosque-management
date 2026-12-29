@@ -138,6 +138,8 @@ const PAGES = [
   ['help', 'Private help', 'care:triage', 'care'],
   ['cases', 'Your cases', 'care:work', 'care'],
   ['reviews', 'Case reviews', 'care:review', 'care'],
+  // No service here: refunds, deposits and claims go on after giving is switched off.
+  ['money', 'Money', 'finance:read'],
   ['details', 'Mosque details', 'site:profile'],
   ['people', 'People', 'site:grants'],
   ['services', 'Services', 'site:modules'],

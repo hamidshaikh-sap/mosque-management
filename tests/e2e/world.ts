@@ -15,6 +15,7 @@ import {
 } from '@playwright/test';
 import { createApp } from '@mosque/api/app';
 import { readConfig } from '@mosque/api/config';
+import { WorkerDatabase } from '@mosque/db';
 import {
   createTestDatabase,
   enableModule,
@@ -23,6 +24,7 @@ import {
   insertEducation,
   insertEvent,
   insertFacilities,
+  insertFinance,
   insertGrant,
   insertNetwork,
   insertPerson,
@@ -34,6 +36,9 @@ import {
   type EventFixture,
 } from '@mosque/db/testing';
 import { ROLES, type DayInput, type Role } from '@mosque/domain';
+import { Payments } from '@mosque/payments';
+import { startStandIn } from '@mosque/payments/stand-in';
+import { Money } from '@mosque/worker/money';
 
 export { expect, IDS };
 export type SiteKey = 'a1' | 'a2' | 'b1';
@@ -96,6 +101,12 @@ async function startWorld() {
   const [webPort, apiPort] = [await freePort(), await freePort()];
   const publicOrigin = `http://localhost:${webPort}`;
   const staffOrigin = `http://staff.localhost:${webPort}`;
+  /** The payment company. Its signed messages come in through the website, as they do in life. */
+  const company = await startStandIn({
+    accounts: ['acct_Examplea1', 'acct_Exampleb1'],
+    notify: `${publicOrigin}/v1/payments/{account}/events`,
+    now,
+  });
   const config = readConfig({
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
@@ -107,6 +118,7 @@ async function startWorld() {
     OIDC_ISSUER: 'http://127.0.0.1:1',
     OIDC_CLIENT_ID: 'mosque-network',
     OIDC_MFA_AMR: 'mfa',
+    ...company.settings,
   });
   const app = await createApp(config, { now, strictResponses: true });
   const http = app.getHttpServer();
@@ -117,6 +129,16 @@ async function startWorld() {
   const author = await insertPerson(t.admin, 'fixture-author', 'Fixture Author');
   const approver = await insertPerson(t.admin, 'fixture-approver', 'Fixture Approver');
   const web = await startWeb(webPort, apiPort, true);
+  const jobs = new WorkerDatabase({ url: t.url('mosque_worker'), now });
+  const money = new Money({
+    database: jobs,
+    payments: new Payments(config),
+    now,
+    settled: () => undefined,
+    trouble: (_site, what, error) => {
+      throw new Error(`The book refused ${what}`, { cause: error });
+    },
+  });
   const find = async (name: string) =>
     (
       await t.admin.query<{ id: string }>(
@@ -215,6 +237,18 @@ async function startWorld() {
     /** One open request, and one with an answer that waits for a review. */
     cases: async (site: SiteKey, volunteer: string) =>
       insertCare(t.admin, site, { lead: author, volunteer: await find(volunteer) }),
+    company,
+    /** Giving switched on, with a charity, two funds, a campaign, one gift and its whole way. */
+    async finance(site: SiteKey, who: { treasurer?: string; reviewer?: string } = {}) {
+      await enableModule(t.admin, site, 'finance', approver);
+      return insertFinance(t.admin, site, {
+        treasurer: who.treasurer ? await find(who.treasurer) : author,
+        reviewer: who.reviewer ? await find(who.reviewer) : approver,
+      });
+    },
+    giving: (site: SiteKey) => enableModule(t.admin, site, 'finance', approver),
+    /** What the worker does within a second after a signed message: it writes the book. */
+    settle: (site: SiteKey) => money.post(siteOf(site)),
     /** One class with one child, for people who are here already. */
     async school(site: SiteKey, who: { teacher?: string; guardian: string }) {
       const teacher = who.teacher ? await find(who.teacher) : approver;
@@ -254,6 +288,8 @@ async function startWorld() {
       await Promise.all(devices.map((d) => d.close()));
       await web.stop();
       await app.close();
+      await company.close();
+      await jobs.close();
       await t.drop();
     },
   };
@@ -335,7 +371,9 @@ export const says = (at: Page | Locator, text: string) =>
   at.getByText(plain(text)).filter({ visible: true }).first();
 export const plain = (text: string) =>
   new RegExp(
-    text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\d[\d:]*/g, (n) => `\u2066?${n}\u2069?`),
+    text
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/£?\d(?:\d|(?:[:,]|\\\.)\d)*/g, (n) => `\u2066?${n}\u2069?`),
   );
 
 /** The device slept, or the test only needs the end: jump, firing each timer once at most. */

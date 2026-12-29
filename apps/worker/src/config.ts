@@ -1,4 +1,5 @@
 import { isVerifiedConnection } from '@mosque/db';
+import { PAYMENT_SETTINGS, paymentProblems } from '@mosque/payments';
 import { z } from 'zod';
 
 const Env = z
@@ -19,6 +20,8 @@ const Env = z
       .string()
       .regex(/^(mailto:.+@.+|https:\/\/.+)$/)
       .optional(),
+    /** The same as in the web service, so that both speak to the same accounts. */
+    ...PAYMENT_SETTINGS,
   })
   .superRefine((env, ctx) => {
     const push = [env.PUSH_PUBLIC_KEY, env.PUSH_PRIVATE_KEY, env.PUSH_CONTACT].filter(Boolean);
@@ -28,6 +31,7 @@ const Env = z
         path: ['PUSH_PUBLIC_KEY'],
         message: 'Set the public key, the private key and the contact together.',
       });
+    for (const issue of paymentProblems(env)) ctx.addIssue({ code: 'custom', ...issue });
     if (env.NODE_ENV !== 'production') return;
     for (const name of ['STAFF_ORIGIN', 'PUBLIC_ORIGIN'] as const)
       if (!env[name].startsWith('https://'))

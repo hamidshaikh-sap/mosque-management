@@ -6,6 +6,12 @@
   "files": [
     "dist"
   ],
+  "exports": {
+    "./money": {
+      "types": "./dist/money.d.ts",
+      "default": "./dist/money.js"
+    }
+  },
   "scripts": {
     "start": "node dist/main.js",
     "dev": "node --env-file-if-exists=../../.env --watch dist/main.js",
@@ -14,6 +20,7 @@
   "dependencies": {
     "@mosque/db": "workspace:*",
     "@mosque/domain": "workspace:*",
+    "@mosque/payments": "workspace:*",
     "@mosque/telemetry": "workspace:*",
     "drizzle-orm": "catalog:",
     "nodemailer": "catalog:",

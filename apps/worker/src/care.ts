@@ -1,10 +1,10 @@
 import type { EventTx, JobTx } from '@mosque/db';
 import { assignment, request, review } from '@mosque/db/schema/care';
 import { delivery } from '@mosque/db/schema/ops';
-import { ANSWER_AIM_DAYS, localClockAt, localDateAt, REVIEW_AIM_DAYS } from '@mosque/domain';
+import { ANSWER_AIM_DAYS, REVIEW_AIM_DAYS } from '@mosque/domain';
 import { and, eq, gt, inArray, isNull, like, lt, not, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { holders, type Plan } from './deliver.js';
+import { daily, holders, type Plan } from './deliver.js';
 import { careWaiting } from './messages.js';
 import { siteName } from './timetable.js';
 
@@ -186,23 +186,4 @@ export function nobodyReviews(tx: JobTx, staffOrigin: string): Promise<Plan | nu
   return daily(tx, 'help.no_reviewer', ['care:triage', 'site:grants'], stuck, async (now) =>
     careWaiting('no_reviewer', await siteName(now), `${staffOrigin}/sites/${now.mosqueId}/people`),
   );
-}
-
-/** Only in the daytime, and once a day for as long as it lasts. */
-async function daily(
-  tx: JobTx,
-  topic: string,
-  permissions: Plan['permissions'],
-  find: (tx: JobTx) => Promise<unknown[]>,
-  say: (tx: JobTx) => Promise<ReturnType<typeof careWaiting>>,
-): Promise<Plan | null> {
-  const at = tx.now.getTime();
-  const hour = Number(localClockAt(at).slice(0, 2));
-  if (hour < 9 || hour >= 18 || (await find(tx)).length === 0) return null;
-  return {
-    key: `${topic}:${localDateAt(at)}`,
-    topic,
-    permissions,
-    compose: async (now) => ((await find(now)).length ? say(now) : { skip: 'already_done' }),
-  };
 }

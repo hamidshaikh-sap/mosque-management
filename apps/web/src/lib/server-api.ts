@@ -109,6 +109,16 @@ export async function loadHelp(slug: string) {
   return data;
 }
 
+/** What can be given to now. */
+export async function loadGiving(slug: string) {
+  const { data, response } = await (
+    await api()
+  ).GET('/v1/public/mosques/{slug}/giving', { params: { path: { slug } } });
+  if (response.status === 404) notFound();
+  if (!data) throw new Error(`The API answered ${response.status}`);
+  return data;
+}
+
 export async function findMosques(query: {
   q?: string;
   womensSpace?: 'yes';

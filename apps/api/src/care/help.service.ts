@@ -7,7 +7,17 @@ import { assignment, contact, request, review, service } from '@mosque/db/schema
 import { person, roleGrant } from '@mosque/db/schema/registry';
 import { callTimesProblem } from '@mosque/domain';
 import { ApiProblem, notFound } from '../http/problem.js';
-import { decodeCursor, pageOf, ruleOf, siteBySlug, UUID, type Paging } from '../registry/shared.js';
+import {
+  decodeCursor,
+  namesOf,
+  pageOf,
+  plainReference,
+  referenceFor,
+  ruleOf,
+  siteBySlug,
+  UUID,
+  type Paging,
+} from '../registry/shared.js';
 import {
   byPromise,
   caseFacts,
@@ -18,10 +28,7 @@ import {
   holdsNow,
   HOURS_MISSING,
   isLate,
-  namesOf,
-  plainReference,
   promise,
-  referenceFor,
   reviewUntil,
   type RequestRow,
   type ServiceRow,
@@ -67,7 +74,7 @@ export class HelpService {
 
   async ask(slug: string, key: string, input: HelpInput) {
     const { mosqueId } = await this.database.publicRead((db) => siteBySlug(db, slug));
-    const reference = referenceFor(key, input);
+    const reference = referenceFor('help', key, input);
     const write = () =>
       this.database.withHelp(mosqueId, sha256(plainReference(reference)), async (tx) => {
         const [sent] = await tx.db.select().from(request);
@@ -191,7 +198,7 @@ export class HelpService {
   }
 
   async record(credential: Credential, mosqueId: string, key: string, input: HelpInput) {
-    const reference = referenceFor(key, input);
+    const reference = referenceFor('help', key, input);
     const hash = sha256(plainReference(reference));
     const write = () =>
       this.lead(credential, mosqueId, async (tx) => {

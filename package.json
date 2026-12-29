@@ -29,8 +29,8 @@
     "check:boundaries": "depcruise packages apps --config .dependency-cruiser.cjs",
     "check:contract": "pnpm --filter @mosque/contracts check",
     "check:migrations": "pnpm --filter @mosque/db drift",
-    "check:tests": "pnpm -r test",
-    "test:e2e": "pnpm --filter @mosque/web build && pnpm --filter @mosque/tests e2e"
+    "check:tests": "pnpm -r --filter '!@mosque/tests' test",
+    "test:e2e": "pnpm --filter @mosque/tests test"
   },
   "devDependencies": {
     "@types/node": "catalog:",

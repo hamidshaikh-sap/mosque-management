@@ -6,3 +6,4 @@ export * from './content.js';
 export * as participationSchema from './participation.js';
 export * as facilitiesSchema from './facilities.js';
 export * as educationSchema from './education.js';
+export * as financeSchema from './finance.js';

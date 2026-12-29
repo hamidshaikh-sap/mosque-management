@@ -8,6 +8,7 @@ import {
   insertCare,
   insertEducation,
   insertEvent,
+  insertFinance,
   insertNetwork,
   insertPerson,
   siteOf,
@@ -179,6 +180,34 @@ describe('erasing a record on request', () => {
     });
     for (const part of ['request', 'contact', 'entry', 'decision', 'review', 'assignment'])
       expect((await t.admin.query(`select 1 from care.${part}`)).rowCount, part).toBe(0);
+  });
+
+  it('erases a Gift Aid declaration, but not while a claim rests on it', async () => {
+    const reviewer = await insertPerson(t.admin, 'reviewer', 'Rita Reviewer');
+    const { gift, claim } = await insertFinance(t.admin, 'a1', { treasurer: staff, reviewer });
+    await expect(erase(`finance.declaration/${gift}`)).rejects.toThrow('HMRC can ask for it');
+    await expect(erase(`finance.gift/${gift}`)).rejects.toThrow('Name one record');
+    copy = await t.copy();
+    // As if the claim had been refused.
+    const db = await t.admin.connect();
+    await db.query("set session_replication_role = 'replica'");
+    await db.query('update finance.claim_item set released_at = now() where claim_id = $1', [
+      claim,
+    ]);
+    await db.query("set session_replication_role = 'origin'");
+    db.release();
+    expect((await erase(`finance.declaration/${gift}`)).erased).toEqual({
+      'finance.declaration': 1,
+    });
+    // The gift stays in the book and names nobody.
+    expect((await t.admin.query('select 1 from finance.gift')).rowCount).toBe(1);
+    await restoreSite({
+      copyUrl: copy.adminUrl,
+      liveUrl: t.adminUrl,
+      slug: 'example-north',
+      apply: true,
+    });
+    expect((await t.admin.query('select 1 from finance.declaration')).rowCount).toBe(0);
   });
 
   it('erases a booking only after it was cancelled, so the count stays right', async () => {

@@ -20,6 +20,10 @@ The worker clears these every hour. The database refuses to delete a record soon
 | Children's records                  | Name, who may collect the child, guardians and their numbers, classes, attendance and notes | 1 year after the child leaves the last class                                         |
 | Private help: finished cases        | Name, number, safe times, calls, notes, the answer and its review                           | 1 year after the end. A request that nobody finishes: 1 year after the promised call |
 | Private help: requests taken back   | Language and safe times. The name, number and notes go at once                              | 28 days                                                                              |
+| Gifts that were never paid          | The name, house and postcode of a declaration, if one was given                             | 30 days                                                                              |
+| Gift Aid declarations: not claimed  | Name, house name or number, postcode                                                        | 5 years. A gift can be claimed for a little over four                                |
+| Gift Aid declarations: claimed      | Name, house name or number, postcode                                                        | 7 years after the claim was approved, and later while a claim is marked as held      |
+| Messages from the payment company   | None. Amounts, states and the company's own numbers                                         | 400 days after they were dealt with. One that waits for a person stays               |
 | Codes for linking a guardian        | Which person asked                                                                          | 1 day after the code ends                                                            |
 
 These stay until an operator decides otherwise:
@@ -32,6 +36,9 @@ These stay until an operator decides otherwise:
 | Staff names, addresses and access records  | Needed to read the two lists above. Access ends at once when revoked                                  |
 | Members' names and addresses               | Needed for sign-in. An account exists only after someone signs in                                     |
 | Message choices, including "stop"          | A choice to stop must be remembered, or messages would start again                                    |
+| Paid gifts and the book                    | The charity's accounts rest on them. They name nobody who gave                                        |
+| Charity, funds, campaigns and payments out | They show who prepared and who approved each one. A payment out names who was paid                    |
+| Bank statements                            | The words of the bank can hold a payer's name, so staff leave out what is not needed                  |
 | Hours and number for private help          | One line for each mosque. It names who changed it last                                                |
 | Browsers that asked for notifications      | Removed when switched off, when the account closes, or when it is gone                                |
 
@@ -43,11 +50,11 @@ The [example hosting](../../infra) keeps backups for 35 days. Something erased t
 
 The operator decides, and first checks whether a law or an open concern means the record must stay. Then:
 
-1. End the record in the staff workspace: let the child leave the class, cancel the booking or the appointment, take the item back, finish the case or take the request back.
+1. End the record in the staff workspace: let the child leave the class, cancel the booking or the appointment, take the item back, finish the case or take the request back. A Gift Aid declaration can be erased only while no claim rests on it, because HMRC can ask the charity for it.
 2. Someone with administrator access looks first, which changes nothing: `node dist/cli.js erase example-north education.child/<number>`. For a child, the number is the last part of the address of their page. For private help it is `care.request/<number>`. The care lead finds the number under "They want it erased" and passes on nothing else. Do not write the person's name next to it in the log.
 3. If the counts are right, run it again with `--apply`, and note the date and the number in the privacy request log. After a full restore this log says what to erase again.
 
-It knows children, private help, bookings, shifts, appointments and loans. It does not yet erase a whole account, a sentence inside a staff note, or a name in the record of approvals. Those need a person who knows the database, and the operator's decision in writing.
+It knows children, private help, Gift Aid declarations, bookings, shifts, appointments and loans. It does not yet erase a whole account, a sentence inside a staff note, or a name in the record of approvals. Those need a person who knows the database, and the operator's decision in writing.
 
 ## In logs and measurements
 

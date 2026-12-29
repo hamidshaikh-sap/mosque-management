@@ -17,7 +17,7 @@ Each mosque controls its own timetable, notices and access. Everyone shares one 
 
 The platform never calculates an iqamah, an Eid date or a moon sighting. Every time comes from a source the mosque approved. It gives no religious rulings.
 
-Events, booking, shifts, messages, rooms, equipment, repairs, appointments, children's classes and private help are built. Finance is not yet.
+Events, booking, shifts, messages, rooms, equipment, repairs, appointments, children's classes, private help and charity finance are built. Nothing here has served a real mosque yet, and no real payment has been made. [The launch checklist](docs/launch-checklist.md) lists what people must do first.
 
 ## Run it locally
 
@@ -43,13 +43,15 @@ pnpm dev
 pnpm check
 ```
 
-This runs formatting, types, lint, module boundaries, contract drift, migration drift and all tests. The database tests start their own PostgreSQL 18 in Docker.
+This runs formatting, types, lint, module boundaries, contract drift, migration drift and every test that needs no browser. The database tests start their own PostgreSQL 18 in Docker.
 
 ```bash
 pnpm test:e2e
 ```
 
 This builds the site and drives it in a real browser, with a clock the test controls.
+
+`pnpm test` runs both kinds of test, one after the other.
 
 ## Rehearse a release
 

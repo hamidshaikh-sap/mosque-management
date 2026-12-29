@@ -22,3 +22,12 @@ const MESSAGES: Record<AccessCode, string> = {
   suspended: 'This mosque is suspended. Contact the network team.',
   module_disabled: 'This service is not switched on for this mosque.',
 };
+
+/** The database's own name for the rule that refused, if a rule did. */
+export function ruleOf(error: unknown): string | null {
+  for (let e = error; e instanceof Error; e = e.cause) {
+    const name = (e as { constraint?: unknown }).constraint;
+    if (typeof name === 'string') return name;
+  }
+  return null;
+}

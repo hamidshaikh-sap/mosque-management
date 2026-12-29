@@ -5,6 +5,7 @@ export * from './community.js';
 export * from './operations.js';
 export * from './care.js';
 export * from './education.js';
+export * from './finance.js';
 export * from './routes.js';
 export { default as createClient } from 'openapi-fetch';
 export type { paths, components } from './generated/api.js';

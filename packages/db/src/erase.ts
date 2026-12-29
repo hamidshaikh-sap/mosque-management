@@ -37,6 +37,10 @@ const ERASABLE: Readonly<Record<string, Rule>> = {
     ended: 'returned_at is not null',
     first: 'Take the item back first.',
   },
+  'finance.declaration': {
+    ended: `not exists (select from finance.claim_item i where i.gift_id = r.id and i.released_at is null)`,
+    first: 'It is part of a Gift Aid claim. HMRC can ask for it for six years.',
+  },
   'participation.helper': {
     ended: `status not in ('asked','confirmed') or upper(during) < now()`,
     first: 'Take the person off the shift first.',

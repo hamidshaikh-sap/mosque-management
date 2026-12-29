@@ -52,6 +52,23 @@ export const RESTORE_RULES: Readonly<Record<string, Rule>> = {
   'care.review': 'record',
   // Who had a case, because they may never review it. Each one comes back ended.
   'care.assignment': 'record',
+  'finance.recipient': 'record',
+  'finance.fund': 'record',
+  'finance.campaign': 'record',
+  'finance.gift': 'record',
+  'finance.declaration': 'record',
+  'finance.event': 'record',
+  'finance.journal': 'history',
+  'finance.line': 'history',
+  'finance.deposit': 'record',
+  'finance.deposit_item': 'record',
+  'finance.claim': 'record',
+  'finance.claim_item': 'record',
+  'finance.entry': 'record',
+  'finance.entry_part': 'record',
+  'finance.statement': 'record',
+  'finance.statement_line': 'record',
+  'finance.open_item': 'record',
   'pub.site': 'record',
   'pub.day': 'rebuild',
   'pub.notice': 'rebuild',
@@ -97,8 +114,15 @@ const PART_OF: Readonly<Record<string, readonly [table: string, column: string]>
   'care.review': ['care.request', 'request_id'],
 };
 
-/** Access that comes back has ended, or a restore could undo its removal. */
-const ENDED: Readonly<Record<string, string>> = { 'care.assignment': 'ended_at' };
+/**
+ * Access that comes back has ended, or a restore could undo its removal. For the same reason a
+ * campaign comes back stopped, and a payment account needs its two people again.
+ */
+const ENDED: Readonly<Record<string, readonly [column: string, which: string]>> = {
+  'care.assignment': ['ended_at', 'true'],
+  'finance.recipient': ['ended_at', `result = 'approved'`],
+  'finance.campaign': ['stopped_at', `result = 'approved'`],
+};
 
 const id = pg.escapeIdentifier;
 const nameOf = (table: string) => table.split('.').map(id).join('.');
@@ -121,6 +145,12 @@ export async function restoreSite(o: {
   await Promise.all([copy.connect(), live.connect()]);
   try {
     await requireTwoAlikeDatabases(copy, live);
+    // The worker writes the book also while a mosque is suspended, so it has to wait. The lock comes
+    // before the first look at the records, and ends with this connection.
+    await live.query(
+      `select pg_advisory_lock(hashtextextended('book:' || id, 0)) from registry.mosque where slug = $1`,
+      [o.slug],
+    );
     await copy.query('begin isolation level repeatable read read only');
     await live.query('begin isolation level repeatable read');
     const site = await holdSite(live, o.slug);
@@ -140,6 +170,7 @@ export async function restoreSite(o: {
     await live.query("set local session_replication_role = 'origin'");
 
     await requireSoundLinks(live, site);
+    await requireSoundBook(live, site);
     if ((await othersFingerprint(live, site)) !== before)
       throw new Error('Another mosque would have changed. Nothing was restored.');
     await live.query(
@@ -226,6 +257,17 @@ async function keyOf(db: pg.Client, table: string): Promise<string[]> {
   return rows.map((r) => r.name);
 }
 
+/** The columns that hold what was written. The database works the generated ones out again. */
+async function writtenColumns(db: pg.Client, table: string): Promise<string> {
+  const { rows } = await db.query<{ name: string }>(
+    `select attname as name from pg_attribute
+      where attrelid = $1::regclass and attnum > 0 and not attisdropped and attgenerated = ''
+      order by attnum`,
+    [table],
+  );
+  return rows.map((r) => id(r.name)).join(', ');
+}
+
 async function bringBack(
   copy: pg.Client,
   live: pg.Client,
@@ -275,9 +317,14 @@ async function bringBack(
       `delete from ${name} t using backup b where ${same} and to_jsonb(t) <> to_jsonb(b)`,
     );
   const end = ENDED[table];
-  if (end) await live.query(`update backup set ${id(end)} = now() where ${id(end)} is null`);
+  if (end)
+    await live.query(
+      `update backup set ${id(end[0])} = now() where ${id(end[0])} is null and ${end[1]}`,
+    );
+  const written = await writtenColumns(live, table);
   const added = await one(
-    `with back as (insert into ${name} select * from backup on conflict do nothing returning 1)
+    `with back as (insert into ${name} (${written}) select ${written} from backup
+                   on conflict do nothing returning 1)
      select count(*) as n from back`,
   );
   const absent = await one(
@@ -426,6 +473,17 @@ async function recount(live: pg.Client, site: string) {
         and not exists (select from care.assignment a where a.request_id = r.id and a.ended_at is null)`,
     [site],
   );
+  // How much of each gift went back, from the book itself.
+  await live.query(
+    `update finance.gift g set returned_pence = n.back
+       from (select x.id, greatest(0, least(x.pence, -coalesce(sum(l.pence) filter (
+                      where j.kind <> 'gift' and l.account = 'provider'), 0)))::int as back
+               from finance.gift x left join finance.journal j on j.gift_id = x.id
+               left join finance.line l on l.journal_id = j.id
+              where x.mosque_id = $1 and x.status = 'paid' group by x.id) n
+      where g.id = n.id and g.returned_pence <> n.back`,
+    [site],
+  );
   await live.query(
     `update pub.site set services = array(
        select module from registry.module_state where mosque_id = $1 and enabled order by 1)
@@ -463,6 +521,40 @@ async function requireSoundLinks(live: pg.Client, site: string) {
   }
 }
 
+/** The rules of the book were paused as well, so ask each question again. */
+async function requireSoundBook(live: pg.Client, site: string) {
+  const { rows } = await live.query<{ problem: string; n: number }>(
+    `select problem, count(*)::int as n from (
+       select 'entries that do not balance' as problem from finance.journal j
+         left join lateral (select l.fund_id, sum(l.pence) as pence, count(*) as lines
+           from finance.line l where l.journal_id = j.id group by 1) f on true
+        where j.mosque_id = $1 group by j.id
+       having coalesce(sum(f.lines), 0) < 2 or bool_or(f.pence <> 0)
+       union all
+       select 'gifts that are paid in the book and not in their own record' from finance.journal j
+         join finance.gift g on g.id = j.gift_id
+        where j.mosque_id = $1 and (g.status <> 'paid' or (j.kind = 'gift' and j.source <> 'payment:' || g.payment_ref))
+       union all
+       select 'paid gifts that are not in the book' from finance.gift g
+        where g.mosque_id = $1 and g.status = 'paid' and not exists (
+          select from finance.journal j where j.gift_id = g.id and j.kind = 'gift')
+       union all
+       select 'deposits that are posted and not in the book' from finance.deposit d
+        where d.mosque_id = $1 and d.status = 'posted' and not exists (
+          select from finance.journal j where j.mosque_id = $1 and j.source = 'deposit:' || d.id)
+       union all
+       select 'deposits that are in the book and still open' from finance.journal j
+        where j.mosque_id = $1 and j.kind = 'deposit' and not exists (
+          select from finance.deposit d where 'deposit:' || d.id = j.source and d.status <> 'open')
+     ) found group by 1 order by 1`,
+    [site],
+  );
+  if (rows.length)
+    throw new Error(
+      `The book would be wrong: ${rows.map((r) => `${String(r.n)} ${r.problem}`).join('; ')}. Nothing was restored.`,
+    );
+}
+
 /**
  * Run once after a whole database came back from a backup, before the worker starts. The backup is
  * older than the failure, so it can hold access that was removed since, and work that was done.
@@ -491,6 +583,20 @@ export async function settleAfterRestore(adminUrl: string) {
          left join registry.organisation o on o.id = g.org_id
         where g.revoked_at is null and g.expires_at > now() group by 1 order by 1`,
     );
+    // A stop or a new payment account from the lost minutes is lost too. Nobody gives until two
+    // people have looked again. The rules let only staff end them, so this pauses the rules.
+    await db.query("set local session_replication_role = 'replica'");
+    await db.query(
+      `update finance.recipient set ended_at = now() where result = 'approved' and ended_at is null`,
+    );
+    const { rows: campaignsStopped } = await db.query<{ site: string; campaigns: number }>(
+      `with stopped as (update finance.campaign set stopped_at = now()
+                         where result = 'approved' and stopped_at is null and closes_at > now()
+                     returning mosque_id)
+       select m.slug as site, count(*)::int as campaigns
+         from stopped join registry.mosque m on m.id = stopped.mosque_id group by 1 order by 1`,
+    );
+    await db.query("set local session_replication_role = 'origin'");
     await db.query('commit');
     return {
       sessionsEnded,
@@ -499,6 +605,8 @@ export async function settleAfterRestore(adminUrl: string) {
       jobsRemoved,
       /** Each place compares its list of people: a removal after the backup is lost with it. */
       accessToCheck,
+      /** Each mosque checks its payment account and its campaigns again, with two people. */
+      campaignsStopped,
     };
   } finally {
     await db.end();

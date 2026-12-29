@@ -18,7 +18,7 @@ import { Worker } from '../src/worker.js';
 export { IDS };
 type SiteKey = 'a1' | 'a2' | 'b1';
 
-export async function startWorld(at: Date) {
+export async function startWorld(at: Date, payments: Record<string, string> = {}) {
   const t = await createTestDatabase();
   await insertNetwork(t.admin);
   let clock = at;
@@ -53,6 +53,7 @@ export async function startWorld(at: Date) {
         SMTP_URL: 'smtp://127.0.0.1:1',
         MAIL_FROM: 'Example <no-reply@example.org>',
         WORKER_PORT: '0',
+        ...payments,
       }),
       log: pino({ level: 'info', base: null }, { write: (l: string) => void logs.push(l) }),
       mailer,

@@ -218,6 +218,60 @@ const BODIES: Record<string, unknown> = {
     reason: 'Example',
     told: true,
   },
+  'post /v1/mosques/{mosqueId}/finance/decisions': {
+    result: 'approved',
+    what: 'fund',
+    id: IDS.a1,
+  },
+  'post /v1/mosques/{mosqueId}/finance/charities': {
+    legalName: 'Example Trust (fictional)',
+    register: 'england_wales',
+    registerNumber: '0000000',
+    hmrcRef: null,
+    providerAccount: 'acct_ExampleMatrix',
+    bankEnding: '0000',
+    authority: 'Example',
+  },
+  'post /v1/mosques/{mosqueId}/finance/funds': {
+    name: 'Example',
+    kind: 'general',
+    rules: 'Example rules',
+    decidedBy: null,
+    decision: null,
+    feesFrom: 'itself',
+    giftAidTo: null,
+  },
+  'post /v1/mosques/{mosqueId}/finance/campaigns': {
+    fundId: IDS.a1,
+    title: 'Example',
+    about: 'Example words',
+    leastPence: 100,
+    mostPence: 1000,
+    opens: { date: '2027-07-09', time: { time: '09:00' } },
+    closes: { date: '2027-07-10', time: { time: '09:00' } },
+  },
+  'post /v1/mosques/{mosqueId}/finance/entries': {
+    kind: 'correction',
+    corrects: IDS.a1,
+    purpose: 'Example',
+  },
+  'post /v1/mosques/{mosqueId}/finance/payment-problems/{eventId}/explanation': {
+    explanation: 'Example',
+  },
+  'patch /v1/mosques/{mosqueId}/finance/claims/{claimId}': { held: true },
+  'post /v1/mosques/{mosqueId}/finance/statements': {
+    fromOn: '2027-06-01',
+    toOn: '2027-06-30',
+    openingPence: 0,
+    closingPence: 0,
+    rows: [],
+  },
+  'put /v1/mosques/{mosqueId}/finance/statements/{statementId}/lines/{lineId}': { open: true },
+  'put /v1/mosques/{mosqueId}/finance/statements/{statementId}/entries/{journalId}': {
+    explanation: 'Example',
+  },
+  'post /v1/mosques/{mosqueId}/finance/statements/{statementId}/state': { to: 'ready' },
+  'post /v1/mosques/{mosqueId}/finance/statements/{statementId}/return': { note: 'Example' },
 };
 const NO_BODY = new Set([
   'delete /v1/mosques/{mosqueId}/drafts/{draftId}',
@@ -247,6 +301,10 @@ const NO_BODY = new Set([
   'post /v1/mosques/{mosqueId}/help-requests/{requestId}/withdrawal',
   'post /v1/mosques/{mosqueId}/cases/{requestId}/return',
   'post /v1/mosques/{mosqueId}/reviews/{reviewId}/release',
+  'post /v1/mosques/{mosqueId}/finance/funds/{fundId}/closure',
+  'post /v1/mosques/{mosqueId}/finance/campaigns/{campaignId}/stop',
+  'post /v1/mosques/{mosqueId}/finance/gifts/{receiptNo}/gift-aid-withdrawal',
+  'post /v1/mosques/{mosqueId}/finance/claims',
 ]);
 const key = (r: Route) => `${r.method} ${r.path}`;
 const staffRoutes = allRoutes.filter((r) => r.access === 'staff');
@@ -261,6 +319,7 @@ const urlFor = (r: Route, mosqueId: string, orgId: string) =>
     .replace('{language}', 'ur')
     .replace('{module}', 'community')
     .replace('{month}', '2027-05')
+    .replace('{receiptNo}', '1')
     .replace(/\{\w+Id\}/g, IDS.a1);
 const send = (
   r: Route,

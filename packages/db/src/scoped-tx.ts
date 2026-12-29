@@ -14,6 +14,7 @@ import {
 } from '@mosque/domain';
 import { AccessError } from './errors.js';
 import { openPool } from './pool.js';
+import { recipient } from './schema/finance.js';
 import { audit, idempotencyKey, outbox } from './schema/ops.js';
 import {
   moduleState,
@@ -67,6 +68,11 @@ export interface SiteTx {
 
 /** One request for private help, opened by its reference. Nobody is signed in. */
 export type HelpTx = Omit<SiteTx, 'actor' | 'audit'>;
+
+/** One gift, opened by its reference. Nobody is signed in. */
+export type GiftTx = Pick<SiteTx, 'db' | 'orgId' | 'mosqueId' | 'now'>;
+/** What the payment company signed for one account. Nobody is signed in. */
+export type ProviderTx = Omit<SiteTx, 'actor' | 'audit'>;
 
 export interface WideTx {
   db: Tx;
@@ -332,6 +338,57 @@ export class Database {
       await requireModule(db, mosqueId, 'care');
       const emit = emitter(db, { orgId, mosqueId, now });
       return fn({ db, orgId, mosqueId, now, emit });
+    });
+  }
+
+  /**
+   * Somebody who gives, without signing in. The fingerprint of their reference opens that one gift
+   * and nothing else. Looking it up works while the mosque is suspended or giving is switched off,
+   * because the money has already moved.
+   */
+  withGift<T>(
+    mosqueId: string,
+    referenceHash: string,
+    fn: (tx: GiftTx) => Promise<T>,
+    o: { reading?: boolean } = {},
+  ): Promise<T> {
+    return this.transact('gift', async (db) => {
+      const now = this.now();
+      await setContext(db, { scope: 'gift_enter', mosqueId });
+      const [found] = await db
+        .select({ orgId: mosque.orgId })
+        .from(mosque)
+        .where(eq(mosque.id, mosqueId));
+      if (!found) throw new AccessError('suspended');
+      const { orgId } = found;
+      await setContext(db, { scope: 'gift', credential: referenceHash, orgId, mosqueId, now });
+      if (o.reading) await db.execute(sql`set transaction read only`);
+      else {
+        await holdSite(db, mosqueId, false);
+        await requireOpenSite(db, mosqueId, false);
+        await requireModule(db, mosqueId, 'finance');
+      }
+      return fn({ db, orgId, mosqueId, now });
+    });
+  }
+
+  /**
+   * A signed message from the payment company. The account in its address says which mosque it is
+   * for. It is taken in while a mosque is suspended as well: refunds and deposits do not stop.
+   * Null when no mosque has ever had this account approved.
+   */
+  withProvider<T>(account: string, fn: (tx: ProviderTx) => Promise<T>): Promise<T | null> {
+    return this.transact('provider', async (db) => {
+      const now = this.now();
+      await setContext(db, { scope: 'provider', credential: account });
+      const [found] = await db
+        .select({ orgId: recipient.orgId, mosqueId: recipient.mosqueId })
+        .from(recipient)
+        .where(eq(recipient.providerAccount, account))
+        .limit(1);
+      if (!found) return null;
+      await setContext(db, { scope: 'provider', credential: account, ...found, now });
+      return fn({ db, ...found, now, emit: emitter(db, { ...found, now }) });
     });
   }
 

@@ -33,6 +33,10 @@ const PAGES = [
   '/m/example-west/classes',
   '/m/example-north/help',
   '/m/example-west/help',
+  '/m/example-north/give',
+  '/m/example-west/give',
+  '/m/example-north/give/thanks',
+  '/m/example-west/give/thanks',
   '/account',
   '/account?at=example-north',
   '/sign-in?problem=expired',
@@ -56,6 +60,7 @@ async function ready(world: World, page: Page, language: string, text = 'normal'
   await world.care('a1');
   await world.helpers('a1');
   await world.cases('a1', 'Fixture Approver');
+  await world.finance('a1');
   const [open, full] = [
     await world.event('a1', { startDate: '2027-07-14', title: 'Example class for beginners' }),
     await world.event('a1', { startDate: '2027-07-15', title: 'Example lecture', capacity: null }),

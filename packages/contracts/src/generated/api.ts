@@ -7903,6 +7903,1719 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/mosques/{slug}/giving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What can be given to now, who receives it and what it is spent on */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Giving"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/mosques/{slug}/gifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a payment page. The same key and details always open the same one. */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GiftInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GiftPage"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/mosques/{slug}/gifts/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One gift, for whoever holds its reference */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GiftReference"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Gift"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/{account}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signed messages from the payment company. Nobody else can call it. */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "stripe-signature": string;
+                };
+                path: {
+                    account: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ok"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each fund holds, and what waits for somebody */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceOverview"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check what somebody else prepared */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MoneyDecision"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ok"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/charities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The charity and its accounts, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Charity"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Enter the charity, or a new payment or bank account of the same charity */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CharityInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Charity"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Funds with their rules, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Fund"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Prepare a fund. Its rules never change later. */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FundInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Fund"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/funds/{fundId}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a fund at once. Its campaigns take nothing any more, and it stays in the book. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    fundId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Fund"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Campaigns, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Campaign"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Prepare a campaign for one fund, with limits and an end */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CampaignInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Campaign"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/campaigns/{campaignId}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a campaign at once. It cannot be started again. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Campaign"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entries that people prepared, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    view?: "waiting" | "all";
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["MoneyEntry"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Prepare a payment out, Gift Aid received, an explanation or a correction */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MoneyEntryInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoneyEntry"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The book, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    fundId?: string;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["JournalEntry"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the payment company sent to the bank, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Deposit"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/payment-problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Signed messages that did not fit, open ones first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["PaymentProblem"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/payment-problems/{eventId}/explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say what it was. Nothing is posted. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProblemExplanation"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ok"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/gifts/{receiptNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One gift by the number on its receipt. There is no list and no search by name. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    receiptNo: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GiftRecord"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/gifts/{receiptNo}/gift-aid-withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The donor withdrew their declaration. What was claimed is given back. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    receiptNo: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GiftRecord"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gift Aid claims, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["GiftAidClaim"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Prepare a claim of every gift that may be claimed now */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GiftAidClaim"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/claims/{claimId}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The rows for HMRC, with names. Opening it is written in the record of the mosque. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    claimId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClaimSchedule"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/claims/{claimId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Say when it was sent to HMRC, or that HMRC is asking about it */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    claimId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClaimMark"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GiftAidClaim"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bank statements, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["BankStatement"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Enter a bank statement with all its lines */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StatementInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankStatement"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One statement, and what is still open */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    statementId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankStatement"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Its lines in the order they were entered */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    view?: "open" | "all";
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    statementId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["StatementLine"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/lines/{lineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Match a line with an entry, or say why the book has none */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    statementId: string;
+                    lineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LineAnswer"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankStatement"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entries in the book that are not on this statement */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    statementId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["StatementEntry"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/entries/{journalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say why the bank does not show it yet */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    statementId: string;
+                    journalId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EntryExplanation"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankStatement"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a statement ready to check, take it back, or drop it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    statementId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StatementMove"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankStatement"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The reviewer sends it back with a note */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    statementId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StatementReturn"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankStatement"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7948,11 +9661,20 @@ export interface components {
          * @enum {string}
          */
         Confirmed: "yes" | "no" | "unknown";
+        EntryExplanation: {
+            explanation: string;
+        };
+        ProblemExplanation: {
+            explanation: string;
+        };
         /**
          * @description Teachers: only the teachers of this class and the safeguarding lead can read it. It never changes.
          * @enum {string}
          */
         NoteAudience: "guardians" | "teachers";
+        GiftReference: {
+            reference: string;
+        };
         HelpReference: {
             reference: string;
         };
@@ -7977,6 +9699,19 @@ export interface components {
             code: string;
             path: string;
             message: string;
+        };
+        GiftPage: {
+            /** @description Keep it. Nobody can look it up later. */
+            reference: string;
+            /**
+             * Format: uri
+             * @description The payment company’s own page.
+             */
+            url: string;
+        };
+        ClaimMark: {
+            sentOn?: components["schemas"]["LocalDate"];
+            held?: boolean;
         };
         FieldChange: {
             path: string;
@@ -8169,6 +9904,34 @@ export interface components {
                 mark: components["schemas"]["AttendanceMark"];
             }[];
         };
+        GiftAidInput: {
+            title: string | null;
+            firstName: string;
+            lastName: string;
+            /** @description The house name or number. */
+            house: string;
+            postcode: string;
+            /** @description The declaration exactly as it was shown. */
+            wording: string;
+        };
+        LineAnswer: {
+            /** Format: uuid */
+            journalId: string;
+        } | {
+            explanation: string;
+        } | {
+            /** @enum {boolean} */
+            open: true;
+        };
+        /** @description In the order of HMRC’s own spreadsheet. */
+        ClaimSchedule: {
+            head: string[];
+            rows: string[][];
+            /** @description Whole pence in pounds sterling. */
+            totalPence: number;
+            /** @description Goes in the box for adjustments, not in the schedule. */
+            backPence: number;
+        };
         MessageChoice: {
             /** Format: uuid */
             orgId: string;
@@ -8224,6 +9987,17 @@ export interface components {
             /** Format: date-time */
             writtenAt: string;
         };
+        StatementInput: {
+            fromOn: components["schemas"]["LocalDate"];
+            toOn: components["schemas"]["LocalDate"];
+            openingPence: number;
+            closingPence: number;
+            rows: {
+                on: components["schemas"]["LocalDate"];
+                text: string;
+                pence: number;
+            }[];
+        };
         /** @description The link is shown once. Share it privately with the named person. */
         InvitationCreated: {
             /** Format: uuid */
@@ -8265,6 +10039,19 @@ export interface components {
             /** Format: date-time */
             publishedAt: string;
         };
+        CharityInput: {
+            legalName: string;
+            register: components["schemas"]["CharityRegister"];
+            registerNumber: string;
+            /** @description What HMRC calls the charity. Null when it has no Gift Aid. */
+            hmrcRef: string | null;
+            providerAccount: string;
+            bankEnding: string;
+            /** @description Where the trustees’ decision is written. */
+            authority: string;
+        };
+        /** @enum {string} */
+        CharityRegister: "england_wales" | "scotland" | "northern_ireland" | "hmrc_only";
         CaseEntry: {
             /** Format: uuid */
             id: string;
@@ -8297,6 +10084,18 @@ export interface components {
             detail: {
                 [key: string]: unknown;
             };
+        };
+        /** @description In the book, and not on the statement. */
+        StatementEntry: {
+            /** Format: uuid */
+            journalId: string;
+            kind: string;
+            /** @description Its purpose, or the payment company’s own number. */
+            label: string;
+            bookedOn: components["schemas"]["LocalDate"];
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            explanation: string | null;
         };
         ImportInput: {
             csv: string;
@@ -8452,6 +10251,27 @@ export interface components {
             venue?: string;
             priorServiceDate?: components["schemas"]["LocalDate"];
         };
+        MoneyDecision: {
+            /** @enum {string} */
+            result: "approved";
+            /** @enum {string} */
+            what: "charity" | "fund" | "campaign" | "entry" | "claim" | "statement";
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description For a payment out: you and your family gain nothing from it.
+             * @default false
+             */
+            independent: boolean;
+        } | {
+            /** @enum {string} */
+            result: "refused";
+            /** @enum {string} */
+            what: "charity" | "fund" | "campaign" | "entry" | "claim";
+            /** Format: uuid */
+            id: string;
+            reason: string;
+        };
         NoticeInput: {
             title: string;
             body: string;
@@ -8501,6 +10321,31 @@ export interface components {
             startsAt: string;
             /** Format: date-time */
             endsAt: string;
+        };
+        /** @description It has no place for a card, an email address or a message. */
+        GiftInput: {
+            /** Format: uuid */
+            campaignId: string;
+            pence: number;
+            language: components["schemas"]["Language"];
+            giftAid: components["schemas"]["GiftAidInput"] | null;
+        };
+        /** @description A signed message that did not fit. Nothing was posted. */
+        PaymentProblem: {
+            id: string;
+            type: string;
+            account: string;
+            /** Format: date-time */
+            happenedAt: string;
+            /** @enum {string} */
+            problem: "unreadable" | "currency" | "amount" | "no_gift" | "other_account" | "other_page" | "paid_twice" | "nothing_to_match" | "answered" | "by_hand" | "not_accepted";
+            /** @description Whole pence in pounds sterling. */
+            pence: number | null;
+            currency: string | null;
+            /** @description The payment company’s own numbers. */
+            refs: string[];
+            explanation: string | null;
+            explainedBy: string | null;
         };
         /** @description Whose it is appears only after taking it. */
         CaseReview: {
@@ -8572,6 +10417,29 @@ export interface components {
             /** Format: date-time */
             leftClassAt: string | null;
         };
+        Deposit: {
+            id: string;
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            arrivesOn: components["schemas"]["LocalDate"];
+            /** @enum {string} */
+            status: "open" | "posted" | "failed";
+            /** @enum {string|null} */
+            problem: "currency" | "sum" | "item_amount" | null;
+            items: number;
+            /** @description Not in the book yet, at most 100. */
+            unknown: {
+                id: string;
+                kind: string;
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+                /** @description Whole pence in pounds sterling. */
+                feePence: number;
+                needsPerson: boolean;
+                /** @description An entry for it waits for the reviewer. */
+                prepared: boolean;
+            }[];
+        };
         TaughtChild: {
             /** Format: uuid */
             id: string;
@@ -8588,6 +10456,22 @@ export interface components {
                 startsAt: string;
                 mark: components["schemas"]["AttendanceMark"];
             }[];
+        };
+        CampaignInput: {
+            /** Format: uuid */
+            fundId: string;
+            title: string;
+            about: string;
+            leastPence: number;
+            mostPence: number;
+            opens: {
+                date: components["schemas"]["LocalDate"];
+                time: components["schemas"]["TimeInput"];
+            };
+            closes: {
+                date: components["schemas"]["LocalDate"];
+                time: components["schemas"]["TimeInput"];
+            };
         };
         HelpSettings: {
             service: components["schemas"]["HelpServiceInput"] | null;
@@ -8627,6 +10511,22 @@ export interface components {
                 lentAt: string;
             } | null;
         };
+        FundInput: {
+            name: string;
+            kind: components["schemas"]["FundKind"];
+            /** @description What it may be spent on. Shown to everyone who gives. */
+            rules: string;
+            /** @description The qualified person who decided the rules. Shown to everyone who gives. */
+            decidedBy: string | null;
+            /** @description Where that decision is written. */
+            decision: string | null;
+            /** @description The fund that carries the card fees. */
+            feesFrom: "itself" | string;
+            /** @description The fund that receives the Gift Aid. Null when none is claimed. */
+            giftAidTo: "itself" | string | null;
+        };
+        /** @enum {string} */
+        FundKind: "general" | "restricted" | "zakat";
         StaffNote: {
             /** Format: uuid */
             id: string;
@@ -8698,6 +10598,31 @@ export interface components {
             /** Format: date-time */
             closedAt: string | null;
         };
+        /** @description A debit is above zero and a credit is below it. */
+        JournalEntry: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** @description The one thing that this entry is about. */
+            source: string;
+            bookedOn: components["schemas"]["LocalDate"];
+            receiptNo: number | null;
+            purpose: string | null;
+            lines: {
+                fund: string;
+                account: components["schemas"]["BookAccount"];
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+            }[];
+            corrected: boolean;
+            /** @description People wrote it, and it was not corrected yet. */
+            correctable: boolean;
+        };
+        /**
+         * @description `provider` is what the payment company holds for the mosque.
+         * @enum {string}
+         */
+        BookAccount: "provider" | "bank" | "donations" | "fees" | "refunds" | "disputes" | "gift_aid" | "spending";
         ImportResult: {
             committed: boolean;
             days: number;
@@ -8800,6 +10725,32 @@ export interface components {
                 outdated: boolean;
             }[];
         };
+        StatementLine: {
+            /** Format: uuid */
+            id: string;
+            onDay: components["schemas"]["LocalDate"];
+            text: string;
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            match: {
+                /** Format: uuid */
+                journalId: string;
+                kind: string;
+                /** @description Its purpose, or the payment company’s own number. */
+                label: string;
+                bookedOn: components["schemas"]["LocalDate"];
+            } | null;
+            explanation: string | null;
+            /** @description Entries of the same amount without a line, nearest day first. A person chooses. */
+            could: {
+                /** Format: uuid */
+                journalId: string;
+                kind: string;
+                /** @description Its purpose, or the payment company’s own number. */
+                label: string;
+                bookedOn: components["schemas"]["LocalDate"];
+            }[];
+        };
         StaffTime: {
             /** Format: uuid */
             id: string;
@@ -8873,6 +10824,27 @@ export interface components {
             }[];
             /** @description Coming bookings that fall in a closure and need another room or time. */
             clashes: number;
+        };
+        GiftRecord: {
+            receiptNo: number;
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            /** @description Whole pence in pounds sterling. */
+            returnedPence: number;
+            /** Format: date-time */
+            paidAt: string;
+            paymentRef: string;
+            campaign: string;
+            fund: string;
+            /** @description Opening it is written in the record of the mosque. */
+            giftAid: {
+                name: string;
+                /** Format: date-time */
+                givenAt: string;
+                /** Format: date-time */
+                withdrawnAt: string | null;
+                claimed: boolean;
+            } | null;
         };
         ResolvedDay: {
             date: components["schemas"]["LocalDate"];
@@ -9067,6 +11039,106 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "listed" | "suspended";
         };
+        Giving: {
+            /** @description No real money moves here. */
+            test: boolean;
+            /** @description Who receives the money. Null when nothing can be given now. */
+            charity: {
+                name: string;
+                register: components["schemas"]["CharityRegister"];
+                registerNumber: string;
+            } | null;
+            /** @description What can be given to at this moment, at most 50. */
+            campaigns: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                about: string;
+                /** Format: date-time */
+                closesAt: string;
+                /** @description Whole pence in pounds sterling. */
+                leastPence: number;
+                /** @description Whole pence in pounds sterling. */
+                mostPence: number;
+                fund: {
+                    name: string;
+                    kind: components["schemas"]["FundKind"];
+                    rules: string;
+                    decidedBy: string | null;
+                };
+                /** @description The fund that carries the card fee. Null when it is this one. */
+                feesFrom: string | null;
+                /** @description The fund that receives the Gift Aid. Null when none is claimed. */
+                giftAidTo: string | null;
+            }[];
+        };
+        BankStatement: {
+            /** Format: uuid */
+            id: string;
+            fromOn: components["schemas"]["LocalDate"];
+            toOn: components["schemas"]["LocalDate"];
+            /** @description Whole pence in pounds sterling. */
+            openingPence: number;
+            /** @description Whole pence in pounds sterling. */
+            closingPence: number;
+            /** @enum {string} */
+            state: "matching" | "ready" | "approved" | "dropped";
+            /** @description Why the reviewer sent it back. */
+            note: string | null;
+            /** @description What still keeps it from being closed. */
+            gap: string | null;
+            lines: number;
+            openLines: number;
+            openEntries: number;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
+        };
+        MoneyEntryInput: {
+            /** @enum {string} */
+            kind: "payment_out";
+            payee: string;
+            purpose: string;
+            parts: {
+                /** Format: uuid */
+                fundId: string;
+                pence: number;
+            }[];
+        } | {
+            /** @enum {string} */
+            kind: "provider_item";
+            itemId: string;
+            /** @enum {string} */
+            account: "donations" | "fees" | "refunds" | "disputes";
+            /** Format: uuid */
+            fundId: string;
+            purpose: string;
+        } | {
+            /** @enum {string} */
+            kind: "gift_aid";
+            /** Format: uuid */
+            claimId: string;
+            purpose: string;
+            parts: {
+                /** Format: uuid */
+                fundId: string;
+                pence: number;
+            }[];
+        } | {
+            /** @enum {string} */
+            kind: "correction";
+            /** Format: uuid */
+            corrects: string;
+            purpose: string;
+        };
         EventInput: {
             kind: components["schemas"]["EventKind"];
             audience: components["schemas"]["Audience"];
@@ -9119,6 +11191,34 @@ export interface components {
         };
         /** @enum {string} */
         Permission: "registry:verify" | "registry:suspend" | "registry:status" | "operator:policy" | "operator:admins" | "site:read" | "site:profile" | "site:grants" | "site:audit" | "site:modules" | "timetable:read" | "timetable:draft" | "timetable:approve" | "content:read" | "content:draft" | "content:approve" | "content:withdraw" | "participation:manage" | "shifts:manage" | "facilities:use" | "facilities:manage" | "appointments:manage" | "reports:read" | "education:teach" | "education:safeguard" | "care:triage" | "care:work" | "care:review" | "finance:read" | "finance:prepare" | "finance:review";
+        Charity: {
+            /** Format: uuid */
+            id: string;
+            legalName: string;
+            register: components["schemas"]["CharityRegister"];
+            registerNumber: string;
+            /** @description What HMRC calls the charity. Null when it has no Gift Aid. */
+            hmrcRef: string | null;
+            providerAccount: string;
+            bankEnding: string;
+            /** @description Where the trustees’ decision is written. */
+            authority: string;
+            /** @description Whether the server has a key for this payment account. */
+            connected: boolean;
+            /** Format: date-time */
+            endedAt: string | null;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
+        };
         EventDate: {
             /** Format: uuid */
             id: string;
@@ -9162,6 +11262,39 @@ export interface components {
             date: components["schemas"]["LocalDate"];
             note: string;
         };
+        /** @description One gift, without who gave it. */
+        Gift: {
+            /**
+             * @description `started` until the payment company tells us. Coming back from its page proves nothing.
+             * @enum {string}
+             */
+            state: "started" | "paid" | "expired" | "failed";
+            /** @description No real money moves here. */
+            test: boolean;
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            /** @description Refunded, or held back for a dispute. */
+            returnedPence: number;
+            campaign: string;
+            fund: string;
+            charity: {
+                name: string;
+                register: components["schemas"]["CharityRegister"];
+                registerNumber: string;
+            };
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            paidAt: string | null;
+            receiptNo: number | null;
+            giftAid: {
+                wording: string;
+                /** Format: date-time */
+                givenAt: string;
+                /** Format: date-time */
+                withdrawnAt: string | null;
+            } | null;
+        };
         DirectoryItem: {
             slug: string;
             name: string;
@@ -9171,6 +11304,43 @@ export interface components {
             facilities: components["schemas"]["Facilities"];
             localDate: components["schemas"]["LocalDate"];
             congregation: components["schemas"]["NextCongregation"];
+        };
+        GiftAidClaim: {
+            /** Format: uuid */
+            id: string;
+            hmrcRef: string;
+            gifts: number;
+            /** @description Whole pence in pounds sterling. */
+            giftPence: number;
+            /** @description Of gifts claimed before that came back or were withdrawn. */
+            backPence: number;
+            /** @description The Gift Aid that this claim asks for. */
+            asksPence: number;
+            /** @description What HMRC has paid for it, by approved entries. */
+            paidPence: number;
+            shares: {
+                fund: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+            }[];
+            sentOn: components["schemas"]["LocalDate"] | null;
+            /** @description HMRC is asking about it, so nothing is cleared. */
+            held: boolean;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
         };
         MyCase: {
             /** Format: uuid */
@@ -9213,10 +11383,131 @@ export interface components {
             sourceExpiresAt: string | null;
             day: components["schemas"]["ResolvedDay"];
         };
+        Campaign: {
+            /** Format: uuid */
+            id: string;
+            fund: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            title: string;
+            about: string;
+            leastPence: number;
+            mostPence: number;
+            /** Format: date-time */
+            opensAt: string;
+            /** Format: date-time */
+            closesAt: string;
+            /** @enum {string} */
+            state: "waiting" | "refused" | "not_open" | "open" | "over" | "stopped";
+            /** Format: date-time */
+            stoppedAt: string | null;
+            stoppedBy: string | null;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
+        };
+        Fund: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["FundKind"];
+            /** @description What it may be spent on. Shown to everyone who gives. */
+            rules: string;
+            /** @description The qualified person who decided the rules. Shown to everyone who gives. */
+            decidedBy: string | null;
+            /** @description Where that decision is written. */
+            decision: string | null;
+            feesFrom: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            giftAidTo: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            /** @description Whole pence in pounds sterling. */
+            bankPence: number;
+            /** @description Whole pence in pounds sterling. */
+            providerPence: number;
+            /** Format: date-time */
+            closedAt: string | null;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
+        };
         /** @description Who has access, and links that are still unused. */
         AccessList: {
             grants: components["schemas"]["GrantView"][];
             invitations: components["schemas"]["InvitationView"][];
+        };
+        MoneyEntry: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "payment_out" | "provider_item" | "gift_aid" | "correction";
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            payee: string | null;
+            purpose: string;
+            parts: {
+                fund: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+            }[];
+            item: {
+                id: string;
+                kind: string;
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+                /** @enum {string} */
+                account: "donations" | "fees" | "refunds" | "disputes";
+            } | null;
+            /** Format: uuid */
+            claimId: string | null;
+            corrects: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "payment_out" | "provider_item" | "gift_aid" | "correction";
+                payee: string | null;
+                purpose: string;
+                bookedOn: components["schemas"]["LocalDate"];
+            } | null;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
         };
         MonthlyReport: {
             month: components["schemas"]["Month"];
@@ -9395,6 +11686,30 @@ export interface components {
                 name: string;
             } | null;
             event: components["schemas"]["EventDate"];
+        };
+        FinanceOverview: {
+            /** @description No real money moves here. */
+            test: boolean;
+            charity: components["schemas"]["Charity"] | null;
+            funds: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description Whole pence in pounds sterling. */
+                bankPence: number;
+                /** @description Whole pence in pounds sterling. */
+                providerPence: number;
+            }[];
+            toCheck: {
+                charity: number;
+                fund: number;
+                campaign: number;
+                entry: number;
+                claim: number;
+                statement: number;
+            };
+            problems: number;
+            openDeposits: number;
         };
         StaffEvent: {
             /** Format: uuid */
@@ -9643,6 +11958,13 @@ export interface components {
         CaseReviewTake: {
             /** @description Take it over from the reviewer who has it now. */
             over: boolean;
+        };
+        StatementMove: {
+            /** @enum {string} */
+            to: "ready" | "matching" | "dropped";
+        };
+        StatementReturn: {
+            note: string;
         };
     };
     responses: never;

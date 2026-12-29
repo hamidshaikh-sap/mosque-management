@@ -48,6 +48,11 @@ export default async function ContactPage({ params }: Props) {
                 {t('help')}
               </a>
             )}
+            {site.services.includes('finance') && (
+              <a className="button" href={`/m/${site.slug}/give`}>
+                {t('give')}
+              </a>
+            )}
           </p>
         </section>
         <section>

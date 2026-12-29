@@ -11,3 +11,9 @@ export function outwardCode(input: string): string | null {
   if (full?.[1]) return full[1];
   return OUTWARD.test(text) ? text : null;
 }
+
+/** A full postcode the way HMRC wants it, such as LS6 2AB. Null when it is not one. */
+export function fullPostcode(input: string): string | null {
+  const found = FULL.exec(input.toUpperCase().replace(/\s/g, ''));
+  return found ? `${found[1] ?? ''} ${found[2] ?? ''}` : null;
+}

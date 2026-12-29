@@ -32,7 +32,14 @@ export interface CallOptions {
 }
 
 export async function startHarness(
-  options: { issuer?: string; at?: Date; listed?: boolean; telemetry?: Telemetry } = {},
+  options: {
+    issuer?: string;
+    at?: Date;
+    listed?: boolean;
+    telemetry?: Telemetry;
+    /** Settings for the payment company, from the stand-in. */
+    payments?: Record<string, string>;
+  } = {},
 ) {
   const t: TestDatabase = await createTestDatabase();
   let clock = options.at ?? new Date();
@@ -47,6 +54,7 @@ export async function startHarness(
     OIDC_ISSUER: options.issuer ?? 'http://127.0.0.1:1',
     OIDC_CLIENT_ID: 'mosque-network',
     OIDC_MFA_AMR: 'mfa',
+    ...options.payments,
   });
   const app: NestFastifyApplication = await createApp(config, {
     now: () => clock,

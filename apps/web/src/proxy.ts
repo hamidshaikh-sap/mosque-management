@@ -25,7 +25,7 @@ export function proxy(request: NextRequest) {
     return new NextResponse('There is nothing at this address.', { status: 404 });
 
   // Somebody else may use this device next, and no other site should learn where the visitor was.
-  const quiet = staff || /^\/m\/[^/]+\/help$/.test(pathname);
+  const quiet = staff || /^\/m\/[^/]+\/(help|give|give\/thanks)$/.test(pathname);
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const dev = process.env.NODE_ENV === 'development';
