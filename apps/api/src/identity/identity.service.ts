@@ -312,7 +312,7 @@ async function accept(
         { ...row, action: 'invitation.accepted', subject: offer.id, detail: { role: offer.role } },
         ...replaced.map(({ id }) => ({
           ...row,
-          action: 'grant.replaced',
+          action: 'grant.replaced' as const,
           subject: id,
           detail: { role: offer.role },
         })),

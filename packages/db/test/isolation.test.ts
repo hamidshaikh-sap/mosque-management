@@ -297,7 +297,7 @@ describe('modules', () => {
 
 describe('history and retries', () => {
   const act = (tx: SiteTx) => async () => {
-    await tx.audit('test.act', 'thing');
+    await tx.audit('draft.submitted', 'thing');
     await tx.emit({ topic: 'test', payload: {} });
     return { status: 201, body: { made: true } };
   };
@@ -357,7 +357,7 @@ describe('history and retries', () => {
         orgId: tx.orgId,
         mosqueId: tx.mosqueId,
         actorId: IDS.b1,
-        action: 'x',
+        action: 'draft.submitted',
         subject: 'x',
         at: tx.now,
       }),

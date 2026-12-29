@@ -1,3 +1,4 @@
+import type { AuditAction } from '@mosque/domain';
 import { sql } from 'drizzle-orm';
 import {
   foreignKey,
@@ -27,7 +28,7 @@ export const audit = ops.table(
     orgId: uuid('org_id'),
     mosqueId: uuid('mosque_id'),
     actorId: uuid('actor_id'),
-    action: text('action').notNull(),
+    action: text('action').$type<AuditAction>().notNull(),
     subject: text('subject').notNull(),
     detail: jsonb('detail').$type<Record<string, unknown>>().notNull().default({}),
     requestId: text('request_id'),

@@ -1,0 +1,28 @@
+/** Every kind of decision that the record keeps. The staff pages have words for each of them. */
+export const AUDIT_ACTIONS = [
+  'day.published',
+  'day.withdrawn',
+  'draft.imported',
+  'draft.rejected',
+  'draft.submitted',
+  'draft.taken_back',
+  'grant.replaced',
+  'grant.revoked',
+  'invitation.accepted',
+  'invitation.cancelled',
+  'invitation.created',
+  'module.disabled',
+  'module.enabled',
+  'notice.approved',
+  'notice.drafted',
+  'notice.text_saved',
+  'notice.withdrawn',
+  'operator.created',
+  'operator.suspended',
+  'operator.verified',
+  'site.created',
+  'site.listed',
+  'site.profile_changed',
+  'site.suspended',
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];

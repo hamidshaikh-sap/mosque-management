@@ -6,6 +6,7 @@ import pg from 'pg';
 import {
   isAllowed,
   STEP_UP_PERMISSIONS,
+  type AuditAction,
   type Grant,
   type Permission,
   type Role,
@@ -58,7 +59,7 @@ export interface SiteTx {
   actor: Actor;
   now: Date;
   /** Record what happened. Identifiers and codes only. */
-  audit(action: string, subject: string, detail?: Record<string, unknown>): Promise<void>;
+  audit(action: AuditAction, subject: string, detail?: Record<string, unknown>): Promise<void>;
   /** Queue work that must happen if, and only if, this transaction commits. */
   emit(event: OutboxEvent): Promise<void>;
 }
@@ -67,7 +68,7 @@ export interface WideTx {
   db: Tx;
   actor: Actor;
   now: Date;
-  audit(action: string, subject: string, detail?: Record<string, unknown>): Promise<void>;
+  audit(action: AuditAction, subject: string, detail?: Record<string, unknown>): Promise<void>;
 }
 
 /** Permissions that still work while a site is suspended. They change nothing. */
@@ -441,7 +442,7 @@ function auditor(
     credential: Credential;
   },
 ) {
-  return async (action: string, subject: string, detail: Record<string, unknown> = {}) => {
+  return async (action: AuditAction, subject: string, detail: Record<string, unknown> = {}) => {
     await db.insert(audit).values({
       orgId: c.orgId,
       mosqueId: c.mosqueId,
