@@ -1,0 +1,104 @@
+import AxeBuilder from '@axe-core/playwright';
+import { FRIDAY, fridayInput } from '@mosque/domain/testing';
+import type { Browser } from '@playwright/test';
+import { colleague, expect, IDS, test, watch, type World } from './world.js';
+
+const AT_TWO = `${FRIDAY}T13:00:00Z`;
+const SITE = `/sites/${IDS.a1}`;
+const PAGES = [
+  '/',
+  SITE,
+  `${SITE}/timetable`,
+  `${SITE}/timetable/${FRIDAY}`,
+  `${SITE}/timetable/${FRIDAY}/edit`,
+  `${SITE}/timetable/2027-07-12`,
+  `${SITE}/timetable/import`,
+  `${SITE}/timetable/nonsense`,
+  `${SITE}/notices`,
+  `${SITE}/details`,
+  `${SITE}/people`,
+  `${SITE}/services`,
+  `${SITE}/record`,
+  `/operators/${IDS.orgA}`,
+  '/network',
+  `/network/${IDS.orgA}`,
+  '/nowhere',
+  `/sites/${IDS.b1}`,
+];
+
+/** One person who sees every page, with something on each of them. */
+async function everything(world: World, browser: Browser, options = {}) {
+  world.setNow(AT_TWO);
+  await world.publish('a1', fridayInput());
+  await world.notice('a1', { title: 'Book sale', body: 'After Asr in the side hall.' });
+  const token = await world.person('Hafsa Everything', [
+    { role: 'network_admin' },
+    { role: 'operator_admin', at: 'orgA' },
+    { role: 'site_admin', at: 'a1' },
+    { role: 'timetable_editor', at: 'a1' },
+    { role: 'content_editor', at: 'a1' },
+    { role: 'content_approver', at: 'a1' },
+  ]);
+  const page = await colleague(world, browser, token, AT_TWO, options);
+  const faults = watch(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+  return { page, faults };
+}
+
+test('every staff page passes the automatic accessibility rules', async ({ world, browser }) => {
+  test.setTimeout(90_000);
+  const { page, faults } = await everything(world, browser);
+  const check = async (where: string) => {
+    await expect(page.locator('h1'), where).toHaveCount(1);
+    await expect(page.getByText('Loading…')).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    const found = violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`);
+    expect.soft(found, where).toEqual([]);
+  };
+  await check('signed out');
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page.getByText('Hafsa Everything').first()).toBeVisible();
+  for (const path of PAGES) {
+    await page.goto(path);
+    await check(path);
+  }
+  await page.goto(`${SITE}/timetable/${FRIDAY}/edit`);
+  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(page.getByText('Correct these before you send the day:')).toBeVisible();
+  await check('the editor with problems');
+  await page.goto(`${SITE}/notices`);
+  await page.getByRole('button', { name: 'Take it down' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await check('a question before a final step');
+  expect(faults).toEqual([]);
+});
+
+test('nothing runs off a narrow screen', async ({ world, browser }) => {
+  const { page, faults } = await everything(world, browser, {
+    viewport: { width: 320, height: 640 },
+  });
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page.getByText('Hafsa Everything').first()).toBeVisible();
+  for (const path of PAGES) {
+    await page.goto(path);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.getByText('Loading…')).toHaveCount(0);
+    const wide = await page.evaluate(() =>
+      document.documentElement.scrollWidth <= 320
+        ? []
+        : [...document.querySelectorAll('main *, header *, nav *')]
+            .filter((e) => e.getBoundingClientRect().right > 320)
+            .map((e) => e.outerHTML.slice(0, 120)),
+    );
+    expect.soft(wide, path).toEqual([]);
+  }
+  // The iqamah is the last column. Nobody should approve a day without seeing it.
+  await page.goto(`${SITE}/timetable/${FRIDAY}`);
+  const times = page.getByRole('region', { name: 'Times for this day' });
+  await expect(times).toBeVisible();
+  expect(await times.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  expect(faults).toEqual([]);
+});

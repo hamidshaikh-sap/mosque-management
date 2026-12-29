@@ -7,6 +7,7 @@ import {
   test as base,
   expect,
   type Browser,
+  type BrowserContextOptions,
   type Locator,
   type Page,
   type Request,
@@ -46,7 +47,7 @@ export async function startWeb(port: number, apiPort: number, drafts: boolean) {
     env: {
       PATH: process.env.PATH,
       NODE_ENV: 'production',
-      HOSTNAME: '127.0.0.1',
+      HOSTNAME: 'localhost',
       PORT: String(port),
       PUBLIC_ORIGIN: `http://localhost:${port}`,
       STAFF_ORIGIN: `http://staff.localhost:${port}`,
@@ -259,4 +260,31 @@ export const plain = (text: string) =>
 export async function leap(world: World, page: Page, ms: number) {
   world.advance(ms);
   await page.clock.fastForward(ms);
+}
+
+/**
+ * A colleague at their own computer. The sign-in button and its cookie are real. Only the identity
+ * provider's answer is replaced, because the API's own tests cover that exchange.
+ */
+export async function colleague(
+  world: World,
+  browser: Browser,
+  token: string,
+  iso: string,
+  options: BrowserContextOptions = {},
+) {
+  const context = await browser.newContext({ baseURL: world.staffOrigin, ...options });
+  await context.route('**/v1/auth/login*', (route) => {
+    const to = new URL(route.request().url()).searchParams.get('returnTo') ?? '/';
+    return route.fulfill({
+      status: 303,
+      headers: {
+        location: `${world.staffOrigin}${to}`,
+        'set-cookie': `__Host-staff=${token}; Path=/; Secure; HttpOnly; SameSite=Lax`,
+      },
+    });
+  });
+  const page = await context.newPage();
+  await sameClock(world, page, iso);
+  return page;
 }
