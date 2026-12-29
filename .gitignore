@@ -33,3 +33,6 @@ infra/*.tfstate*
 infra/*.tfvars
 infra/*.backend.hcl
 infra/*.plan
+# Parallel builds with forge batch: plans and working copies
+.forge/batch/
+.forge/worktrees/
