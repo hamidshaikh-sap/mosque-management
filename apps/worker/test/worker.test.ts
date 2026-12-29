@@ -372,6 +372,8 @@ describe('the hourly round', () => {
       helpers: 0,
       appointments: 0,
       loans: 0,
+      introductions: 0,
+      children: 0,
       sessions: 1,
       signIns: 1,
       invitations: 1,

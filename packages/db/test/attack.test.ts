@@ -18,6 +18,7 @@ import {
   insertPerson,
   insertPublishedDay,
   insertSession,
+  insertEducation,
   insertFacilities,
   insertShift,
   siteOf,
@@ -71,6 +72,9 @@ beforeAll(async () => {
     await insertGrant(t.admin, people[name], role, siteOf(site));
     await insertSession(t.admin, people[name], name);
   }
+  // They hold no role, because a person can always read their own.
+  for (const name of ['teacher', 'guardian'])
+    people[name] = await insertPerson(t.admin, name, name);
   // One row of every scoped kind at each site.
   for (const key of ['a1', 'a2', 'b1'] as const) {
     const { orgId, mosqueId } = siteOf(key);
@@ -112,6 +116,11 @@ beforeAll(async () => {
       );
     });
     await insertFacilities(t.admin, key, writers.approver);
+    await insertEducation(t.admin, key, {
+      lead: writers.approver,
+      teacher: people.teacher ?? '',
+      guardian: people.guardian ?? '',
+    });
     await t.admin.query(
       `insert into registry.invitation (level, org_id, mosque_id, role, email, reason, token_hash, grant_expires_at, expires_at, created_by)
        values ('mosque',$1,$2,'teacher','t@example.org','seed',$3,now()+interval '9 days',now()+interval '7 days',$4)`,
@@ -153,25 +162,42 @@ const SITE_TABLES = [
   'facilities.issue',
   'facilities.slot',
   'facilities.appointment',
+  'education.course',
+  'education.lesson',
+  'education.teaching',
+  'education.child',
+  'education.enrolment',
+  'education.introduction',
+  'education.guardian_link',
+  'education.attendance',
+  'education.note',
 ];
+const TIME = '2027-07-05T12:00:00Z';
+/** The teacher at every site is the same account, and so is the guardian. */
+const teacher = () => ({ time: TIME, actor_id: people.teacher ?? '' });
+const guardian = () => ({ time: TIME, actor_id: people.guardian ?? '' });
 /** Every way into a site for the two working roles. */
-const WAYS_IN = [
-  ['mosque_api', A1],
-  ['mosque_api', { ...A1, purpose: 'participation:manage' }],
-  ['mosque_api', { ...A1, purpose: 'shifts:manage' }],
-  ['mosque_api', { ...A1, purpose: 'facilities:use' }],
-  ['mosque_api', { ...A1, purpose: 'facilities:manage' }],
-  ['mosque_api', { ...A1, purpose: 'appointments:manage' }],
-  ['mosque_api', { ...A1, purpose: 'reports:read' }],
-  ['mosque_worker', { ...A1, scope: 'job' }],
-] as const;
+const waysIn = () =>
+  [
+    ['mosque_api', A1],
+    ['mosque_api', { ...A1, purpose: 'participation:manage' }],
+    ['mosque_api', { ...A1, purpose: 'shifts:manage' }],
+    ['mosque_api', { ...A1, purpose: 'facilities:use' }],
+    ['mosque_api', { ...A1, purpose: 'facilities:manage' }],
+    ['mosque_api', { ...A1, purpose: 'appointments:manage' }],
+    ['mosque_api', { ...A1, purpose: 'reports:read' }],
+    ['mosque_api', { ...A1, purpose: 'education:safeguard', time: TIME }],
+    ['mosque_api', { ...A1, purpose: 'education:teach', ...teacher() }],
+    ['mosque_worker', { ...A1, scope: 'job' }],
+  ] as const;
 
 describe('E. one honest context never reaches another site', () => {
   it.each(SITE_TABLES)('E1 %s shows only the site in context', async (table) => {
     let own = 0;
     for (const [role, context] of [
-      ...WAYS_IN,
+      ...waysIn(),
       ['mosque_api', { ...A1, scope: 'self', actor_id: people['admin-a1'] ?? '' }],
+      ['mosque_api', { ...A1, scope: 'self', ...guardian() }],
       ['mosque_api', { ...A1, scope: 'enter' }],
     ] as const) {
       const res = await as(role, context, `select mosque_id from ${table}`);
@@ -188,13 +214,13 @@ describe('E. one honest context never reaches another site', () => {
       `update ${table} set org_id = org_id where mosque_id = '${IDS.a2}'`,
       `delete from ${table} where mosque_id = '${IDS.b1}'`,
     ]) {
-      for (const [role, context] of WAYS_IN)
+      for (const [role, context] of waysIn())
         expect((await as(role, context, verb)).count, verb).toBe(0);
     }
   });
   it('E3 a mixed context (my operator, their mosque) opens nothing', async () => {
     for (const table of SITE_TABLES.filter((x) => x !== 'pub.day')) {
-      for (const [role, context] of WAYS_IN) {
+      for (const [role, context] of waysIn()) {
         const res = await as(role, { ...context, mosque_id: IDS.b1 }, `select 1 from ${table}`);
         expect(res.count, table).toBe(0);
       }
@@ -214,6 +240,9 @@ describe('E. one honest context never reaches another site', () => {
       'facilities.reservation',
       'facilities.loan',
       'facilities.appointment',
+      'education.child',
+      'education.guardian_link',
+      'education.note',
       'registry.consent',
     ])
       expect((await as('mosque_api', scope, `select 1 from ${table}`)).count, table).toBe(0);

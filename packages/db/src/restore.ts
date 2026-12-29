@@ -34,6 +34,16 @@ export const RESTORE_RULES: Readonly<Record<string, Rule>> = {
   'facilities.issue': 'record',
   'facilities.slot': 'record',
   'facilities.appointment': 'record',
+  'education.course': 'record',
+  'education.lesson': 'record',
+  'education.child': 'record',
+  'education.enrolment': 'record',
+  'education.attendance': 'record',
+  'education.note': 'record',
+  // The same reason as for grants: a link that was ended must not open again.
+  'education.teaching': 'never',
+  'education.guardian_link': 'never',
+  'education.introduction': 'never',
   'pub.site': 'record',
   'pub.day': 'rebuild',
   'pub.notice': 'rebuild',
@@ -66,6 +76,9 @@ export interface RestoreReport {
   applied: boolean;
   tables: TableReport[];
 }
+
+/** Erasing a child erases these records of the child as well. */
+const PART_OF_A_CHILD = ['education.enrolment', 'education.attendance', 'education.note'];
 
 const id = pg.escapeIdentifier;
 const nameOf = (table: string) => table.split('.').map(id).join('.');
@@ -221,11 +234,14 @@ async function bringBack(
   }
   const one = async (text: string, values: unknown[] = []) =>
     Number((await live.query<{ n: string }>(text, values)).rows[0]?.n ?? 0);
+  const withChild = PART_OF_A_CHILD.includes(table)
+    ? `e.record = 'education.child/' || b.child_id or`
+    : '';
   const wasErased = `exists (select from ops.erased e where e.mosque_id = $1
-    and e.record = ${pg.escapeLiteral(`${table}/`)} || concat_ws('/', ${key
+    and (${withChild} e.record = ${pg.escapeLiteral(`${table}/`)} || concat_ws('/', ${key
       .filter((k) => key.length === 1 || k !== '"mosque_id"')
       .map((k) => `b.${k}`)
-      .join(', ')}))`;
+      .join(', ')})))`;
 
   const inBackup = await one('select count(*) as n from backup');
   const keptErased = await one(

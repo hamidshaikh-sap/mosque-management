@@ -134,6 +134,20 @@
       "when": 1798537063393,
       "tag": "0018_facilities_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798539230649,
+      "tag": "0019_education",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798539231388,
+      "tag": "0020_education_rules",
+      "breakpoints": true
     }
   ]
 }

@@ -444,6 +444,100 @@ export async function insertFacilities(db: pg.Pool, site: 'a1' | 'a2' | 'b1', by
   return { room, item, slot };
 }
 
+/** A class of one lesson with a teacher, a child, a verified guardian, a mark and two notes. */
+export async function insertEducation(
+  db: pg.Pool,
+  site: 'a1' | 'a2' | 'b1',
+  who: { lead: string; teacher: string; guardian: string },
+  at = '2027-07-05T09:00:00Z',
+) {
+  const { orgId, mosqueId } = siteOf(site);
+  return atSite(
+    db,
+    site,
+    async (c) => {
+      const add = async (table: string, row: Record<string, unknown>, back = 'id') => {
+        const all = { org_id: orgId, mosque_id: mosqueId, ...row };
+        const places = Object.keys(all).map((_, i) => '$' + String(i + 1));
+        const { rows } = await c.query<Record<string, string>>(
+          `insert into education.${table} (${Object.keys(all).join(', ')})
+           values (${places.join(', ')}) returning ${back}`,
+          Object.values(all),
+        );
+        return rows[0]?.[back] ?? '';
+      };
+      const until = '2028-01-05T00:00:00Z';
+      const course = await add('course', {
+        name: 'Example class',
+        place: 'Room 1',
+        first_date: '2027-07-05',
+        last_date: '2027-07-05',
+        weekdays: [1],
+        clock: '17:00',
+        minutes: 60,
+        created_by: who.lead,
+        created_at: at,
+      });
+      const lesson = await add('lesson', {
+        course_id: course,
+        local_date: '2027-07-05',
+        starts_at: '2027-07-05T16:00:00Z',
+        ends_at: '2027-07-05T17:00:00Z',
+      });
+      const teaching = await add('teaching', {
+        course_id: course,
+        person_id: who.teacher,
+        until,
+        assigned_by: who.lead,
+        assigned_at: at,
+      });
+      const child = await add('child', {
+        name: 'Example Child',
+        pickup: 'Example Parent only',
+        added_by: who.lead,
+        added_at: at,
+      });
+      const enrolment = await add('enrolment', {
+        course_id: course,
+        child_id: child,
+        joined_at: at,
+        added_by: who.lead,
+      });
+      const link = await add('guardian_link', {
+        child_id: child,
+        person_id: who.guardian,
+        relation: 'parent',
+        proof: 'birth_record',
+        phone: '020 7946 0000',
+        verified_by: who.lead,
+        verified_at: at,
+        until,
+      });
+      await add('introduction', {
+        person_id: who.guardian,
+        code: 'SEED22',
+        expires_at: '2027-07-06T09:00:00Z',
+      });
+      const mark = { course_id: course, lesson_id: lesson, child_id: child };
+      await add(
+        'attendance',
+        { ...mark, mark: 'present', marked_by: who.teacher, marked_at: '2027-07-05T16:05:00Z' },
+        'child_id',
+      );
+      const note = {
+        course_id: course,
+        child_id: child,
+        written_by: who.teacher,
+        written_at: at,
+      };
+      const shared = await add('note', { ...note, audience: 'guardians', body: 'Reads well' });
+      const secret = await add('note', { ...note, audience: 'teachers', body: 'Private words' });
+      return { course, lesson, teaching, child, enrolment, link, shared, secret };
+    },
+    'education:safeguard',
+  );
+}
+
 export async function insertShift(
   db: pg.Pool | pg.Client,
   site: 'a1' | 'a2' | 'b1',

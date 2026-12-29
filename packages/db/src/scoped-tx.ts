@@ -172,6 +172,7 @@ export class Database {
         mosqueId,
         actorId: actor.personId,
         purpose: permission,
+        now,
       });
       if (READ_ONLY.has(permission)) {
         await db.execute(sql`set transaction read only`);
@@ -215,6 +216,7 @@ export class Database {
         orgId: found.orgId,
         mosqueId,
         actorId: actor.personId,
+        now,
       });
       await holdSite(db, mosqueId, false);
       await requireOpenSite(db, mosqueId, false);
@@ -320,7 +322,7 @@ export class Database {
     ) {
       throw new AccessError('unauthenticated');
     }
-    await setContext(db, { scope: 'session', credential: hash, actorId: row.personId });
+    await setContext(db, { scope: 'session', credential: hash, actorId: row.personId, now });
     const [who] = await db.select().from(person).where(eq(person.id, row.personId));
     if (!who || who.disabledAt) throw new AccessError('unauthenticated');
     // Extend the idle limit at most once a minute to avoid a write per request.
@@ -366,6 +368,8 @@ interface Context {
   invitationHash?: string | null;
   /** The permission this work was opened with. Tables about people check it as well. */
   purpose?: Permission;
+  /** The moment of the request. Without it, access that ends on a date is closed. */
+  now?: Date;
 }
 
 /** Replace the whole context. Unset values are cleared, never left from before. */
@@ -377,7 +381,8 @@ export async function setContext(db: Tx, c: Context): Promise<void> {
     set_config('app.mosque_id', ${c.mosqueId ?? ''}, true),
     set_config('app.actor_id', ${c.actorId ?? ''}, true),
     set_config('app.invitation', ${c.invitationHash ?? ''}, true),
-    set_config('app.purpose', ${c.purpose ?? ''}, true)`);
+    set_config('app.purpose', ${c.purpose ?? ''}, true),
+    set_config('app.time', ${c.now?.toISOString() ?? ''}, true)`);
 }
 
 async function ownGrants(

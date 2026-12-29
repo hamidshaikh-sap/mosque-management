@@ -11,6 +11,7 @@ import {
   createTestDatabase,
   enableModule,
   IDS,
+  insertEducation,
   insertEvent,
   insertFacilities,
   insertGrant,
@@ -27,6 +28,7 @@ const FRIDAY = '2027-07-09';
 let live: TestDatabase;
 let copy: TestDatabase | undefined;
 let people: { author: string; approver: string };
+let north: Awaited<ReturnType<typeof insertEducation>>;
 
 beforeEach(async () => {
   live = await createTestDatabase();
@@ -49,6 +51,12 @@ beforeEach(async () => {
     );
     dates[site] = date;
     await insertFacilities(live.admin, site, people.approver);
+    const school = await insertEducation(live.admin, site, {
+      lead: people.approver,
+      teacher: people.author,
+      guardian: await insertPerson(live.admin, `guardian-${site}`, 'Example Guardian'),
+    });
+    if (site === 'a1') north = school;
     for (const name of ['First Guest', 'Second Guest', 'Third Guest']) await book(site, name);
     const shift = await insertShift(
       live.admin,
@@ -163,9 +171,13 @@ describe('one mosque', () => {
     expect(row(report, 'facilities.appointment')).toMatchObject({ restored: 1 });
 
     const after = await everything(live, IDS.a1);
-    // The only addition is the record of the restore itself.
+    // The only addition is the record of the restore itself. Access to children's records has to
+    // be given again, because it may have been ended since the backup.
     expect(after['ops.audit']).toHaveLength((before['ops.audit']?.length ?? 0) + 1);
-    expect({ ...after, 'ops.audit': [] }).toEqual({ ...before, 'ops.audit': [] });
+    const access = ['education.teaching', 'education.guardian_link', 'education.introduction'];
+    for (const table of access) expect(before[table], table).toHaveLength(1);
+    const apart = Object.fromEntries(['ops.audit', ...access].map((table) => [table, []]));
+    expect({ ...after, 'ops.audit': [] }).toEqual({ ...before, ...apart });
     expect(await everything(live, IDS.a2)).toEqual(west);
     expect(await everything(live, IDS.b1)).toEqual(central);
   });
@@ -269,6 +281,26 @@ describe('one mosque', () => {
     expect(row(report, 'content.notice')).toMatchObject({ keptErased: 1, restored: 0 });
     expect(row(report, 'content.notice_text')).toMatchObject({ keptErased: 1, restored: 0 });
     expect((await everything(live, IDS.a1))['pub.notice']?.join()).not.toContain('Names a person');
+  });
+
+  it('does not bring back a child who was erased, nor anything written about them', async () => {
+    await backUp();
+    await live.admin.query('delete from education.child where id = $1', [north.child]);
+    await live.admin.query(
+      `insert into ops.erased (org_id, mosque_id, record, reason, erased_at) values ($1,$2,$3,'privacy_request',now())`,
+      [IDS.orgA, IDS.a1, `education.child/${north.child}`],
+    );
+    const report = await restore();
+    for (const [table, keptErased] of [
+      ['education.child', 1],
+      ['education.enrolment', 1],
+      ['education.attendance', 1],
+      ['education.note', 2],
+    ] as const) {
+      expect(row(report, table), table).toMatchObject({ keptErased, restored: 0 });
+      expect(await snapshot(live, table, IDS.a1), table).toEqual([]);
+      expect(await snapshot(live, table, IDS.a2), table).toHaveLength(keptErased);
+    }
   });
 
   it('does not bring back access, queued messages or saved answers', async () => {
