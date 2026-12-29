@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { components } from '@mosque/contracts';
 import { CURRENT_FOR_MS, HIDE_AFTER_MS, localClockAt, UK_ZONE } from '@mosque/domain';
 import { longDate, ltr, slotName, untilText } from '@/lib/format';
+import { choose } from '@/lib/chosen';
 import { useRecheck } from '@/lib/use-live';
 import { FacilityAnswer } from './facilities';
 
@@ -68,26 +69,32 @@ export function Results({
           </p>
         </>
       )}
-      <ul className="divide-y divide-line border-y border-line empty:hidden">
+      <ul className="grid gap-4 empty:hidden sm:grid-cols-2 lg:grid-cols-3">
         {list.items.map((m) => (
-          <li key={m.slug} className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[5fr_4fr_4fr]">
+          <li key={m.slug} className="tile gap-4">
             <div>
               <h3 className="text-xl">
-                <a href={`/m/${m.slug}`}>
+                {/* Picking a mosque here is the choice the site then opens on. */}
+                <a
+                  href={`/m/${m.slug}`}
+                  className="tile-link"
+                  onClick={() => choose({ slug: m.slug, name: m.name })}
+                >
                   <bdi>{m.name}</bdi>
                 </a>
               </h3>
-              <p>
-                <bdi>{m.locality}</bdi> · <span className="clock">{m.outward}</span>
+              <p className="flex flex-wrap gap-x-3 text-quiet">
+                <bdi>{m.locality}</bdi>
+                <span className="clock">{m.outward}</span>
               </p>
               <p className="text-sm text-quiet">{longDate(t, m.localDate)}</p>
             </div>
             <NextTime item={m} now={now} checkedAt={list.at} />
-            <dl className="grid grid-cols-[auto_1fr] content-start gap-x-3 text-[0.95em]">
+            <dl className="mt-auto grid grid-cols-[1fr_auto] gap-x-3 border-t border-line pt-3 text-[0.95em]">
               {(['womensSpace', 'stepFreeAccess'] as const).map((k) => (
                 <div key={k} className="contents">
                   <dt>{t(`facility.${k}`)}</dt>
-                  <dd>
+                  <dd className="text-end">
                     <FacilityAnswer value={m.facilities[k]} />
                   </dd>
                 </div>
@@ -133,10 +140,10 @@ function NextTime({ item, now, checkedAt }: { item: Item; now: number; checkedAt
         </time>
         <span className="font-semibold">{slotName(t, next)}</span>
       </p>
-      <p className="mt-1">
-        {t(`time.${next.congregationLabel}`)} ·{' '}
-        {next.date !== item.localDate && `${t('next.tomorrow')} · `}
-        {until}
+      <p className="mt-1 flex flex-wrap gap-x-3">
+        <span>{t(`time.${next.congregationLabel}`)}</span>
+        {next.date !== item.localDate && <span>{t('next.tomorrow')}</span>}
+        <span className="font-semibold">{until}</span>
       </p>
       {unconfirmedBefore.map((s) => (
         <p key={`${s.date}${s.kind}${s.seq}`} className="mt-1 text-sm">

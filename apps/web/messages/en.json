@@ -22,7 +22,8 @@
       "today": "Today",
       "visit": "Visit",
       "events": "Events",
-      "contact": "Contact"
+      "contact": "Contact",
+      "ask": "Ask"
     },
     "date": {
       "long": "{weekday} {day} {month} {year}",
@@ -127,7 +128,9 @@
       "clear": "Clear the search",
       "more": "Show more mosques",
       "refresh": "Times last checked at {time}.",
-      "old": "These times are more than a minute old. Reload to check them again."
+      "old": "These times are more than a minute old. Reload to check them again.",
+      "choose": "Find your mosque",
+      "lead": "Choose it once. This site then opens on its prayer times."
     },
     "facility": {
       "womensSpace": "Women’s space",
@@ -189,7 +192,12 @@
       "none": "No mosque is saved on this device.",
       "choose": "Choose a mosque to see this page.",
       "private": "Saved mosques stay on this device. Nothing is sent.",
-      "listOnly": "Saved in your list. This browser cannot open it without a connection."
+      "listOnly": "Saved in your list. This browser cannot open it without a connection.",
+      "addIcon": "Add icon to home screen",
+      "iconAdded": "Added. Its icon is on your home screen.",
+      "iosSteps": "To add its icon: tap Share, then Add to Home Screen.",
+      "menuSteps": "To add its icon, open this browser’s menu and choose Install or Add to Home screen.",
+      "what": "It then opens without a connection, from an icon on your home screen."
     },
     "offline": {
       "title": "You are not connected",
@@ -217,7 +225,8 @@
         "class": "Class",
         "lecture": "Lecture",
         "iftar": "Iftar",
-        "gathering": "Gathering"
+        "gathering": "Gathering",
+        "food": "Food distribution"
       },
       "audience": {
         "everyone": "Everyone",
@@ -610,6 +619,87 @@
       "maybe_paid": "We do not know yet whether this gift was paid. If you have its reference, look it up. Otherwise wait a few minutes and try again.",
       "payments_unavailable": "The payment page cannot be opened at the moment. Nothing was paid. Try again in a few minutes.",
       "other": "That did not work and nothing was changed. Try again, or call the mosque office."
+    },
+    "assistant": {
+      "title": "Ask about this mosque",
+      "intro": "Ask a short question. Answers come only from what the mosque has published, checked when you ask.",
+      "label": "Your question",
+      "hint": "For example: When is the next prayer? Is there a food bank? Where can I park?",
+      "send": "Ask",
+      "asking": "Checking what the mosque published…",
+      "kept": "Your question is not saved, and it is never sent to anyone else.",
+      "try": "You can ask about",
+      "topics": {
+        "next_prayer": "The next prayer",
+        "friday": "Jumu’ah",
+        "events": "Events",
+        "food": "Food distribution",
+        "giving": "Giving",
+        "visit": "Visiting",
+        "contact": "Contact"
+      },
+      "examples": {
+        "next_prayer": "When is the next prayer?",
+        "friday": "What time is Jumu’ah?",
+        "events": "What’s on this week?",
+        "food": "When is the next food distribution?",
+        "giving": "How can I donate?",
+        "visit": "Is there parking and a space for women?",
+        "contact": "What is the phone number?"
+      },
+      "ruling": "This assistant gives no religious rulings. Please ask the imam or a qualified scholar at the mosque.",
+      "urgent": "If you are in danger, call for help now. These numbers work anywhere in the UK.",
+      "unknown": "Sorry, I did not understand that. Try one of the questions below, or call the mosque.",
+      "nothing": "The mosque has not published this. Please call to ask.",
+      "callMosque": "Call the mosque:",
+      "more": "Full details",
+      "answer": "Answer",
+      "published": "From what the mosque published",
+      "checked": "Checked at {time}",
+      "notAdvice": "Not religious advice. Times are the mosque’s own, never calculated.",
+      "next": "Next congregation: {prayer} at {time}",
+      "nextTomorrow": "Next congregation: {prayer} at {time} tomorrow",
+      "friday": "Jumu’ah on {date}",
+      "khutbah": "Khutbah {time}",
+      "congregation": "Congregation {time}",
+      "notConfirmed": "not confirmed",
+      "event": "{name}, {date}, {place}",
+      "food": "Food distribution",
+      "noNames": "No names are taken. Just come along.",
+      "urgentNotice": "Urgent",
+      "campaign": "{name}, open until {date}",
+      "address": "Address",
+      "phone": "Phone",
+      "womensSpace": "Space for women",
+      "stepFree": "Step-free access",
+      "yes": "yes",
+      "no": "no",
+      "unknownFact": "not confirmed",
+      "off": "The assistant is not switched on at this mosque."
+    },
+    "chosen": {
+      "yours": "Your mosque",
+      "change": "Change mosque",
+      "make": "Make this my mosque",
+      "find": "Find another mosque"
+    },
+    "tile": {
+      "visit": "Getting there, parking and access.",
+      "events": "Classes, talks and food distribution.",
+      "contact": "Phone and email, and who to call for a funeral.",
+      "ask": "Ask a short question. Answers come from what the mosque published.",
+      "display": "The full screen, for a TV in the hall.",
+      "print": "One sheet with today’s times, for a notice board.",
+      "give": "Give",
+      "giveText": "Give to this mosque. You pay on the payment company’s own page.",
+      "appointments": "Appointments",
+      "appointmentsText": "Choose a time to see the imam or the office.",
+      "classes": "Classes for children",
+      "classesText": "Link your child to their class with the code from the teacher.",
+      "help": "Private help",
+      "helpText": "Ask for a private call back. No account needed.",
+      "volunteer": "Volunteer",
+      "volunteerText": "Offer to help at events and on the rota."
     }
   }
 }

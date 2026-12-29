@@ -33,6 +33,31 @@ test('unknown facilities are said to be unknown, never guessed', async ({ page }
   await expect(page.getByText('Example West Mosque')).toHaveCount(0);
 });
 
+test('a chosen mosque is where the site opens, until another is chosen', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Example North Mosque' }).click();
+  await expect(page).toHaveURL('/m/example-north');
+  await expect(says(page, 'Your mosque')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+
+  await page.goto('/');
+  await expect(page).toHaveURL('/m/example-north');
+  await page.getByRole('link', { name: 'Change mosque' }).click();
+  await expect(page.getByRole('heading', { name: 'Find your mosque' })).toBeVisible();
+  await page.getByRole('link', { name: 'Example West Mosque' }).click();
+  await page.goto('/');
+  await expect(page).toHaveURL('/m/example-west');
+});
+
+test('a mosque opened from a link can be made the chosen one', async ({ page }) => {
+  await page.goto('/m/example-central');
+  await page.getByRole('button', { name: 'Make this my mosque' }).click();
+  await expect(says(page, 'Your mosque')).toBeVisible();
+  await page.goto('/');
+  await expect(page).toHaveURL('/m/example-central');
+});
+
 test('search explains itself when nothing matches', async ({ page }) => {
   await page.goto('/?q=nowhere&womensSpace=yes');
   await expect(page.getByRole('heading', { name: 'No mosques match' })).toBeVisible();

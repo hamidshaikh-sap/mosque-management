@@ -111,4 +111,4 @@ Visitor ── load balancer ── web ×2 ── API ×2 ── PostgreSQL 18 
 
 ## Leaving things out on purpose
 
-No Redis, Kafka, Kubernetes, native app, public chat or AI. Add one only when a measurement shows the need and a named person will run it.
+No Redis, Kafka, Kubernetes, native app, public chat or AI. Add one only when a measurement shows the need and a named person will run it. The one exception is the visitor assistant, which repeats published facts and is switched off ([decision 0013](decisions/0013-visitor-assistant.md)).

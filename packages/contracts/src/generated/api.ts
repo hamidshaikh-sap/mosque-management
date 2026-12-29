@@ -9616,6 +9616,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/mosques/{slug}/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer a question from what this mosque published. Reads public copies only, gives no rulings and works out no times. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssistantQuestion"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantAnswer"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9630,7 +9681,7 @@ export interface components {
         /** @enum {string} */
         Occasion: "ramadan" | "eid_al_fitr" | "eid_al_adha";
         /** @enum {string} */
-        EventKind: "class" | "lecture" | "iftar" | "gathering";
+        EventKind: "class" | "lecture" | "iftar" | "gathering" | "food";
         /** @enum {string} */
         AttendanceMark: "present" | "late" | "absent" | "excused";
         /** @enum {string} */
@@ -9678,6 +9729,8 @@ export interface components {
         HelpReference: {
             reference: string;
         };
+        /** @enum {string} */
+        AssistantTopic: "ruling" | "urgent" | "occasion" | "friday" | "next_prayer" | "food" | "giving" | "appointments" | "classes" | "volunteer" | "events" | "notices" | "visit" | "contact" | "help";
         ItemInput: {
             name: string;
             keptAt: string;
@@ -9740,6 +9793,11 @@ export interface components {
         PublishInput: {
             /** Format: uuid */
             draftId: string;
+        };
+        AssistantQuestion: {
+            /** @description What the visitor typed. It is never stored, logged or sent anywhere else. */
+            question: string;
+            language?: components["schemas"]["Language"];
         };
         NoteInput: {
             audience: components["schemas"]["NoteAudience"];
@@ -11895,6 +11953,84 @@ export interface components {
                     decidedAt: string;
                 } | null;
             }[];
+        };
+        AssistantFact: {
+            /** @enum {string} */
+            kind: "congregation";
+            congregation: components["schemas"]["NextCongregation"];
+        } | {
+            /** @enum {string} */
+            kind: "friday";
+            date: components["schemas"]["LocalDate"];
+            /** @description Only the Jumu’ah services of that day. */
+            slots: components["schemas"]["SlotOnDate"][];
+        } | {
+            /** @enum {string} */
+            kind: "occasion";
+            date: components["schemas"]["LocalDate"];
+            occasion: components["schemas"]["Occasion"] | null;
+            /** @description As the mosque wrote it. */
+            hijriLabel: string | null;
+        } | {
+            /** @enum {string} */
+            kind: "event";
+            /** Format: uuid */
+            dateId: string;
+            eventKind: components["schemas"]["EventKind"];
+            title: string;
+            venue: string;
+            date: components["schemas"]["LocalDate"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            cancelled: boolean;
+        } | {
+            /** @enum {string} */
+            kind: "notice";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            urgent: boolean;
+        } | {
+            /** @enum {string} */
+            kind: "campaign";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            closesAt: string;
+        } | {
+            /** @enum {string} */
+            kind: "place";
+            address: string;
+            phone: string;
+            facilities: components["schemas"]["Facilities"];
+            visit: components["schemas"]["VisitInfo"];
+        };
+        AssistantAnswer: {
+            /**
+             * @description Null when the question was not understood.
+             * @enum {string|null}
+             */
+            topic: "ruling" | "urgent" | "occasion" | "friday" | "next_prayer" | "food" | "giving" | "appointments" | "classes" | "volunteer" | "events" | "notices" | "visit" | "contact" | "help" | null;
+            /**
+             * @description `handed_over`: a ruling or an emergency, which only a person can answer. `nothing_published`: the mosque has not published this, so nothing is said about it.
+             * @enum {string}
+             */
+            outcome: "answered" | "nothing_published" | "handed_over" | "not_understood";
+            facts: components["schemas"]["AssistantFact"][];
+            /**
+             * @description Where the full details are.
+             * @enum {string|null}
+             */
+            page: "today" | "events" | "give" | "help" | "visit" | "contact" | "appointments" | "classes" | "volunteer" | null;
+            /** @description The mosque, for anything the assistant cannot answer. */
+            phone: string;
+            /** @description Words from a language model, kept only when every number in them is in `facts`. Null: say the facts in the page’s own words. */
+            wording: string | null;
+            /** Format: date-time */
+            checkedAt: string;
         };
         OperatorStatusInput: {
             /** @enum {string} */

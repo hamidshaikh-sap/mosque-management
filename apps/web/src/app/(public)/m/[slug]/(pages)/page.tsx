@@ -3,6 +3,7 @@ import { getLocale } from 'next-intl/server';
 import { OldGuard } from '@/components/public/old-guard';
 import { Today } from '@/components/public/today';
 import { loadLive, loadNotices, loadSite } from '@/lib/server-api';
+import { settings } from '@/lib/settings';
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -20,6 +21,7 @@ export default async function TodayPage({ params }: Props) {
         site={site}
         live={{ slug, zone: site.zone, initial: checks, drawnAt: now }}
         notices={notices}
+        ask={settings().ASSISTANT === 'on'}
       />
       <OldGuard check={checks[0]} zone={site.zone} />
       <noscript>

@@ -68,6 +68,7 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | C05  | Consent by operator, topic and channel, with one-step unsubscribe | Withdrawn consent stops a queued message                  | Built |
 | C06  | Reminders that recheck consent, schedule, expiry and quiet hours  | A cancelled event sends nothing                           | Built |
 | C07  | Office-assisted booking                                           | Counter and online follow the same rules                  | Built |
+| C08  | Food distribution as an event kind                                | Only food dates appear when a visitor asks about food     | Built |
 
 ## Operations
 
@@ -106,3 +107,13 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | F04  | Balanced append-only journal with two-person payments | An unbalanced entry is refused by the database | Built |
 | F05  | Gift Aid declarations and claim export                | A donation cannot be claimed twice             | Built |
 | F06  | Refunds, disputes and statement reconciliation        | Every difference is explained before close     | Built |
+
+## Visitor assistant
+
+| Item | What it is                                           | Check that proves it                                | State |
+| ---- | ---------------------------------------------------- | --------------------------------------------------- | ----- |
+| A01  | Read-only answers from published facts               | The question never appears in a log                 | Built |
+| A02  | Wording checked against the facts                    | A wording with a new number is thrown away          | Built |
+| A03  | Rulings and danger handed to people                  | A zakat question gets the phone, not an answer      | Built |
+| A04  | Per-mosque switch approved by two people             | One person cannot switch it on                      | To do |
+| A05  | A real wording provider, named owner, no prompt kept | Four-language test set reviewed by a reader of each | To do |

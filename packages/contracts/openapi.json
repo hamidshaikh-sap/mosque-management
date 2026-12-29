@@ -73,7 +73,8 @@
           "class",
           "lecture",
           "iftar",
-          "gathering"
+          "gathering",
+          "food"
         ]
       },
       "AttendanceMark": {
@@ -246,6 +247,26 @@
           "reference"
         ],
         "additionalProperties": false
+      },
+      "AssistantTopic": {
+        "type": "string",
+        "enum": [
+          "ruling",
+          "urgent",
+          "occasion",
+          "friday",
+          "next_prayer",
+          "food",
+          "giving",
+          "appointments",
+          "classes",
+          "volunteer",
+          "events",
+          "notices",
+          "visit",
+          "contact",
+          "help"
+        ]
       },
       "ItemInput": {
         "type": "object",
@@ -502,6 +523,24 @@
         },
         "required": [
           "draftId"
+        ],
+        "additionalProperties": false
+      },
+      "AssistantQuestion": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "What the visitor typed. It is never stored, logged or sent anywhere else."
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          }
+        },
+        "required": [
+          "question"
         ],
         "additionalProperties": false
       },
@@ -8950,6 +8989,323 @@
           "safety",
           "tries",
           "answers"
+        ],
+        "additionalProperties": false
+      },
+      "AssistantFact": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "congregation"
+                ]
+              },
+              "congregation": {
+                "$ref": "#/components/schemas/NextCongregation"
+              }
+            },
+            "required": [
+              "kind",
+              "congregation"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "friday"
+                ]
+              },
+              "date": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SlotOnDate"
+                },
+                "description": "Only the Jumu’ah services of that day."
+              }
+            },
+            "required": [
+              "kind",
+              "date",
+              "slots"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "occasion"
+                ]
+              },
+              "date": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "occasion": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Occasion"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hijriLabel": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "As the mosque wrote it."
+              }
+            },
+            "required": [
+              "kind",
+              "date",
+              "occasion",
+              "hijriLabel"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "event"
+                ]
+              },
+              "dateId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "eventKind": {
+                "$ref": "#/components/schemas/EventKind"
+              },
+              "title": {
+                "type": "string"
+              },
+              "venue": {
+                "type": "string"
+              },
+              "date": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "endsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "cancelled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "dateId",
+              "eventKind",
+              "title",
+              "venue",
+              "date",
+              "startsAt",
+              "endsAt",
+              "cancelled"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "notice"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              },
+              "urgent": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "title",
+              "urgent"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "campaign"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              },
+              "closesAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "title",
+              "closesAt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "place"
+                ]
+              },
+              "address": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "facilities": {
+                "$ref": "#/components/schemas/Facilities"
+              },
+              "visit": {
+                "$ref": "#/components/schemas/VisitInfo"
+              }
+            },
+            "required": [
+              "kind",
+              "address",
+              "phone",
+              "facilities",
+              "visit"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "AssistantAnswer": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ruling",
+              "urgent",
+              "occasion",
+              "friday",
+              "next_prayer",
+              "food",
+              "giving",
+              "appointments",
+              "classes",
+              "volunteer",
+              "events",
+              "notices",
+              "visit",
+              "contact",
+              "help",
+              null
+            ],
+            "description": "Null when the question was not understood."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "nothing_published",
+              "handed_over",
+              "not_understood"
+            ],
+            "description": "`handed_over`: a ruling or an emergency, which only a person can answer. `nothing_published`: the mosque has not published this, so nothing is said about it."
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantFact"
+            },
+            "maxItems": 10
+          },
+          "page": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "today",
+              "events",
+              "give",
+              "help",
+              "visit",
+              "contact",
+              "appointments",
+              "classes",
+              "volunteer",
+              null
+            ],
+            "description": "Where the full details are."
+          },
+          "phone": {
+            "type": "string",
+            "description": "The mosque, for anything the assistant cannot answer."
+          },
+          "wording": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Words from a language model, kept only when every number in them is in `facts`. Null: say the facts in the page’s own words."
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "topic",
+          "outcome",
+          "facts",
+          "page",
+          "phone",
+          "wording",
+          "checkedAt"
         ],
         "additionalProperties": false
       },
@@ -22657,6 +23013,59 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BankStatement"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/mosques/{slug}/assistant": {
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Answer a question from what this mosque published. Reads public copies only, gives no rulings and works out no times.",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantQuestion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAnswer"
                 }
               }
             }

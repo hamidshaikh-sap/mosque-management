@@ -2,24 +2,30 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { localClockAt, localDateAt } from '@mosque/domain';
 import { hoursInDay, longDate, ltr } from '@/lib/format';
+import { tileSpans } from '@/lib/tile-spans';
 import { useLive, useNotices, type LiveProps } from '@/lib/use-live';
 import type { PublicNotice, PublicSite } from '@/lib/server-api';
-import { DayLine } from './day-line';
-import { Announcer, NextPanel } from './next-panel';
+import { HallClock } from './hall-clock';
+import { Countdown, HallTable } from './hall-screen';
+import { Announcer } from './next-panel';
 import { NoticeList } from './notices';
 import { SaveButton } from './save-button';
 import { StatusLine } from './status-line';
-import { TimesTable } from './times-table';
 
-/** One mosque on a phone: the next congregation, then the day, then notices. */
+/**
+ * One mosque, as it looks on the screen in its hall: the next congregation and the day's times,
+ * on a dark panel. Below it, one tile for each thing a visitor can open next.
+ */
 export function Today({
   site,
   live,
   notices,
+  ask,
 }: {
   site: PublicSite;
   live: LiveProps;
   notices: PublicNotice[];
+  ask: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -28,63 +34,136 @@ export function Today({
   const doc = view.doc;
   const ends = doc?.sourceExpiresAt ? Date.parse(doc.sourceExpiresAt) : null;
   const approved = doc ? Date.parse(doc.publishedAt) : 0;
+  const trusted = view.reason !== 'clock_untrusted';
+  const base = `/m/${site.slug}`;
+  const on = (service: PublicSite['services'][number]) => site.services.includes(service);
+  // Services appear only where the mosque has switched them on; their pages are not found otherwise.
+  const tiles: { href: string; title: string; text: string }[] = [
+    { href: `${base}/visit`, title: t('nav.visit'), text: t('tile.visit') },
+    { href: `${base}/events`, title: t('nav.events'), text: t('tile.events') },
+    ...(on('finance')
+      ? [{ href: `${base}/give`, title: t('tile.give'), text: t('tile.giveText') }]
+      : []),
+    ...(on('operations')
+      ? [
+          {
+            href: `${base}/appointments`,
+            title: t('tile.appointments'),
+            text: t('tile.appointmentsText'),
+          },
+        ]
+      : []),
+    ...(on('education')
+      ? [{ href: `${base}/classes`, title: t('tile.classes'), text: t('tile.classesText') }]
+      : []),
+    ...(on('community')
+      ? [{ href: `${base}/volunteer`, title: t('tile.volunteer'), text: t('tile.volunteerText') }]
+      : []),
+    ...(on('care')
+      ? [{ href: `${base}/help`, title: t('tile.help'), text: t('tile.helpText') }]
+      : []),
+    { href: `${base}/contact`, title: t('nav.contact'), text: t('tile.contact') },
+    ...(ask ? [{ href: `${base}/ask`, title: t('nav.ask'), text: t('tile.ask') }] : []),
+    { href: `${base}/display`, title: t('today.display'), text: t('tile.display') },
+    ...(doc
+      ? [
+          {
+            href: `${base}/print?date=${doc.date}`,
+            title: t('today.print'),
+            text: t('tile.print'),
+          },
+        ]
+      : []),
+  ];
+  const spans = tileSpans(tiles.length);
   return (
     <>
-      <section className="on-pine bg-pine text-cream">
-        <div className="mx-auto max-w-5xl px-4 pt-6 pb-7 sm:px-6">
-          <h1 className="text-[1.75rem] leading-tight sm:text-4xl">{site.name}</h1>
-          <p className="mt-1 text-cream/90">
-            {site.locality} · {longDate(t, view.date)}
+      <section className="on-pine bg-night text-mist">
+        <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-6 px-4 pt-7 pb-8 sm:px-6 lg:grid-cols-[2fr_3fr] lg:pt-10 lg:pb-12">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="text-3xl leading-tight [overflow-wrap:break-word] text-mist sm:text-5xl">
+              {site.name}
+            </h1>
+            <p>
+              <bdi>{site.locality}</bdi>
+            </p>
+            <p className="text-dim">{longDate(t, view.date)}</p>
             {doc?.day.hijriLabel && (
-              <>
-                {' · '}
+              <p className="text-dim">
                 <bdi>{doc.day.hijriLabel}</bdi>
-              </>
+              </p>
             )}
-            {doc?.day.occasion && ` · ${t(`occasion.${doc.day.occasion}`)}`}
-          </p>
-          <div data-times className="mt-6">
-            <NextPanel view={view} />
-            {doc && (
-              <div className="mt-6">
-                <DayLine day={doc.day} now={view.now} next={view.next?.next ?? null} />
+            {doc?.day.occasion && (
+              <p className="font-semibold text-gold">{t(`occasion.${doc.day.occasion}`)}</p>
+            )}
+            {trusted && (
+              <div className="mt-6 hidden size-44 lg:block" aria-hidden="true">
+                <HallClock start={view.now} zone={site.zone} />
               </div>
             )}
-            <div className="mt-3">
+            {trusted && (
+              <p className="mt-4 flex items-baseline gap-3">
+                <span className="text-dim">{t('display.now')}</span>
+                <span className="clock clock-head text-4xl font-semibold text-mist">
+                  {localClockAt(view.now, site.zone)}
+                </span>
+              </p>
+            )}
+            <div className="mt-auto pt-4 text-sm text-dim">
               <StatusLine view={view} zone={site.zone} phone={site.phone} missed={missed} />
             </div>
           </div>
-          <p className="old-note mt-6">{t('status.waiting')}</p>
+
+          <div data-times className="min-w-0">
+            {doc && (
+              <>
+                <Countdown view={view} big="text-[3.25rem] sm:text-[4.75rem]" />
+                {hoursInDay(doc.date, site.zone) !== 24 && (
+                  <p className="mt-3 rounded-lg border border-gold px-3 py-2 text-mist">
+                    {t('time.clocksChange')}
+                  </p>
+                )}
+                {/* The table may be wider than a small phone; it scrolls in its own box. */}
+                <div className="mt-2 overflow-x-auto text-[0.75rem] sm:text-[0.85rem]">
+                  <HallTable
+                    day={doc.day}
+                    tomorrow={view.tomorrow}
+                    view={view}
+                    narrow="max-sm:hidden"
+                  />
+                </div>
+              </>
+            )}
+          </div>
+          <p className="old-note text-xl">{t('status.waiting')}</p>
           <Announcer view={view} />
         </div>
       </section>
-      <div className="mx-auto grid max-w-5xl gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[3fr_2fr]">
-        {doc && (
-          <section data-times aria-labelledby="times">
-            <h2 id="times" className="text-2xl">
-              {t('today.title')}
+
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <section aria-labelledby="notices" className="tile col-span-2 lg:row-span-2">
+            <h2 id="notices" className="mb-2 text-2xl">
+              {t('today.notices')}
             </h2>
-            {hoursInDay(doc.date, site.zone) !== 24 && (
-              <p className="mt-2 border-s-4 border-gold bg-paper px-3 py-2">
-                {t('time.clocksChange')}
-              </p>
+            {shown.length ? (
+              <NoticeList notices={shown} zone={site.zone} />
+            ) : (
+              <p className="text-quiet">{t('today.noNotices')}</p>
             )}
-            <div className="mt-3">
-              <TimesTable
-                day={doc.day}
-                siteName={site.name}
-                next={view.next?.next ?? null}
-                now={view.now}
-              />
-            </div>
-            {doc.day.sunrise && (
-              <p className="px-1 py-2.5 sm:px-3">
-                {t('prayer.sunrise')}{' '}
-                <span className="clock font-semibold">{doc.day.sunrise.local}</span>
-              </p>
-            )}
-            <p className="mt-4 text-sm text-quiet">{t('app.promise')}</p>
-            <p className="text-sm text-quiet">
+          </section>
+          <div className="tile col-span-2">
+            <SaveButton slug={site.slug} name={site.name} />
+          </div>
+          {tiles.map((tile, i) => (
+            <Tile key={tile.href} {...tile} span={spans[i] ?? ''} />
+          ))}
+        </div>
+
+        {doc && (
+          <div className="mt-8 max-w-3xl text-sm text-quiet">
+            <p>{t('app.promise')}</p>
+            <p>
               {t('today.revision', {
                 revision: ltr(String(doc.revision)),
                 time: ltr(localClockAt(approved, site.zone)),
@@ -98,30 +177,32 @@ export function Today({
                 })}. `}
               {t('app.ukTime')}
             </p>
-            <p className="mt-4 flex flex-wrap gap-3">
-              <a className="button" href={`/m/${site.slug}/print?date=${doc.date}`}>
-                {t('today.print')}
-              </a>
-              <a className="button" href={`/m/${site.slug}/display`}>
-                {t('today.display')}
-              </a>
-            </p>
-          </section>
+          </div>
         )}
-        <div className="space-y-8">
-          <section aria-labelledby="notices">
-            <h2 id="notices" className="mb-3 text-2xl">
-              {t('today.notices')}
-            </h2>
-            {shown.length ? (
-              <NoticeList notices={shown} zone={site.zone} />
-            ) : (
-              <p className="text-quiet">{t('today.noNotices')}</p>
-            )}
-          </section>
-          <SaveButton slug={site.slug} name={site.name} />
-        </div>
       </div>
     </>
+  );
+}
+
+function Tile({
+  href,
+  title,
+  text,
+  span,
+}: {
+  href: string;
+  title: string;
+  text: string;
+  span: string;
+}) {
+  return (
+    <div className={span ? `tile ${span}` : 'tile'}>
+      <h2 className="text-xl">
+        <a href={href} className="tile-link">
+          {title}
+        </a>
+      </h2>
+      <p className="text-quiet">{text}</p>
+    </div>
   );
 }

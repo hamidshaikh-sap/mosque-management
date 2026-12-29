@@ -43,6 +43,7 @@ const face = (v: DayView) =>
     v.next?.next?.date,
     v.next?.next?.congregation?.instant,
     v.tomorrowKnown,
+    v.tomorrow?.date,
   ]);
 
 class Screen {

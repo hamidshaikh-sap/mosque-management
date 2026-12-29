@@ -12,3 +12,4 @@ export * from './operations.js';
 export * from './education.js';
 export * from './care.js';
 export * from './finance.js';
+export * from './assistant.js';

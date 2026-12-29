@@ -1,5 +1,7 @@
 'use client';
 import { useSyncExternalStore } from 'react';
+import { unchoose } from './chosen';
+import { CHOSEN_KEY } from './chosen-key';
 
 /** Mosques a visitor chose to keep. They stay in this browser and are never sent anywhere. */
 export interface Saved {
@@ -111,11 +113,12 @@ export async function forget(slug: string) {
   await tell({ type: 'forget', slug }).catch(() => false);
 }
 
-/** One action removes the list, the kept times, the kept pages and the worker. */
+/** One action removes the list, the chosen mosque, the kept times, the kept pages and the worker. */
 export async function forgetAll() {
   for (const key of Object.keys(localStorage))
-    if (key === KEY || key.startsWith(DAY)) localStorage.removeItem(key);
+    if (key === KEY || key === CHOSEN_KEY || key.startsWith(DAY)) localStorage.removeItem(key);
   dispatchEvent(new Event(CHANGED));
+  unchoose();
   if ('serviceWorker' in navigator)
     for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
   if ('caches' in window) for (const name of await caches.keys()) await caches.delete(name);

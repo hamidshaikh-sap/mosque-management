@@ -39,6 +39,8 @@ export async function startHarness(
     telemetry?: Telemetry;
     /** Settings for the payment company, from the stand-in. */
     payments?: Record<string, string>;
+    /** Further settings, as they would come from the environment. */
+    settings?: Record<string, string>;
   } = {},
 ) {
   const t: TestDatabase = await createTestDatabase();
@@ -55,6 +57,7 @@ export async function startHarness(
     OIDC_CLIENT_ID: 'mosque-network',
     OIDC_MFA_AMR: 'mfa',
     ...options.payments,
+    ...options.settings,
   });
   const app: NestFastifyApplication = await createApp(config, {
     now: () => clock,

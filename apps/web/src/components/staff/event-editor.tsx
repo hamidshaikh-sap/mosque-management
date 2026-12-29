@@ -26,6 +26,7 @@ export const KIND_TEXT: Record<(typeof EVENT_KINDS)[number], string> = {
   lecture: 'Lecture',
   iftar: 'Iftar',
   gathering: 'Gathering',
+  food: 'Food distribution',
 };
 export const AUDIENCE_TEXT: Record<(typeof AUDIENCES)[number], string> = {
   everyone: 'Everyone',

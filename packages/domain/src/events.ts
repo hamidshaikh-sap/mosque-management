@@ -8,7 +8,7 @@ import {
   type TimeProblem,
 } from './local-time.js';
 
-export const EVENT_KINDS = ['class', 'lecture', 'iftar', 'gathering'] as const;
+export const EVENT_KINDS = ['class', 'lecture', 'iftar', 'gathering', 'food'] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 export const AUDIENCES = ['everyone', 'women', 'men', 'families', 'young_people'] as const;
 export type Audience = (typeof AUDIENCES)[number];

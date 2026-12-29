@@ -3,6 +3,7 @@ import {
   eventDates,
   ROLES,
   type Audience,
+  type EventKind,
   type DayInput,
   type EventRule,
   type Role,
@@ -304,6 +305,7 @@ export interface EventFixture extends Partial<EventRule> {
   maxSeats?: number;
   offerMinutes?: number;
   audience?: Audience;
+  kind?: EventKind;
 }
 /** An approved event. Returns the number of each of its dates. */
 export async function insertEvent(
@@ -321,7 +323,7 @@ export async function insertEvent(
     const { rows } = await c.query<{ id: string }>(
       `insert into content.event (org_id, mosque_id, version, kind, audience, words, venue, access, start_date, time,
          minutes, weekly_until, skip_dates, capacity, max_seats, offer_minutes, author_id, writers, saved_at)
-       values ($1,$2,1,'class',$13,$3,'Example hall','Step-free from the side door.',$4,$5,$6,$7,$8,$9,$10,$11,$12,array[$12]::uuid[],now())
+       values ($1,$2,1,$14,$13,$3,'Example hall','Step-free from the side door.',$4,$5,$6,$7,$8,$9,$10,$11,$12,array[$12]::uuid[],now())
        returning id`,
       [
         orgId,
@@ -337,6 +339,7 @@ export async function insertEvent(
         o.offerMinutes ?? 120,
         people.author,
         o.audience ?? 'everyone',
+        o.kind ?? 'class',
       ],
     );
     const id = rows[0]?.id;

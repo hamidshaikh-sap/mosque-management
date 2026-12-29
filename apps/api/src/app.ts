@@ -30,6 +30,9 @@ import { CommunityController } from './participation/community.controller.js';
 import { EventsService } from './content/events.service.js';
 import { MessagesService } from './participation/messages.service.js';
 import { ShiftsService } from './participation/shifts.service.js';
+import { AssistantController } from './assistant/assistant.controller.js';
+import { AssistantService } from './assistant/assistant.service.js';
+import { WORDING, wordingFor } from './assistant/wording.js';
 import { CareController } from './care/care.controller.js';
 import { CasesService } from './care/cases.service.js';
 import { HelpService } from './care/help.service.js';
@@ -85,11 +88,13 @@ export class AppModule implements OnApplicationShutdown {
         EducationController,
         CareController,
         FinanceController,
+        AssistantController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: Database, useValue: database },
         { provide: Payments, useValue: new Payments(config) },
+        { provide: WORDING, useValue: wordingFor(config.ASSISTANT_WORDING) },
         OidcProvider,
         IdentityService,
         AccessService,
@@ -118,6 +123,7 @@ export class AppModule implements OnApplicationShutdown {
         EquipmentService,
         ReportService,
         PublicService,
+        AssistantService,
       ],
     };
   }
@@ -226,14 +232,17 @@ export async function createApp(
 }
 
 /** The matched route, never the address: one route can be spelled in many ways. */
-const LIMITS = { auth: 60, ask: 20, help: 30, gift: 60, all: 6000 } as const;
+const LIMITS = { auth: 60, ask: 20, help: 30, gift: 60, assistant: 120, all: 6000 } as const;
 const HELP = '/v1/public/mosques/:slug/help';
 const GIFTS = '/v1/public/mosques/:slug/gifts';
+const ASSISTANT = '/v1/public/mosques/:slug/assistant';
 function kindOf(request: FastifyRequest): keyof typeof LIMITS {
   const url = request.routeOptions.url ?? '';
   if (url.startsWith('/v1/auth/')) return 'auth';
   // Each one asks the payment company for a page, or looks for a reference.
   if (url.startsWith(GIFTS)) return 'gift';
+  // Each question reads several published copies, so one address may ask about two a second.
+  if (url === ASSISTANT) return 'assistant';
   if (request.method !== 'POST' || !url.startsWith(HELP)) return 'all';
   // Neither needs an account. New requests count by the hour, or one address could fill every
   // place on the form within minutes.

@@ -5,7 +5,8 @@
  * Pages come from the network first. Times are never kept here: /v1 always goes to the server.
  */
 const PAGES = 'pages-1';
-const ASSETS = 'assets-1';
+// A new name drops copies kept by the version that served them before the network.
+const ASSETS = 'assets-2';
 const ASSET_LIMIT = 200;
 const STATIC = '/_next/static/';
 
@@ -97,13 +98,22 @@ async function page(request) {
     return kept ?? (await cache.match('/offline')) ?? Response.error();
   }
 }
+/**
+ * Files come from the network first too, and the kept copy only without one. A built file never
+ * changes under its name, so the browser's own cache answers at once. A development server reuses
+ * names for new contents, and a kept copy served first would show yesterday's page.
+ */
 async function asset(request) {
   const cache = await caches.open(ASSETS);
   const kept = await cache.match(request.url);
-  if (kept) return kept;
-  const response = await fetch(request);
-  if (response.ok) await cache.put(request.url, response.clone());
-  return response;
+  try {
+    const response = await fetch(request, { signal: AbortSignal.timeout(kept ? 5000 : 30000) });
+    if (response.ok) await cache.put(request.url, response.clone());
+    else if (kept) return kept;
+    return response;
+  } catch {
+    return kept ?? Response.error();
+  }
 }
 
 /** The server sends a general sentence and a page to open. Names and details stay on that page. */

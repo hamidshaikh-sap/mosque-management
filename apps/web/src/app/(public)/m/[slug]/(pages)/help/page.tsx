@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { Danger } from '@/components/public/danger';
 import { LeavePage } from '@/components/public/leave-page';
 import { PhoneLink } from '@/components/public/phone';
 import { AskForCall, FollowRequest } from '@/components/public/private-help';
-import { ltr } from '@/lib/format';
-import { ABUSE_HELP, CHILDLINE, EMERGENCY, SAMARITANS } from '@/lib/helplines';
 import { loadHelp, loadSite } from '@/lib/server-api';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -28,24 +27,9 @@ export default async function HelpPage({ params }: Props) {
         {t('help.title')}: {site.name}
       </h1>
       <p className="mb-6 max-w-2xl text-quiet">{t('help.history')}</p>
-      <section className="mb-8 border-s-4 border-alert bg-alert-paper px-4 py-3">
-        <h2 className="text-xl">{t('help.danger')}</h2>
-        <PhoneLink number={EMERGENCY} />
-        <p>{t('help.silent', { number: ltr('55') })}</p>
-        <ul className="mt-3 grid gap-2">
-          <li>
-            {t('help.talk')} <PhoneLink number={SAMARITANS} />
-          </li>
-          <li>
-            {t('help.young')} <PhoneLink number={CHILDLINE} />
-          </li>
-          <li>
-            <a href={ABUSE_HELP} rel="noreferrer" className="inline-block py-2">
-              {t('help.abuse')}
-            </a>
-          </li>
-        </ul>
-      </section>
+      <div className="mb-8">
+        <Danger />
+      </div>
       <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[2fr_3fr]">
         <div className="grid gap-8">
           <section>

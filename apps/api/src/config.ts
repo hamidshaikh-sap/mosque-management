@@ -36,6 +36,10 @@ const Env = z
       .string()
       .regex(/^[\w-]{87}$/, 'Use the public key that web-push generated.')
       .optional(),
+    /** The assistant on public pages. Off until somebody who will look after it switches it on. */
+    ASSISTANT: z.enum(['off', 'on']).default('off'),
+    /** Who puts its facts into words. `none`: the page does. `echo`: a stand-in for tests. */
+    ASSISTANT_WORDING: z.enum(['none', 'echo']).default('none'),
     /** Without an account here, no mosque can take a gift. */
     ...PAYMENT_SETTINGS,
   })

@@ -116,7 +116,8 @@ test('a phone set to another country still shows the mosque’s own time', async
   await world.publish('a1', fridayInput());
   const phone = await device(world, browser, AT_TWO, { timezoneId: 'Asia/Karachi' });
   await phone.goto('/m/example-north');
-  await expect(says(phone, 'Northtown · Friday 9 July 2027')).toBeVisible();
+  await expect(says(phone, 'Northtown')).toBeVisible();
+  await expect(says(phone, 'Friday 9 July 2027')).toBeVisible();
   await expect(says(phone, 'In 30 minutes')).toBeVisible();
   await expect(says(phone, 'Current. Checked at 14:00.')).toBeVisible();
 });

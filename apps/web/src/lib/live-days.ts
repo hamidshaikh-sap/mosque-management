@@ -8,6 +8,7 @@ import {
   type ClockReading,
   type HideReason,
   type NextCongregation,
+  type ResolvedDay,
 } from '@mosque/domain';
 import type { components } from '@mosque/contracts';
 
@@ -43,6 +44,8 @@ export interface DayView {
   next: NextCongregation | null;
   /** False when nobody has been able to ask about tomorrow recently enough. */
   tomorrowKnown: boolean;
+  /** Tomorrow's approved times, only while today's may be shown and tomorrow is known. */
+  tomorrow: ResolvedDay | null;
   checkedAt: number | null;
 }
 
@@ -52,7 +55,7 @@ export function viewOf(checks: readonly DayCheck[], clock: ClockReading, zone: s
   const date = localDateAt(now, zone);
   const today = checks.find((c) => c.date === date);
   const tomorrow = checks.find((c) => c.date === addDays(date, 1));
-  const base = { date, now, doc: null, next: null, tomorrowKnown: false };
+  const base = { date, now, doc: null, next: null, tomorrowKnown: false, tomorrow: null };
   if (!today) return { ...base, status: 'waiting', reason: null, checkedAt: null };
 
   const checkedAt = today.serverTime;
@@ -86,6 +89,7 @@ export function viewOf(checks: readonly DayCheck[], clock: ClockReading, zone: s
     doc: today.doc,
     next,
     tomorrowKnown,
+    tomorrow: tomorrowKnown ? (tomorrow?.doc?.day ?? null) : null,
     checkedAt: usesTomorrow && tomorrow ? Math.min(checkedAt, tomorrow.serverTime) : checkedAt,
   };
 }

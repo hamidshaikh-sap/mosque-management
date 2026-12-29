@@ -1,3 +1,4 @@
+import { assistantRoutes } from './assistant.js';
 import { careRoutes } from './care.js';
 import { communityRoutes } from './community.js';
 import { educationRoutes } from './education.js';
@@ -13,6 +14,7 @@ export const routes = {
   ...educationRoutes,
   ...careRoutes,
   ...financeRoutes,
+  ...assistantRoutes,
 } as const;
 export type RouteName = keyof typeof routes;
 export const allRoutes: readonly Route[] = Object.values(routes);

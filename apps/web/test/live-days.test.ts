@@ -260,6 +260,7 @@ describe('the evening', () => {
     await live.check();
     expect(live.view().next?.next).toMatchObject({ kind: 'fajr', date: SAT });
     expect(live.view().status).toBe('current');
+    expect(live.view().tomorrow?.date).toBe(SAT);
   });
   it('says tomorrow is not approved, and separately when nobody could ask', async () => {
     w.server = at('23:30');
@@ -296,6 +297,8 @@ describe('the evening', () => {
     w.advance(6 * 60 * MIN);
     await live.check();
     expect(live.view()).toMatchObject({ date: FRIDAY, tomorrowKnown: false, next: { next: null } });
+    // A screen may not keep showing tomorrow's times once nobody can say they still hold.
+    expect(live.view().tomorrow).toBeNull();
   });
 });
 

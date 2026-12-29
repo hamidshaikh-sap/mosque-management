@@ -17,6 +17,14 @@
   --color-quiet: #4d5f57;
   --color-alert: #9c2f1f;
   --color-alert-paper: #fbeae6;
+  /* The hall screen: dark, so a lit wall does not glare during prayer. */
+  --color-night: #151515;
+  --color-night-raised: #232323;
+  --color-night-line: #333333;
+  --color-mist: #d4d4d4;
+  --color-dim: #8f8f8f;
+  --color-teal: #3aa6b9;
+  --radius-tile: 1.25rem;
   --font-body: 'DM Sans Variable', 'Noto Sans Bengali Variable', sans-serif;
   --font-head: 'Lora Variable', 'Noto Sans Bengali Variable', serif;
 }
@@ -30,6 +38,11 @@
     font-size: 106.25%;
     line-height: 1.5;
     -webkit-text-size-adjust: 100%;
+  }
+  /* A wide table or a long name scrolls in its own box, never the whole page sideways. */
+  html,
+  body {
+    overflow-x: clip;
   }
   html[data-text='large'] {
     font-size: 137.5%;
@@ -155,6 +168,116 @@
   }
   .field[aria-invalid='true'] {
     border: 2px solid var(--color-alert);
+  }
+
+  /* The search on the first page: the one thing to do there, so it is the biggest thing. */
+  .field-hero {
+    min-height: 4rem;
+    padding: 0.75rem 1.25rem;
+    border: 2px solid var(--color-cream);
+    border-radius: 999px;
+    font-size: 1.25rem;
+  }
+  .field-hero:focus-visible {
+    outline-offset: 3px;
+  }
+
+  /* A small control in the header: change the mosque, or make this one yours. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.25rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--color-cream) 45%, transparent);
+    border-radius: 999px;
+    color: var(--color-cream);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 150ms ease-out;
+  }
+  .chip:hover {
+    background: color-mix(in srgb, var(--color-cream) 12%, transparent);
+  }
+  .chip-gold {
+    border-color: var(--color-gold);
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
+  .chip-gold:hover {
+    background: var(--color-cream);
+  }
+  /* A checkbox drawn as a pill: the label is the target, the tick is still a real checkbox. */
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--color-cream) 45%, transparent);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .toggle:has(:checked) {
+    border-color: var(--color-gold);
+    background: color-mix(in srgb, var(--color-gold) 22%, transparent);
+  }
+  .toggle:has(:focus-visible) {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  /* The mosque's menu. The current page is filled, so it reads without colour too. */
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.25rem 1rem;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: background-color 150ms ease-out;
+  }
+  .tab:hover {
+    background: color-mix(in srgb, var(--color-cream) 12%, transparent);
+  }
+  .tab[aria-current] {
+    background: var(--color-cream);
+    color: var(--color-pine);
+    font-weight: 600;
+  }
+
+  /*
+   * A tile is one thing to open. The whole tile is the target, through the link inside it, so a
+   * screen reader still hears one link with a plain name.
+   */
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-tile);
+    background: var(--color-paper);
+    transition:
+      border-color 150ms ease-out,
+      transform 150ms ease-out;
+  }
+  .tile:hover {
+    border-color: var(--color-leaf);
+  }
+  .tile:has(.tile-link:active) {
+    transform: scale(0.99);
+  }
+  .tile-link {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+  .tile-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
 
   /*

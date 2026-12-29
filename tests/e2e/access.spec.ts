@@ -163,8 +163,9 @@ test('the keyboard reaches everything in reading order, with a visible mark', as
   }
   const place = (name: string) => order.findIndex((n) => n.includes(name));
   expect(place('Larger text')).toBeGreaterThan(place('UK Mosque Network'));
-  expect(place('Contact')).toBeGreaterThan(place('العربية'));
-  expect(place('Search')).toBeGreaterThan(place('Contact'));
+  // With no mosque chosen there is no mosque menu: the search comes straight after the header.
+  expect(place('Contact')).toBe(-1);
+  expect(place('Search')).toBeGreaterThan(place('العربية'));
   expect(place('Example West Mosque')).toBeGreaterThan(place('Search'));
 });
 
