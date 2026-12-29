@@ -292,17 +292,20 @@ describe('shifts', () => {
     const first = await add(times('12:00', '14:00'));
     const overlapping = await add(times('13:59', '16:00'));
     const next = await add(times('14:00', '16:00'));
-    const elsewhere = await add(times('12:30', '13:00'), 'b1');
+    // The first, the overlapping and this one all overlap each other, so only one of them can win.
+    const elsewhere = await add(times('12:30', '14:30'), 'b1');
     await ask(1, first);
     expect(await refusal(ask(1, overlapping))).toBe('helper_overlap');
     expect(await refusal(ask(1, elsewhere, IDS.b1))).toBe('helper_overlap');
     expect(await refusal(ask(1, next))).toBe('allowed');
-    const both = await Promise.all([
-      refusal(ask(2, first)),
-      refusal(ask(2, overlapping)),
-      refusal(ask(2, elsewhere, IDS.b1)),
-    ]);
-    expect(both.filter((r) => r === 'allowed')).toHaveLength(1);
+    for (const who of [2, 8, 9, 10, 11]) {
+      const answers = await Promise.all([
+        refusal(ask(who, first)),
+        refusal(ask(who, overlapping)),
+        refusal(ask(who, elsewhere, IDS.b1)),
+      ]);
+      expect(answers.sort()).toEqual(['allowed', 'helper_overlap', 'helper_overlap']);
+    }
   });
   it('are confirmed by the coordinator, and never beyond the people needed', async () => {
     const one = await add({ ...times('17:00', '18:00'), people: 1 });

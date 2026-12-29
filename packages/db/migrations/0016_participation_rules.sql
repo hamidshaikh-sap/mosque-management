@@ -277,6 +277,8 @@ create function app.move_helper() returns trigger language plpgsql security defi
 declare s participation.shift;
 begin
   if tg_op = 'INSERT' then
+    -- One request of a person at a time. Two that check for overlaps together can block each other.
+    perform pg_advisory_xact_lock(hashtextextended('helper:' || new.person_id, 0));
     select * into s from participation.shift where id = new.shift_id for share;
     if s.id is null or s.cancelled_at is not null or s.starts_at <= new.asked_at then
       raise exception 'this shift is closed' using errcode = 'check_violation', constraint = 'shift_closed';
