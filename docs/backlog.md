@@ -2,7 +2,7 @@
 
 The blueprint lists 53 item codes and their phases but not their definitions; the companion kit that holds them was not supplied. **These definitions are reconstructed** from the blueprint's text. If you have the original kit, compare it with this list.
 
-**Built** means the code and its automated check exist. **Open** means not built yet. Nothing here says a person has approved it; see the [launch checklist](launch-checklist.md).
+**Built** means the code and its automated check exist. **Ready** means the papers exist and people still have to do it. **Open** means not built yet. Nothing here says a person has approved it; see the [launch checklist](launch-checklist.md).
 
 ## Pilot: weeks 1–2
 
@@ -52,10 +52,10 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | ---- | ------------------------------------------------------------- | --------------------------------------------------------------- | ----- |
 | B15  | Worker, outbox relay, retries and delivery records            | A crash causes no second effect                                 | Built |
 | B16  | Logs, metrics, traces and health checks without personal data | A planted name never appears in logs                            | Built |
-| B17  | Load test at twice the forecast Friday peak                   | p95 below 500 ms and errors below 1%                            | Open  |
-| B18  | Containers, infrastructure code, rollback and runbooks        | The previous image runs on the new schema                       | Open  |
-| N09  | Restore one site from an isolated copy                        | Counts match, deletions stay deleted, other sites are untouched | Open  |
-| N10  | Handover: fallback card, rehearsal records, launch card       | A second custodian completes the drill                          | Open  |
+| B17  | Load test at twice the forecast Friday peak                   | p95 below 500 ms and errors below 1%                            | Built |
+| B18  | Containers, infrastructure code, rollback and runbooks        | The previous image runs on the new schema                       | Built |
+| N09  | Restore one site from an isolated copy                        | Counts match, deletions stay deleted, other sites are untouched | Built |
+| N10  | Handover: fallback card, rehearsal records, launch card       | A second custodian completes the drill                          | Ready |
 
 ## Community
 

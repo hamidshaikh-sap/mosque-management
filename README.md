@@ -49,6 +49,10 @@ pnpm test:e2e
 
 This builds the site and drives it in a real browser, with a clock the test controls.
 
+## Rehearse a release
+
+`tests/rehearsal` runs the real release images on your machine, with two copies of each server, and puts them through a correction, a recovery drill and a Friday load. See [the rehearsal guide](docs/runbooks/rehearsal.md).
+
 ## Find your way around
 
 | Folder               | Contents                                                                                                                                                 |
@@ -59,6 +63,8 @@ This builds the site and drives it in a real browser, with a clock the test cont
 | `packages/domain`    | Date, timetable, screen and permission rules with no dependencies on the rest                                                                            |
 | `packages/contracts` | The API contract and its generated types                                                                                                                 |
 | `packages/db`        | Migrations, row security and scoped transactions                                                                                                         |
+| `infra`              | OpenTofu code for a UK host with two failure zones. Nobody has deployed it yet                                                                           |
+| `tests`              | Browser tests and the release rehearsal                                                                                                                  |
 | `docs`               | [Architecture](docs/architecture.md), [decisions](docs/decisions), [backlog](docs/backlog.md), [runbooks](docs/runbooks) and [templates](docs/templates) |
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change something. Report security problems as described in [SECURITY.md](SECURITY.md).

@@ -1,0 +1,19 @@
+# Copy to staging.tfvars (ignored by Git) and fill in. No passwords belong here.
+environment = "staging"
+public_host = "times.staging.example.org"
+staff_host  = "staff.staging.example.org"
+mail_from   = "Example Network <no-reply@staging.example.org>"
+alert_email = "alerts@example.org"
+# Copy the recommended name from https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html
+tls_policy = ""
+identity = {
+  issuer    = "https://identity.example.org"
+  client_id = "mosque-staging"
+  mfa_amr   = "mfa"
+}
+images = {
+  web     = "registry.example.org/mosque-web@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  api     = "registry.example.org/mosque-api@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  worker  = "registry.example.org/mosque-worker@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  migrate = "registry.example.org/mosque-migrate@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+}
