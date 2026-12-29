@@ -17,6 +17,8 @@ Each mosque controls its own timetable, notices and access. Everyone shares one 
 
 The platform never calculates an iqamah, an Eid date or a moon sighting. Every time comes from a source the mosque approved. It gives no religious rulings.
 
+Events, booking, shifts and messages are built. Rooms, classes, private help and finance are not yet.
+
 ## Run it locally
 
 You need Node.js 24, Docker and pnpm (`corepack enable`).

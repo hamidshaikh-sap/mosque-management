@@ -61,13 +61,13 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 
 | Item | What it is                                                        | Check that proves it                                      | State |
 | ---- | ----------------------------------------------------------------- | --------------------------------------------------------- | ----- |
-| C01  | Events and dated occurrences from a local recurrence rule         | A weekly class keeps its local time across a clock change | Open  |
-| C02  | Registration with capacity and cancellation                       | 50 requests for the last place give one booking           | Open  |
-| C03  | Waiting list with timed offers and a published policy             | An expired offer moves to the next person once            | Open  |
-| C04  | Shifts with role needs, overlap checks and private cancellation   | One person cannot hold two overlapping shifts             | Open  |
-| C05  | Consent by operator, topic and channel, with one-step unsubscribe | Withdrawn consent stops a queued message                  | Open  |
-| C06  | Reminders that recheck consent, schedule, expiry and quiet hours  | A cancelled event sends nothing                           | Open  |
-| C07  | Office-assisted booking                                           | Counter and online follow the same rules                  | Open  |
+| C01  | Events and dated occurrences from a local recurrence rule         | A weekly class keeps its local time across a clock change | Built |
+| C02  | Registration with capacity and cancellation                       | 50 requests for the last place give one booking           | Built |
+| C03  | Waiting list with timed offers and a published policy             | An expired offer moves to the next person once            | Built |
+| C04  | Shifts with role needs, overlap checks and private cancellation   | One person cannot hold two overlapping shifts             | Built |
+| C05  | Consent by operator, topic and channel, with one-step unsubscribe | Withdrawn consent stops a queued message                  | Built |
+| C06  | Reminders that recheck consent, schedule, expiry and quiet hours  | A cancelled event sends nothing                           | Built |
+| C07  | Office-assisted booking                                           | Counter and online follow the same rules                  | Built |
 
 ## Operations
 

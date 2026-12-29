@@ -176,6 +176,19 @@ describe('a waiting list', () => {
     expect(counted).toEqual({ taken: 2, waiting: 2 });
   });
 
+  it('offers nothing for a date that was cancelled or has begun', async () => {
+    const [off, begun] = [await date(), await date({ startDate: '2027-07-06' })];
+    for (const d of [off, begun]) {
+      const first = await book('ada', d);
+      await book('bilal', d);
+      await cancel(first);
+    }
+    await cancelDate(off);
+    w.setNow(new Date('2027-07-06T18:00:00+01:00'));
+    expect(await round()).toMatchObject({ offered: 0 });
+    for (const d of [off, begun]) expect(await states(d)).toMatchObject({ bilal: 'waiting' });
+  });
+
   it('gives a night offer its full time in the morning', async () => {
     const d = await date();
     const first = await book('ada', d);
@@ -234,6 +247,39 @@ describe('a message', () => {
       'Something you booked is cancelled',
       'Something you booked is cancelled',
     ]);
+  });
+
+  it('is not sent to someone whose account was closed', async () => {
+    const d = await date({ capacity: 5 });
+    for (const name of ['ada', 'bilal']) await book(name, d);
+    await wants('bookings', ['ada', 'bilal']);
+    await cancelDate(d);
+    const close = (at: Date | null) =>
+      q('update identity.person set disabled_at = $2 where id = $1', [id('ada'), at]);
+    await close(w.now());
+    try {
+      await round();
+      expect(told()).toEqual(['bilal']);
+    } finally {
+      await close(null);
+    }
+  });
+
+  it('stops for the night in the middle of a round, and says nothing once the event began', async () => {
+    const d = await date({ startDate: '2027-07-06', time: { time: '08:30' }, capacity: 5 });
+    for (const name of ['ada', 'bilal', 'cala']) await book(name, d);
+    await wants('bookings', ['ada', 'bilal', 'cala']);
+    await cancelDate(d);
+    w.setNow(new Date('2027-07-05T20:59:59+01:00'));
+    w.post.send = () => {
+      w.setNow(new Date('2027-07-05T21:00:00+01:00'));
+      return 'sent';
+    };
+    await round();
+    expect(told()).toHaveLength(1);
+    w.setNow(new Date('2027-07-06T08:30:00+01:00'));
+    await round();
+    expect(told()).toHaveLength(1);
   });
 
   it('waits for the morning, and is dropped if it no longer matters then', async () => {

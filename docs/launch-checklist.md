@@ -34,7 +34,7 @@ Software cannot tick these boxes. Each needs a named person, a date and evidence
 
 ## Before each optional service
 
-- [ ] **Community:** privacy review and a published waiting-list policy.
+- [ ] **Community:** privacy review, someone at the mosque who agrees with the [waiting-list policy](decisions/0008-bookings-shifts-and-messages.md) shown to people, and a test message to a real inbox and a real phone.
 - [ ] **Operations:** a named owner for rooms, equipment and maintenance.
 - [ ] **Education:** the safeguarding lead signs off guardian checks and pickup rules for the right UK nation.
 - [ ] **Private help:** staffed hours, an escalation route and an appeal reviewer.

@@ -42,7 +42,7 @@ People's access never comes back this way. Invite them again.
 2. Restore the latest good moment to a new server. Point the database secrets at it.
 3. **Before anything starts**, run `node dist/cli.js after-restore`. It signs everyone out and holds back messages that were waiting, because they may have been sent already.
 4. **Check access.** The output lists how many people each place has. A removal made after the backup is lost with it. Compare with each site administrator's own list, and remove who should not be there.
-5. **Check erasures.** Repeat every erasure in the privacy request log since the backup.
+5. **Check erasures and stopped messages.** Repeat every erasure in the privacy request log since the backup. A request to stop messages made in the lost minutes is gone too. If more than 15 minutes were lost, switch the community service off at each mosque that uses it, tell members to look at their message choices, and switch it on again the next day.
 6. Start the API, then the worker. Run the smoke check.
 7. Each custodian compares today and the next seven days with the signed source. Corrections made after the backup must be entered again.
 8. Tell the mosques what was lost, from when to when.

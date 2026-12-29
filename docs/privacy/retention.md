@@ -6,22 +6,26 @@ These are working defaults, not legal advice. Each operator confirms or changes 
 
 The worker clears these every hour. The database refuses to delete a record sooner, even if the worker's clock or code is wrong.
 
-| Record                              | Personal data                                  | Removed                                 |
-| ----------------------------------- | ---------------------------------------------- | --------------------------------------- |
-| Sessions                            | Which person, and when they signed in          | 1 day after the session ends            |
-| Unfinished sign-ins                 | None                                           | 1 day after they expire                 |
-| Invitations                         | Invited email address                          | 90 days after use, cancelling or expiry |
-| Saved answers for repeated requests | May include staff names                        | 2 days                                  |
-| Events already handed to the worker | Record numbers only                            | 30 days                                 |
-| Record of emails to staff           | Which person, topic and result; never the text | 180 days                                |
+| Record                              | Personal data                                      | Removed                                           |
+| ----------------------------------- | -------------------------------------------------- | ------------------------------------------------- |
+| Sessions                            | Which person, and when they signed in              | 1 day after the session ends                      |
+| Unfinished sign-ins                 | None                                               | 1 day after they expire                           |
+| Invitations                         | Invited email address                              | 90 days after use, cancelling or expiry           |
+| Saved answers for repeated requests | May include staff names                            | 2 days                                            |
+| Events already handed to the worker | Record numbers only                                | 30 days                                           |
+| Record of messages                  | Which person, topic and result; never the text     | 180 days                                          |
+| Bookings, waiting list and shifts   | Which person, or the name and number a caller gave | 90 days after the event or shift. The totals stay |
 
 These stay until an operator decides otherwise:
 
-| Record                                     | Why it is kept                                                       |
-| ------------------------------------------ | -------------------------------------------------------------------- |
-| Published times, approvals and withdrawals | They show who approved what a congregation saw                       |
-| Audit record                               | It must survive the account it describes. It holds no message text   |
-| Staff names, addresses and access records  | Needed to read the two lists above. Access ends at once when revoked |
+| Record                                     | Why it is kept                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| Published times, approvals and withdrawals | They show who approved what a congregation saw                         |
+| Audit record                               | It must survive the account it describes. It holds no message text     |
+| Staff names, addresses and access records  | Needed to read the two lists above. Access ends at once when revoked   |
+| Members' names and addresses               | Needed for sign-in. An account exists only after someone signs in      |
+| Message choices, including "stop"          | A choice to stop must be remembered, or messages would start again     |
+| Browsers that asked for notifications      | Removed when switched off, when the account closes, or when it is gone |
 
 ## In backups
 
@@ -33,13 +37,14 @@ Requests appear by route, such as `/v1/public/mosques/:slug`, never by full addr
 
 ## On a visitor's device
 
-There is no visitor account, advertising or tracking.
+There is no advertising or tracking. Reading any public page needs no account. Booking a place or offering help does.
 
-| Item                          | Purpose                                                             | Removed                     |
-| ----------------------------- | ------------------------------------------------------------------- | --------------------------- |
-| `lang` cookie                 | Remembers a chosen language                                         | 1 year                      |
-| `text` cookie                 | Remembers large text                                                | 1 year                      |
-| Saved mosques and their pages | Works without a connection. Kept only when the visitor presses Save | When the visitor removes it |
+| Item                          | Purpose                                                             | Removed                                                 |
+| ----------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
+| Sign-in cookie                | Keeps a member signed in. Set only when they sign in                | 30 minutes without use, 14 days at most, or on sign-out |
+| `lang` cookie                 | Remembers a chosen language                                         | 1 year                                                  |
+| `text` cookie                 | Remembers large text                                                | 1 year                                                  |
+| Saved mosques and their pages | Works without a connection. Kept only when the visitor presses Save | When the visitor removes it                             |
 
 ## Changing a period
 

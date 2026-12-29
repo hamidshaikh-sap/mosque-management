@@ -357,16 +357,20 @@ describe('a booking', () => {
     expect((await h.call('GET', elsewhere, { as: 'central' })).status).toBe(404);
   });
 
-  it('that the office cancels is recorded with the person who did it', async () => {
+  it('that the office makes or cancels is recorded with the person who did it', async () => {
     const [id = ''] = await dates({ capacity: 1 });
     const mine = bookingOf(await book('maryam', id));
+    const guest = await counter(id);
     const gone = await staff('POST', `/bookings/${mine.id}/cancellation`, 'coordinator');
     expect(gone.json).toMatchObject({ status: 'cancelled', name: 'Person maryam' });
     const { rows } = await h.t.admin.query(
-      `select action from ops.audit where subject = $1 and actor_id = $2`,
-      [mine.id, h.personId('coordinator')],
+      `select action, subject from ops.audit where subject = any($1) and actor_id = $2 order by action`,
+      [[mine.id, String(guest.json.id)], h.personId('coordinator')],
     );
-    expect(rows).toEqual([{ action: 'booking.cancelled' }]);
+    expect(rows).toEqual([
+      { action: 'booking.cancelled', subject: mine.id },
+      { action: 'booking.made', subject: guest.json.id },
+    ]);
   });
 });
 

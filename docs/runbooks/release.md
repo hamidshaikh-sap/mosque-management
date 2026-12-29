@@ -42,6 +42,8 @@ Do this as soon as something is worse than before. Look for the cause afterwards
 3. Fill in each secret in the console, under Parameter Store. Make four different random passwords. Every database address ends in `?sslmode=verify-full`. `RESTORE_COPY_URL` holds the word `none`.
 4. Run the `administer` task with the command `node dist/cli.js bootstrap`, then the `migrate` task.
 5. Set `DATABASE_ADMIN_URL` to `none`. Point both names at `tofu output address`.
-6. Run the smoke check. **Never run `seed`**: it is fictional, and production refuses it.
+6. At the email provider, sign outgoing mail with DKIM and include the `List-Unsubscribe` and `List-Unsubscribe-Post` headers in the signature. Mail programs offer their one-press stop button only then.
+7. For notifications on phones, make one pair of keys with `web-push generate-vapid-keys`. Put the public key and a contact address in `push` and the private key in `PUSH_PRIVATE_KEY`. Keep the pair: with a new one, everybody has to switch notifications on again.
+8. Run the smoke check. **Never run `seed`**: it is fictional, and production refuses it.
 
 Moving to another host later needs the same three things: the images, the settings, and a database restored from `pg_dump`.

@@ -11,3 +11,4 @@ Append-only — supersede an old choice with a NEW entry (`forge decide`), never
 - **D-0007** (2026-12-29): The database decides a booking or a place in the queue when the row is added, and keeps the counts on the public copy of the date — one lock per date makes the last place go out once, and counter and online bookings cannot differ
 - **D-0008** (2026-12-29): One reserve() function serves the counter and the website — two code paths for the same rule would drift, and people would hear different answers
 - **D-0009** (2026-12-29): The worker looks at the current state every minute instead of queueing one job for each message — a withdrawn choice, a cancelled date or a passed time then needs no job to be found and stopped
+- **D-0010** (2026-12-29): People choose messages per operator, subject and channel, and all are off at first — the operator is the one legally responsible, and silence is not consent

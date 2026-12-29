@@ -65,6 +65,10 @@ One transaction does all of this, or none of it:
 
 A notice is written in English, then translated. Each language is approved separately, at the exact version the approver read, by someone who wrote none of it. A translation waits for the approved English it was written from. Approved words never change: take the notice down and write a new one. Either content role can take a notice down alone, because speed matters more there.
 
+## Booking a place
+
+The database decides, one request at a time for each date, and keeps the counts on the public copy of the date. The worker looks at the current state every minute, moves offers along the waiting list and sends the messages people chose. Nothing about a message is stored ahead of time, so there is nothing to call back ([decision 0008](decisions/0008-bookings-shifts-and-messages.md)).
+
 ## Public answers
 
 Public pages carry an `ETag` made from the answer itself and `Cache-Control: public, no-cache`: a cache may keep a copy but must ask before each use, so a correction is never hidden. Directory answers move with the clock and can hold a searched district, so they are not stored. A withdrawn day or an expired source answers 410, a day nobody approved answers 404, and neither is stored.
