@@ -11,7 +11,7 @@ import { runningOut, sentBack, waitingForYou } from './messages.js';
 const Submitted = z.object({ draftIds: z.array(z.uuid()).min(1).max(400) });
 const Rejected = z.object({ draftId: z.uuid() });
 
-const siteName = async (tx: JobTx) =>
+export const siteName = async (tx: JobTx) =>
   (await tx.db.select({ name: mosque.name }).from(mosque).where(eq(mosque.id, tx.mosqueId)))[0]
     ?.name ?? '';
 

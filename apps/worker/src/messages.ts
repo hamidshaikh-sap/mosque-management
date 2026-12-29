@@ -235,3 +235,55 @@ export function gapInShift(o: {
     ),
   };
 }
+
+/** Nothing here says what it is about, because a family can share a phone or a mailbox. */
+const CARE = {
+  asked: [
+    'Something needs a volunteer',
+    'A new task waits for you to give it to somebody.',
+    'Give it to a volunteer here',
+    'you arrange private help',
+  ],
+  assigned: [
+    'Something was given to you',
+    'A new task waits for you.',
+    'Read it here before you do anything',
+    'you volunteer',
+  ],
+  review: [
+    'Something needs a second look',
+    'Somebody asked for a second look at an answer.',
+    'Take it here, unless you dealt with it before',
+    'you review answers',
+  ],
+  overdue: [
+    'Something is late',
+    'A task has passed the time that was promised.',
+    'See which one, and give it to somebody who can do it today',
+    'you arrange private help',
+  ],
+  review_overdue: [
+    'A second look is late',
+    'Somebody has waited longer than a week for a second look.',
+    'Take it or finish it here',
+    'you review answers',
+  ],
+} as const;
+export function careWaiting(kind: keyof typeof CARE, site: string, link: string): Message {
+  const [subject, first, next, role] = CARE[kind];
+  return {
+    subject,
+    text: signed(
+      [
+        first,
+        '',
+        `Mosque: ${site}`,
+        '',
+        'This email leaves out the details on purpose. Please do not reply with any.',
+        '',
+        `${next}: ${link}`,
+      ],
+      `You get this because ${role} at this mosque.`,
+    ),
+  };
+}

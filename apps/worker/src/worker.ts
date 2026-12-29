@@ -1,11 +1,19 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { AccessError, ROUNDS, WorkerDatabase, type EventTx } from '@mosque/db';
+import {
+  AccessError,
+  ROUNDS,
+  WorkerDatabase,
+  type EventTx,
+  type JobTx,
+  type Module,
+} from '@mosque/db';
 import { Telemetry } from '@mosque/telemetry';
 import { sql } from 'drizzle-orm';
 import { fromDrizzle, PgBoss } from 'pg-boss';
 import type { Logger } from 'pino';
 import { z } from 'zod';
+import { callsOverdue, helpAsked, helpAssigned, helpReviewAsked, reviewsOverdue } from './care.js';
 import { communityRound, shiftGap } from './community.js';
 import type { Config } from './config.js';
 import { deliver, TryAgain, type Door, type Plan, type Tally } from './deliver.js';
@@ -22,7 +30,18 @@ const HANDLERS: Partial<Record<string, Handler>> = {
   'draft.submitted': draftSubmitted,
   'draft.rejected': draftRejected,
   'shift.gap': shiftGap,
+  'help.asked': helpAsked,
+  'help.assigned': helpAssigned,
+  'help.review_asked': helpReviewAsked,
 };
+
+type Check = (tx: JobTx, staffOrigin: string) => Promise<Plan | null>;
+/** Looked at every hour. Each names the thing that is late and never sends the same twice. */
+const CHECKS: { find: Check; services: Module[] }[] = [
+  { find: timetableRunningOut, services: [] },
+  { find: callsOverdue, services: ['care'] },
+  { find: reviewsOverdue, services: ['care'] },
+];
 
 const RELAY_EVERY_MS = 1000;
 const RELAY_BATCH = 100;
@@ -176,28 +195,29 @@ export class Worker {
     );
   }
 
-  /** Hourly: clear old records, then look for timetables that are about to run out. */
+  /** Hourly: clear old records, then look for what is late or about to run out. */
   async round(): Promise<unknown> {
     const removed = await this.database.cleanUp();
     let waiting = 0;
     let failed = 0;
-    for (const site of await this.database.sites()) {
-      try {
-        const plan = await this.database.withRound(site, (tx) =>
-          timetableRunningOut(tx, this.parts.config.STAFF_ORIGIN),
-        );
-        if (!plan) continue;
-        this.telemetry.count('timetable.gap');
-        await this.send((fn) => this.database.withRound(site, fn), plan);
-      } catch (error) {
-        // One site's trouble must not hide a gap at the next one.
-        if (error instanceof TryAgain) waiting += error.waiting;
-        else if (!isClosed(error)) {
-          failed += 1;
-          this.parts.log.error({ mosqueId: site.mosqueId, error: nameOf(error) }, 'check failed');
+    for (const { find, services } of CHECKS)
+      for (const site of await this.database.sites(...services)) {
+        try {
+          const plan = await this.database.withRound(site, (tx) =>
+            find(tx, this.parts.config.STAFF_ORIGIN),
+          );
+          if (!plan) continue;
+          if (find === timetableRunningOut) this.telemetry.count('timetable.gap');
+          await this.send((fn) => this.database.withRound(site, fn), plan);
+        } catch (error) {
+          // One site's trouble must not hide a gap at the next one.
+          if (error instanceof TryAgain) waiting += error.waiting;
+          else if (!isClosed(error)) {
+            failed += 1;
+            this.parts.log.error({ mosqueId: site.mosqueId, error: nameOf(error) }, 'check failed');
+          }
         }
       }
-    }
     if (waiting > 0) throw new TryAgain(waiting);
     return { removed, failed };
   }
