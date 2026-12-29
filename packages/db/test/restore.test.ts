@@ -12,6 +12,7 @@ import {
   enableModule,
   IDS,
   insertEvent,
+  insertFacilities,
   insertGrant,
   insertNetwork,
   insertPerson,
@@ -47,6 +48,7 @@ beforeEach(async () => {
       people,
     );
     dates[site] = date;
+    await insertFacilities(live.admin, site, people.approver);
     for (const name of ['First Guest', 'Second Guest', 'Third Guest']) await book(site, name);
     const shift = await insertShift(
       live.admin,
@@ -158,6 +160,7 @@ describe('one mosque', () => {
     expect(row(report, 'worship.day_revision')).toMatchObject({ inBackup: 2, restored: 2 });
     expect(row(report, 'pub.day')).toMatchObject({ restored: 2 });
     expect(row(report, 'participation.registration')).toMatchObject({ restored: 3 });
+    expect(row(report, 'facilities.appointment')).toMatchObject({ restored: 1 });
 
     const after = await everything(live, IDS.a1);
     // The only addition is the record of the restore itself.
@@ -183,6 +186,23 @@ describe('one mosque', () => {
     for (let i = 0; i < 2; i++)
       for (const t of (await restore()).tables)
         expect(t).toMatchObject({ restored: 0, repaired: 0, changedSince: 0, replacedSince: 0 });
+  });
+
+  it('offers an appointment time again only when nobody has it', async () => {
+    await backUp();
+    // Someone cancelled after the backup, and the record of the time was then lost.
+    await damage(`delete from facilities.slot where mosque_id = $1`, [IDS.a1]);
+    await damage(
+      `update facilities.appointment set status = 'cancelled', closed_at = now() where mosque_id = $1`,
+      [IDS.a1],
+    );
+    await restore();
+    const { rows } = await live.admin.query(
+      `select s.taken, a.status from facilities.slot s join facilities.appointment a on a.slot_id = s.id
+        where s.mosque_id = $1`,
+      [IDS.a1],
+    );
+    expect(rows).toEqual([{ taken: false, status: 'cancelled' }]);
   });
 
   it('keeps work that is newer than the backup', async () => {

@@ -348,6 +348,94 @@ export async function insertEvent(
   });
 }
 
+/** A room, an item and an offered time, each by staff who may add them. */
+export async function insertRoom(
+  db: pg.Pool | pg.Client,
+  site: 'a1' | 'a2' | 'b1',
+  name: string,
+): Promise<string> {
+  const { orgId, mosqueId } = siteOf(site);
+  const { rows } = await atSite(db, site, (c) =>
+    c.query<{ id: string }>(
+      'insert into facilities.room (org_id, mosque_id, name) values ($1,$2,$3) returning id',
+      [orgId, mosqueId, name],
+    ),
+  );
+  return rows[0]?.id ?? '';
+}
+export async function insertItem(
+  db: pg.Pool | pg.Client,
+  site: 'a1' | 'a2' | 'b1',
+  name: string,
+): Promise<string> {
+  const { orgId, mosqueId } = siteOf(site);
+  const { rows } = await atSite(db, site, (c) =>
+    c.query<{ id: string }>(
+      `insert into facilities.item (org_id, mosque_id, name, kept_at) values ($1,$2,$3,'Example store') returning id`,
+      [orgId, mosqueId, name],
+    ),
+  );
+  return rows[0]?.id ?? '';
+}
+export async function insertSlot(
+  db: pg.Pool | pg.Client,
+  site: 'a1' | 'a2' | 'b1',
+  o: { startsAt: string; endsAt: string; kind?: 'nikah' | 'imam' | 'visit' },
+  by: string,
+): Promise<string> {
+  const { orgId, mosqueId } = siteOf(site);
+  const { rows } = await atSite(db, site, (c) =>
+    c.query<{ id: string }>(
+      `insert into facilities.slot (org_id, mosque_id, kind, place, starts_at, ends_at, created_by, created_at)
+       values ($1,$2,$3,'Example office',$4,$5,$6,now()) returning id`,
+      [orgId, mosqueId, o.kind ?? 'imam', o.startsAt, o.endsAt, by],
+    ),
+  );
+  return rows[0]?.id ?? '';
+}
+
+/** One record of each kind that a mosque keeps for its rooms, equipment and appointments. */
+export async function insertFacilities(db: pg.Pool, site: 'a1' | 'a2' | 'b1', by: string) {
+  const { orgId, mosqueId } = siteOf(site);
+  const room = await insertRoom(db, site, 'Example hall');
+  const item = await insertItem(db, site, 'Example projector');
+  const slot = await insertSlot(
+    db,
+    site,
+    { startsAt: '2027-07-21T10:00:00Z', endsAt: '2027-07-21T10:30:00Z' },
+    by,
+  );
+  await atSite(db, site, async (c) => {
+    const at = [orgId, mosqueId];
+    await c.query(
+      `insert into facilities.closure (org_id, mosque_id, room_id, during, reason, created_by, created_at)
+       values ($1,$2,$3,'[2027-08-01,2027-08-02)','Example works',$4,now())`,
+      [...at, room, by],
+    );
+    await c.query(
+      `insert into facilities.reservation (org_id, mosque_id, room_id, purpose, starts_at, ends_at, status, asked_by, asked_at)
+       values ($1,$2,$3,'Example meeting','2027-07-21T10:00Z','2027-07-21T11:00Z','asked',$4,now())`,
+      [...at, room, by],
+    );
+    await c.query(
+      `insert into facilities.loan (org_id, mosque_id, item_id, borrower, due_on, lent_by, lent_at)
+       values ($1,$2,$3,'Example Borrower','2027-07-28',$4,now())`,
+      [...at, item, by],
+    );
+    await c.query(
+      `insert into facilities.issue (org_id, mosque_id, room_id, title, danger, reported_by, reported_at)
+       values ($1,$2,$3,'Example leak',false,$4,now())`,
+      [...at, room, by],
+    );
+    await c.query(
+      `insert into facilities.appointment (org_id, mosque_id, slot_id, guest_name, people, status, booked_at, until)
+       values ($1,$2,$3,'Example Guest',1,'booked',now(),now())`,
+      [...at, slot],
+    );
+  });
+  return { room, item, slot };
+}
+
 export async function insertShift(
   db: pg.Pool | pg.Client,
   site: 'a1' | 'a2' | 'b1',

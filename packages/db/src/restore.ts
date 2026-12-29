@@ -26,6 +26,14 @@ export const RESTORE_RULES: Readonly<Record<string, Rule>> = {
   'participation.registration': 'record',
   'participation.shift': 'record',
   'participation.helper': 'record',
+  'facilities.room': 'record',
+  'facilities.closure': 'record',
+  'facilities.reservation': 'record',
+  'facilities.item': 'record',
+  'facilities.loan': 'record',
+  'facilities.issue': 'record',
+  'facilities.slot': 'record',
+  'facilities.appointment': 'record',
   'pub.site': 'record',
   'pub.day': 'rebuild',
   'pub.notice': 'rebuild',
@@ -367,6 +375,12 @@ async function recount(live: pg.Client, site: string) {
                left join participation.helper h on h.shift_id = x.id and h.status = 'confirmed'
               where x.mosque_id = $1 and x.ends_at > now() - interval '90 days' group by x.id) n
       where s.id = n.id and s.confirmed <> n.confirmed`,
+    [site],
+  );
+  await live.query(
+    `update facilities.slot s set taken = not s.taken
+      where s.mosque_id = $1 and s.ends_at > now() - interval '90 days' and s.taken <> exists (
+        select from facilities.appointment a where a.slot_id = s.id and a.status = 'booked')`,
     [site],
   );
   await live.query(

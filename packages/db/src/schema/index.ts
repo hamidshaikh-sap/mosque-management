@@ -4,3 +4,4 @@ export * as pubSchema from './pub.js';
 export * as worshipSchema from './worship.js';
 export * from './content.js';
 export * as participationSchema from './participation.js';
+export * as facilitiesSchema from './facilities.js';

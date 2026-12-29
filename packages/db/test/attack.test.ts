@@ -18,6 +18,7 @@ import {
   insertPerson,
   insertPublishedDay,
   insertSession,
+  insertFacilities,
   insertShift,
   siteOf,
   type TestDatabase,
@@ -110,6 +111,7 @@ beforeAll(async () => {
         [orgId, mosqueId, shift, people[`admin-${key}`]],
       );
     });
+    await insertFacilities(t.admin, key, writers.approver);
     await t.admin.query(
       `insert into registry.invitation (level, org_id, mosque_id, role, email, reason, token_hash, grant_expires_at, expires_at, created_by)
        values ('mosque',$1,$2,'teacher','t@example.org','seed',$3,now()+interval '9 days',now()+interval '7 days',$4)`,
@@ -143,12 +145,24 @@ const SITE_TABLES = [
   'participation.registration',
   'participation.shift',
   'participation.helper',
+  'facilities.room',
+  'facilities.closure',
+  'facilities.reservation',
+  'facilities.item',
+  'facilities.loan',
+  'facilities.issue',
+  'facilities.slot',
+  'facilities.appointment',
 ];
 /** Every way into a site for the two working roles. */
 const WAYS_IN = [
   ['mosque_api', A1],
   ['mosque_api', { ...A1, purpose: 'participation:manage' }],
   ['mosque_api', { ...A1, purpose: 'shifts:manage' }],
+  ['mosque_api', { ...A1, purpose: 'facilities:use' }],
+  ['mosque_api', { ...A1, purpose: 'facilities:manage' }],
+  ['mosque_api', { ...A1, purpose: 'appointments:manage' }],
+  ['mosque_api', { ...A1, purpose: 'reports:read' }],
   ['mosque_worker', { ...A1, scope: 'job' }],
 ] as const;
 
@@ -197,6 +211,9 @@ describe('E. one honest context never reaches another site', () => {
       'pub.occurrence',
       'participation.registration',
       'participation.helper',
+      'facilities.reservation',
+      'facilities.loan',
+      'facilities.appointment',
       'registry.consent',
     ])
       expect((await as('mosque_api', scope, `select 1 from ${table}`)).count, table).toBe(0);
