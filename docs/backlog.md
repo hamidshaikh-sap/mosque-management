@@ -117,3 +117,10 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | A03  | Rulings and danger handed to people                  | A zakat question gets the phone, not an answer      | Built |
 | A04  | Per-mosque switch approved by two people             | One person cannot switch it on                      | To do |
 | A05  | A real wording provider, named owner, no prompt kept | Four-language test set reviewed by a reader of each | To do |
+
+## Mosque look
+
+| Item | What it is                                                    | Check that proves it                                 | State |
+| ---- | ------------------------------------------------------------- | ---------------------------------------------------- | ----- |
+| L01  | Logo on the home page and hall screen, set by the site admin  | An SVG, a renamed file or one over 200 KB is refused | Built |
+| L02  | Tiles on the mosque home for each service that is switched on | No gap in the tile grid for any number of tiles      | Built |

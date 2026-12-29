@@ -53,6 +53,15 @@ beforeEach(async () => {
     );
     dates[site] = date;
     await insertFacilities(live.admin, site, people.approver);
+    await live.admin.query(
+      `insert into pub.site_logo (mosque_id, org_id, media_type, image, updated_at)
+       values ($1, $2, 'image/png', decode($3, 'hex'), now())`,
+      [
+        siteOf(site).mosqueId,
+        siteOf(site).orgId,
+        `89504e470d0a1a0a${site === 'a1' ? '00ff' : '0102'}`,
+      ],
+    );
     const school = await insertEducation(live.admin, site, {
       lead: people.approver,
       teacher: people.author,
@@ -180,6 +189,7 @@ describe('one mosque', () => {
     expect(row(report, 'pub.day')).toMatchObject({ restored: 2 });
     expect(row(report, 'participation.registration')).toMatchObject({ restored: 3 });
     expect(row(report, 'facilities.appointment')).toMatchObject({ restored: 1 });
+    expect(row(report, 'pub.site_logo')).toMatchObject({ restored: 1 });
 
     const after = await everything(live, IDS.a1);
     // The only addition is the record of the restore itself. Access to children's records has to

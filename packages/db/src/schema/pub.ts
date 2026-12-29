@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -119,5 +120,37 @@ export const occurrence = pub.table(
     index('pub_occurrence_soon').on(t.mosqueId, t.endsAt, t.occurrenceId),
     check('occurrence_places', sql`${t.taken} between 0 and coalesce(${t.capacity}, 0)`),
     check('occurrence_waiting', sql`${t.waiting} >= 0`),
+  ],
+);
+
+/** Raw bytes. Postgres keeps them as `bytea`; the driver hands back a Buffer. */
+const bytes = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+/** Logo types a browser shows as an image and never runs. SVG can carry script, so it is left out. */
+export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+/** The largest logo kept, in bytes. A screen in the hall shows it a few centimetres high. */
+export const LOGO_BYTES = 200 * 1024;
+
+/** One logo per mosque, shown on its home page and its hall screen while the site is visible. */
+export const siteLogo = pub.table(
+  'site_logo',
+  {
+    mosqueId: uuid('mosque_id')
+      .primaryKey()
+      .references(() => site.mosqueId, { onDelete: 'cascade' }),
+    orgId: uuid('org_id').notNull(),
+    mediaType: text('media_type', { enum: LOGO_TYPES }).notNull(),
+    image: bytes('image').notNull(),
+    /** Goes up with each new logo, so a browser that kept the old one asks again. */
+    version: integer('version').notNull().default(1),
+    updatedAt: at('updated_at').notNull(),
+  },
+  (t) => [
+    check('site_logo_type', sql`${t.mediaType} in ('image/png', 'image/jpeg', 'image/webp')`),
+    check(
+      'site_logo_size',
+      sql`octet_length(${t.image}) between 1 and ${sql.raw(String(LOGO_BYTES))}`,
+    ),
+    check('site_logo_version', sql`${t.version} > 0`),
   ],
 );

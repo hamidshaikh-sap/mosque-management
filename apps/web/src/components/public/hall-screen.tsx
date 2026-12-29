@@ -13,6 +13,7 @@ import type { DayView } from '@/lib/live-days';
 import { keepPages } from '@/lib/saved';
 import type { PublicNotice, PublicSite } from '@/lib/server-api';
 import { useLive, useNotices, type LiveProps } from '@/lib/use-live';
+import { MosqueLogo } from './mosque-logo';
 import { HallClock } from './hall-clock';
 import { NoticeList } from './notices';
 import { StatusLine } from './status-line';
@@ -71,9 +72,12 @@ export function HallScreen({
     >
       <div className="grid flex-1 landscape:grid-cols-[9fr_11fr]">
         <section className="flex flex-col px-[1.4em] pt-[1em] landscape:border-e landscape:border-night-line">
-          <h1 className="font-body text-[1.9em] leading-tight font-semibold text-mist">
-            {site.name}
-          </h1>
+          <div className="flex items-center gap-[0.6em]">
+            <MosqueLogo src={site.logo} className="size-[3.4em]" />
+            <h1 className="min-w-0 font-body text-[1.9em] leading-tight font-semibold text-mist">
+              {site.name}
+            </h1>
+          </div>
           <p className="text-[0.95em] text-dim">
             <bdi>{site.address}</bdi>
           </p>

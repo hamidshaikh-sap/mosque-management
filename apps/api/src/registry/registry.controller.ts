@@ -1,4 +1,5 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Res } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
 import { routes } from '@mosque/contracts';
 import type { Credential } from '@mosque/db';
 import { Endpoint, Input, type InputOf } from '../http/endpoint.js';
@@ -75,6 +76,32 @@ export class RegistryController {
     @Input(routes.updateSite) { params, body }: InputOf<typeof routes.updateSite>,
   ) {
     return this.sites.update(cred, params.mosqueId, body);
+  }
+  @Endpoint(routes.getSiteLogo)
+  async siteLogo(
+    @Cred() cred: Credential,
+    @Input(routes.getSiteLogo) { params }: InputOf<typeof routes.getSiteLogo>,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const found = await this.sites.logo(cred, params.mosqueId);
+    void reply
+      .header('content-security-policy', "default-src 'none'; sandbox")
+      .type(found.mediaType);
+    return found.image;
+  }
+  @Endpoint(routes.setSiteLogo)
+  setSiteLogo(
+    @Cred() cred: Credential,
+    @Input(routes.setSiteLogo) { params, body }: InputOf<typeof routes.setSiteLogo>,
+  ) {
+    return this.sites.setLogo(cred, params.mosqueId, body);
+  }
+  @Endpoint(routes.removeSiteLogo)
+  removeSiteLogo(
+    @Cred() cred: Credential,
+    @Input(routes.removeSiteLogo) { params }: InputOf<typeof routes.removeSiteLogo>,
+  ) {
+    return this.sites.removeLogo(cred, params.mosqueId);
   }
   @Endpoint(routes.listGrants)
   listGrants(

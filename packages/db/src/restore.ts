@@ -70,6 +70,8 @@ export const RESTORE_RULES: Readonly<Record<string, Rule>> = {
   'finance.statement_line': 'record',
   'finance.open_item': 'record',
   'pub.site': 'record',
+  // The logo is the only copy there is, so it is kept like the details beside it.
+  'pub.site_logo': 'record',
   'pub.day': 'rebuild',
   'pub.notice': 'rebuild',
   'pub.occurrence': 'rebuild',

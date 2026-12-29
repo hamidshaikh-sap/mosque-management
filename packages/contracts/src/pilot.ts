@@ -34,6 +34,14 @@ const ModuleName = z
   .meta({ id: 'ModuleName' });
 
 // Public directory
+/** Images a browser shows and never runs. SVG can carry script, so it is not taken. */
+export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+/** The largest logo, in bytes. The database refuses anything bigger as well. */
+export const LOGO_BYTES = 200 * 1024;
+const Logo = z
+  .string()
+  .nullable()
+  .meta({ description: 'Address of the mosque’s logo, or null where it has none.' });
 export const Facilities = z
   .strictObject({
     womensSpace: Confirmed,
@@ -83,6 +91,7 @@ export const PublicSite = z
     services: z
       .array(ModuleName)
       .meta({ description: 'Optional services that this mosque has switched on.' }),
+    logo: Logo,
   })
   .meta({ id: 'PublicSite' });
 export const DirectoryItem = z
@@ -233,8 +242,19 @@ export const SiteProfile = z
     facilities: Facilities,
     visit: VisitInfo,
     status: z.enum(['pending', 'listed', 'suspended']),
+    logo: Logo,
   })
   .meta({ id: 'SiteProfile' });
+export const LogoUpload = z
+  .strictObject({
+    mediaType: z.enum(LOGO_TYPES),
+    image: z
+      .base64()
+      .min(4)
+      .max(Math.ceil(LOGO_BYTES / 3) * 4)
+      .meta({ description: 'The image file, base64 encoded. At most 200 KB before encoding.' }),
+  })
+  .meta({ id: 'LogoUpload' });
 export const SiteProfileUpdate = z
   .strictObject({
     name: text(120),
@@ -534,6 +554,18 @@ export const pilotRoutes = {
     params: params({ slug: Slug }),
     responses: { 200: ok(PublicSite), 304: { description: 'Unchanged' } },
   }),
+  getPublicLogo: route({
+    method: 'get',
+    path: '/v1/public/mosques/{slug}/logo',
+    tag: 'Public',
+    access: 'public',
+    summary: 'The logo of one mosque',
+    params: params({ slug: Slug }),
+    responses: {
+      200: { description: 'The image', contentType: 'image/*' },
+      304: { description: 'Unchanged' },
+    },
+  }),
   getPublicDay: route({
     method: 'get',
     path: '/v1/public/mosques/{slug}/days/{date}',
@@ -751,6 +783,34 @@ export const pilotRoutes = {
     summary: 'Update visit and access information',
     params: Site,
     body: SiteProfileUpdate,
+    responses: { 200: ok(SiteProfile) },
+  }),
+  getSiteLogo: route({
+    method: 'get',
+    path: '/v1/mosques/{mosqueId}/logo',
+    tag: 'Site',
+    access: 'staff',
+    summary: 'The logo, as staff see it before the mosque is listed',
+    params: Site,
+    responses: { 200: { description: 'The image', contentType: 'image/*' } },
+  }),
+  setSiteLogo: route({
+    method: 'put',
+    path: '/v1/mosques/{mosqueId}/logo',
+    tag: 'Site',
+    access: 'staff',
+    summary: 'Show a new logo on the home page and the hall screen',
+    params: Site,
+    body: LogoUpload,
+    responses: { 200: ok(SiteProfile) },
+  }),
+  removeSiteLogo: route({
+    method: 'delete',
+    path: '/v1/mosques/{mosqueId}/logo',
+    tag: 'Site',
+    access: 'staff',
+    summary: 'Stop showing the logo',
+    params: Site,
     responses: { 200: ok(SiteProfile) },
   }),
   listGrants: route({

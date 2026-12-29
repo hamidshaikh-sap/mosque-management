@@ -11,6 +11,7 @@ import {
   Submit,
   TextField,
 } from '@/components/staff/kit';
+import { LogoPanel } from '@/components/staff/logo-panel';
 import { useSite } from '@/components/staff/shell';
 import { NAMES, type Language } from '@/i18n/names';
 import { api, ask, useWrite, type Shape } from '@/lib/staff-api';
@@ -62,6 +63,7 @@ export default function Details() {
                 </Note>
               </div>
             )}
+            <LogoPanel profile={p} refresh={key} />
             <ProfileForm profile={p} refresh={key} />
           </>
         )}

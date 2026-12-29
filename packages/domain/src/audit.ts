@@ -93,6 +93,8 @@ export const AUDIT_ACTIONS = [
   'shift.helper_decided',
   'site.created',
   'site.listed',
+  'site.logo_changed',
+  'site.logo_removed',
   'site.profile_changed',
   'site.restored',
   'site.suspended',

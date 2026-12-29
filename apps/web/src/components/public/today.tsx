@@ -6,6 +6,7 @@ import { tileSpans } from '@/lib/tile-spans';
 import { useLive, useNotices, type LiveProps } from '@/lib/use-live';
 import type { PublicNotice, PublicSite } from '@/lib/server-api';
 import { HallClock } from './hall-clock';
+import { MosqueLogo } from './mosque-logo';
 import { Countdown, HallTable } from './hall-screen';
 import { Announcer } from './next-panel';
 import { NoticeList } from './notices';
@@ -81,9 +82,12 @@ export function Today({
       <section className="on-pine bg-night text-mist">
         <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-6 px-4 pt-7 pb-8 sm:px-6 lg:grid-cols-[2fr_3fr] lg:pt-10 lg:pb-12">
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-3xl leading-tight [overflow-wrap:break-word] text-mist sm:text-5xl">
-              {site.name}
-            </h1>
+            <div className="flex items-center gap-4">
+              <MosqueLogo src={site.logo} className="size-16 sm:size-20" />
+              <h1 className="min-w-0 text-3xl leading-tight [overflow-wrap:break-word] text-mist sm:text-5xl">
+                {site.name}
+              </h1>
+            </div>
             <p>
               <bdi>{site.locality}</bdi>
             </p>

@@ -115,6 +115,10 @@ beforeAll(async () => {
       `insert into ops.idempotency_key (org_id, mosque_id, actor_id, key, route, request_hash, created_at) values ($1,$2,$3,'seed','r','h',now())`,
       [orgId, mosqueId, people[`admin-${key}`]],
     );
+    await t.admin.query(
+      `insert into pub.site_logo (mosque_id, org_id, media_type, image, updated_at) values ($1,$2,'image/png','\\x89504e47',now())`,
+      [mosqueId, orgId],
+    );
     const writers = { author: people['editor-a1'] ?? '', approver: people['admin-a1'] ?? '' };
     await enableModule(t.admin, key, 'community', writers.approver);
     const [date] = await insertEvent(t.admin, key, { startDate: '2027-07-20' }, writers);
@@ -179,6 +183,7 @@ const SITE_TABLES = [
   'pub.site',
   'pub.day',
   'pub.occurrence',
+  'pub.site_logo',
   'content.event',
   'content.occurrence',
   'participation.registration',
@@ -365,6 +370,32 @@ describe('F. rights the roles hold but do not need', () => {
     await t.admin.query('update pub.site set visible = true');
     expect(none.rows).toEqual([]);
     expect([forged.rows, days.count]).toEqual([[], 0]);
+  });
+  it('F1b a mosque’s logo hides with the mosque, and only an image of a safe kind is kept', async () => {
+    const put = (type: string, hex: string) =>
+      t.admin.query(
+        `insert into pub.site_logo (mosque_id, org_id, media_type, image, updated_at)
+           values ($1, $2, $3, decode($4, 'hex'), now())
+           on conflict (mosque_id) do update set media_type = excluded.media_type, image = excluded.image`,
+        [IDS.b1, IDS.orgB, type, hex],
+      );
+    await put('image/png', '89504e470d0a1a0a');
+    const read = `select 1 from pub.site_logo where mosque_id = '${IDS.b1}'`;
+    const shown = await as('mosque_public', {}, read);
+    await t.admin.query('update pub.site set visible = false where mosque_id = $1', [IDS.b1]);
+    const hidden = await as('mosque_public', {}, read);
+    await t.admin.query('update pub.site set visible = true');
+    const written = await as('mosque_public', {}, `delete from pub.site_logo`);
+    const svg = await put('image/svg+xml', '3c737667').catch((e: { code?: string }) => e);
+    const big = await put('image/png', 'ff'.repeat(200 * 1024 + 1)).catch(
+      (e: { code?: string }) => e,
+    );
+    await t.admin.query('delete from pub.site_logo where mosque_id = $1', [IDS.b1]);
+    expect([shown.count, hidden.count, written.error]).toEqual([1, 0, '42501']);
+    expect([(svg as { code?: string }).code, (big as { code?: string }).code]).toEqual([
+      '23514',
+      '23514',
+    ]);
   });
   it('F2 the relay may mark work as sent, not create or redirect it', async () => {
     const relay = { scope: 'relay' };

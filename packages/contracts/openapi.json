@@ -709,6 +709,30 @@
         ],
         "additionalProperties": false
       },
+      "LogoUpload": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ]
+          },
+          "image": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 273068,
+            "description": "The image file, base64 encoded. At most 200 KB before encoding."
+          }
+        },
+        "required": [
+          "mediaType",
+          "image"
+        ],
+        "additionalProperties": false
+      },
       "LoanInput": {
         "type": "object",
         "properties": {
@@ -4970,71 +4994,6 @@
         ],
         "additionalProperties": false
       },
-      "PublicSite": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "name": {
-            "type": "string"
-          },
-          "operatorName": {
-            "type": "string"
-          },
-          "locality": {
-            "type": "string"
-          },
-          "outward": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "zone": {
-            "type": "string"
-          },
-          "languages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Language"
-            }
-          },
-          "facilities": {
-            "$ref": "#/components/schemas/Facilities"
-          },
-          "visit": {
-            "$ref": "#/components/schemas/VisitInfo"
-          },
-          "services": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ModuleName"
-            },
-            "description": "Optional services that this mosque has switched on."
-          }
-        },
-        "required": [
-          "slug",
-          "name",
-          "operatorName",
-          "locality",
-          "outward",
-          "address",
-          "phone",
-          "zone",
-          "languages",
-          "facilities",
-          "visit",
-          "services"
-        ],
-        "additionalProperties": false
-      },
       "MyShift": {
         "type": "object",
         "properties": {
@@ -5382,6 +5341,79 @@
         ],
         "additionalProperties": false
       },
+      "PublicSite": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "operatorName": {
+            "type": "string"
+          },
+          "locality": {
+            "type": "string"
+          },
+          "outward": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            }
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/Facilities"
+          },
+          "visit": {
+            "$ref": "#/components/schemas/VisitInfo"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModuleName"
+            },
+            "description": "Optional services that this mosque has switched on."
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address of the mosque’s logo, or null where it has none."
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "operatorName",
+          "locality",
+          "outward",
+          "address",
+          "phone",
+          "zone",
+          "languages",
+          "facilities",
+          "visit",
+          "services",
+          "logo"
+        ],
+        "additionalProperties": false
+      },
       "Register": {
         "type": "object",
         "properties": {
@@ -5609,74 +5641,6 @@
           "withdrawn"
         ]
       },
-      "SiteProfile": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orgId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "name": {
-            "type": "string"
-          },
-          "locality": {
-            "type": "string"
-          },
-          "outward": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "languages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Language"
-            }
-          },
-          "facilities": {
-            "$ref": "#/components/schemas/Facilities"
-          },
-          "visit": {
-            "$ref": "#/components/schemas/VisitInfo"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "listed",
-              "suspended"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "orgId",
-          "slug",
-          "name",
-          "locality",
-          "outward",
-          "address",
-          "phone",
-          "languages",
-          "facilities",
-          "visit",
-          "status"
-        ],
-        "additionalProperties": false
-      },
       "Giving": {
         "type": "object",
         "properties": {
@@ -5797,6 +5761,82 @@
           "test",
           "charity",
           "campaigns"
+        ],
+        "additionalProperties": false
+      },
+      "SiteProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locality": {
+            "type": "string"
+          },
+          "outward": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            }
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/Facilities"
+          },
+          "visit": {
+            "$ref": "#/components/schemas/VisitInfo"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "listed",
+              "suspended"
+            ]
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address of the mosque’s logo, or null where it has none."
+          }
+        },
+        "required": [
+          "id",
+          "orgId",
+          "slug",
+          "name",
+          "locality",
+          "outward",
+          "address",
+          "phone",
+          "languages",
+          "facilities",
+          "visit",
+          "status",
+          "logo"
         ],
         "additionalProperties": false
       },
@@ -9868,6 +9908,45 @@
         }
       }
     },
+    "/v1/public/mosques/{slug}/logo": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "The logo of one mosque",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image"
+          },
+          "304": {
+            "description": "Unchanged"
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/public/mosques/{slug}/days/{date}": {
       "get": {
         "tags": [
@@ -11002,6 +11081,145 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteProfile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/logo": {
+      "get": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "The logo, as staff see it before the mosque is listed",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image"
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "Show a new logo on the home page and the hall screen",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteProfile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "Stop showing the logo",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",

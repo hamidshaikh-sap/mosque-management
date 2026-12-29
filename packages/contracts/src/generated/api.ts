@@ -108,6 +108,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/mosques/{slug}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The logo of one mosque */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unchanged */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/mosques/{slug}/days/{date}": {
         parameters: {
             query?: never;
@@ -1161,6 +1213,117 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The logo, as staff see it before the mosque is listed */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Show a new logo on the home page and the hall screen */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogoUpload"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteProfile"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Stop showing the logo */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteProfile"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/mosques/{mosqueId}/grants": {
@@ -9834,6 +9997,12 @@ export interface components {
             notes: string | null;
             inUse: boolean;
         };
+        LogoUpload: {
+            /** @enum {string} */
+            mediaType: "image/png" | "image/jpeg" | "image/webp";
+            /** @description The image file, base64 encoded. At most 200 KB before encoding. */
+            image: string;
+        };
         LoanInput: {
             borrower: string;
             phone: string | null;
@@ -10914,21 +11083,6 @@ export interface components {
             hijriLabel: string | null;
             slots: components["schemas"]["ResolvedSlot"][];
         };
-        PublicSite: {
-            slug: string;
-            name: string;
-            operatorName: string;
-            locality: string;
-            outward: string;
-            address: string;
-            phone: string;
-            zone: string;
-            languages: components["schemas"]["Language"][];
-            facilities: components["schemas"]["Facilities"];
-            visit: components["schemas"]["VisitInfo"];
-            /** @description Optional services that this mosque has switched on. */
-            services: components["schemas"]["ModuleName"][];
-        };
         MyShift: {
             /** Format: uuid */
             id: string;
@@ -11021,6 +11175,23 @@ export interface components {
              */
             approvedThrough: string | null;
         };
+        PublicSite: {
+            slug: string;
+            name: string;
+            operatorName: string;
+            locality: string;
+            outward: string;
+            address: string;
+            phone: string;
+            zone: string;
+            languages: components["schemas"]["Language"][];
+            facilities: components["schemas"]["Facilities"];
+            visit: components["schemas"]["VisitInfo"];
+            /** @description Optional services that this mosque has switched on. */
+            services: components["schemas"]["ModuleName"][];
+            /** @description Address of the mosque’s logo, or null where it has none. */
+            logo: string | null;
+        };
         Register: {
             class: {
                 /** Format: uuid */
@@ -11082,23 +11253,6 @@ export interface components {
         };
         /** @enum {string} */
         CareStage: "waiting" | "working" | "closed" | "review" | "withdrawn";
-        SiteProfile: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            orgId: string;
-            slug: string;
-            name: string;
-            locality: string;
-            outward: string;
-            address: string;
-            phone: string;
-            languages: components["schemas"]["Language"][];
-            facilities: components["schemas"]["Facilities"];
-            visit: components["schemas"]["VisitInfo"];
-            /** @enum {string} */
-            status: "pending" | "listed" | "suspended";
-        };
         Giving: {
             /** @description No real money moves here. */
             test: boolean;
@@ -11131,6 +11285,25 @@ export interface components {
                 /** @description The fund that receives the Gift Aid. Null when none is claimed. */
                 giftAidTo: string | null;
             }[];
+        };
+        SiteProfile: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            slug: string;
+            name: string;
+            locality: string;
+            outward: string;
+            address: string;
+            phone: string;
+            languages: components["schemas"]["Language"][];
+            facilities: components["schemas"]["Facilities"];
+            visit: components["schemas"]["VisitInfo"];
+            /** @enum {string} */
+            status: "pending" | "listed" | "suspended";
+            /** @description Address of the mosque’s logo, or null where it has none. */
+            logo: string | null;
         };
         MoneyEntryInput: {
             /** @enum {string} */

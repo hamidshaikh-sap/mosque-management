@@ -138,6 +138,7 @@ export async function startHarness(
         headers: res.headers,
         json,
         text: res.body,
+        raw: res.rawPayload,
         cookies: res.cookies,
       };
     },

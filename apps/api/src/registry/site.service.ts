@@ -1,11 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, lt, sql } from 'drizzle-orm';
 import type { z } from 'zod';
-import { LANGUAGES, type ModuleUpdate, type SiteProfileUpdate } from '@mosque/contracts';
+import {
+  LANGUAGES,
+  type LogoUpload,
+  type ModuleUpdate,
+  type SiteProfileUpdate,
+} from '@mosque/contracts';
 import { Database, type Credential, type Module, type Tx } from '@mosque/db';
 import { moduleState, mosque, organisation, person } from '@mosque/db/schema/registry';
 import { audit } from '@mosque/db/schema/ops';
+import { siteLogo } from '@mosque/db/schema/pub';
 import { ApiProblem, notFound } from '../http/problem.js';
+import { checkLogo } from './logo.js';
 import { projectSite } from './network.service.js';
 import { decodeCursor, pageOf, UUID } from './shared.js';
 
@@ -17,8 +24,51 @@ export class SiteService {
 
   get(credential: Credential, mosqueId: string) {
     return this.database.withSite(credential, mosqueId, 'site:read', async ({ db }) =>
-      profile(await one(db, mosqueId)),
+      profile(await one(db, mosqueId), await logoVersion(db, mosqueId)),
     );
+  }
+
+  /** Staff see the logo while the mosque is still hidden from visitors. */
+  logo(credential: Credential, mosqueId: string) {
+    return this.database.withSite(credential, mosqueId, 'site:read', async ({ db }) => {
+      const [row] = await db
+        .select({ mediaType: siteLogo.mediaType, image: siteLogo.image })
+        .from(siteLogo)
+        .where(eq(siteLogo.mosqueId, mosqueId));
+      if (!row) throw notFound('The logo');
+      return row;
+    });
+  }
+
+  setLogo(credential: Credential, mosqueId: string, input: z.output<typeof LogoUpload>) {
+    const checked = checkLogo(input.mediaType, input.image);
+    if (!checked.ok) throw new ApiProblem(400, checked.code, checked.detail);
+    return this.database.withSite(credential, mosqueId, 'site:profile', async (tx) => {
+      const values = { mediaType: input.mediaType, image: checked.image, updatedAt: tx.now };
+      await tx.db
+        .insert(siteLogo)
+        .values({ mosqueId, orgId: tx.orgId, ...values })
+        .onConflictDoUpdate({
+          target: siteLogo.mosqueId,
+          set: { ...values, version: sql`${siteLogo.version} + 1` },
+        });
+      await tx.audit('site.logo_changed', mosqueId, {
+        mediaType: input.mediaType,
+        bytes: checked.image.length,
+      });
+      return profile(await one(tx.db, mosqueId), await logoVersion(tx.db, mosqueId));
+    });
+  }
+
+  removeLogo(credential: Credential, mosqueId: string) {
+    return this.database.withSite(credential, mosqueId, 'site:profile', async (tx) => {
+      const gone = await tx.db
+        .delete(siteLogo)
+        .where(eq(siteLogo.mosqueId, mosqueId))
+        .returning({ id: siteLogo.mosqueId });
+      if (gone.length) await tx.audit('site.logo_removed', mosqueId);
+      return profile(await one(tx.db, mosqueId), null);
+    });
   }
 
   update(credential: Credential, mosqueId: string, input: z.output<typeof SiteProfileUpdate>) {
@@ -33,7 +83,7 @@ export class SiteService {
         .where(eq(organisation.id, tx.orgId));
       if (org) await projectSite(tx.db, row, org.name, tx.now);
       await tx.audit('site.profile_changed', mosqueId, { fields: Object.keys(changes) });
-      return profile(row);
+      return profile(row, await logoVersion(tx.db, mosqueId));
     });
   }
 
@@ -137,7 +187,15 @@ async function nobodyWaits(db: Tx) {
     );
 }
 
-const profile = (m: typeof mosque.$inferSelect) => ({
+async function logoVersion(db: Tx, mosqueId: string) {
+  const [row] = await db
+    .select({ version: siteLogo.version })
+    .from(siteLogo)
+    .where(eq(siteLogo.mosqueId, mosqueId));
+  return row?.version ?? null;
+}
+
+const profile = (m: typeof mosque.$inferSelect, logo: number | null) => ({
   id: m.id,
   orgId: m.orgId,
   slug: m.slug,
@@ -150,6 +208,7 @@ const profile = (m: typeof mosque.$inferSelect) => ({
   facilities: m.facilities,
   visit: m.visit,
   status: m.status,
+  logo: logo === null ? null : `/v1/mosques/${m.id}/logo?v=${logo}`,
 });
 
 const moduleView = (module: Module, row?: typeof moduleState.$inferSelect) => ({

@@ -204,6 +204,20 @@
       "when": 1798558315003,
       "tag": "0028_finance_review_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798570821391,
+      "tag": "0029_site_logo",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798570821819,
+      "tag": "0030_site_logo_rules",
+      "breakpoints": true
     }
   ]
 }

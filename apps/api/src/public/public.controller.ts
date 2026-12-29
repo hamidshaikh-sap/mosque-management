@@ -27,6 +27,23 @@ export class PublicController {
   ) {
     return conditional(request, reply, await this.pages.site(params.slug));
   }
+  @Endpoint(routes.getPublicLogo)
+  async logo(
+    @Input(routes.getPublicLogo) { params }: InputOf<typeof routes.getPublicLogo>,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const found = await this.pages.logo(params.slug);
+    const etag = `"logo-${found.version}"`;
+    // A page names the logo with its version, so a day is safe; a new logo has a new address.
+    void reply
+      .header('etag', etag)
+      .header('cache-control', 'public, max-age=86400')
+      .header('content-security-policy', "default-src 'none'; sandbox")
+      .type(found.mediaType);
+    if (request.headers['if-none-match'] === etag) return reply.code(304).send();
+    return found.image;
+  }
   @Endpoint(routes.getPublicDay)
   async day(
     @Input(routes.getPublicDay) { params }: InputOf<typeof routes.getPublicDay>,

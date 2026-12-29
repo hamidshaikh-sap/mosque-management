@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gt, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { LANGUAGES } from '@mosque/contracts';
 import { Database, type Module, type Tx } from '@mosque/db';
-import { day, notice, site } from '@mosque/db/schema/pub';
+import { day, notice, site, siteLogo } from '@mosque/db/schema/pub';
 import { addDays, localDateAt, nextCongregation, outwardCode } from '@mosque/domain';
 import { ApiProblem, notFound } from '../http/problem.js';
 import { decodeCursor, encodeCursor } from '../registry/shared.js';
@@ -68,6 +68,10 @@ export class PublicService {
   site(slug: string) {
     return this.database.publicRead(async (db) => {
       const row = await bySlug(db, slug);
+      const [logo] = await db
+        .select({ version: siteLogo.version })
+        .from(siteLogo)
+        .where(eq(siteLogo.mosqueId, row.mosqueId));
       return {
         slug: row.slug,
         name: row.name,
@@ -81,7 +85,21 @@ export class PublicService {
         facilities: row.facilities,
         visit: row.visit,
         services: row.services as Module[],
+        logo: logo ? `/v1/public/mosques/${row.slug}/logo?v=${logo.version}` : null,
       };
+    });
+  }
+
+  /** The image, while the mosque is visible. The version names it, so a new logo is fetched anew. */
+  logo(slug: string) {
+    return this.database.publicRead(async (db) => {
+      const place = await bySlug(db, slug);
+      const [row] = await db
+        .select({ mediaType: siteLogo.mediaType, image: siteLogo.image, version: siteLogo.version })
+        .from(siteLogo)
+        .where(eq(siteLogo.mosqueId, place.mosqueId));
+      if (!row) throw notFound('The logo');
+      return row;
     });
   }
 

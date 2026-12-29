@@ -193,3 +193,87 @@ describe('visit information', () => {
     expect(again.status).toBe(304);
   });
 });
+
+describe('the mosque’s logo', () => {
+  const PNG = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.from('rest of the picture'),
+  ]);
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46]);
+  const upload = (as: string, mediaType: string, image: Buffer) =>
+    h.call('PUT', `/v1/mosques/${IDS.a1}/logo`, {
+      as,
+      body: { mediaType, image: image.toString('base64') },
+    });
+  const site = async () => (await get('/v1/public/mosques/example-north')).json;
+  beforeAll(async () => {
+    await h.person('logo-admin', [{ role: 'site_admin', at: 'a1' }]);
+    await h.person('logo-editor', [{ role: 'content_editor', at: 'a1' }]);
+  });
+
+  it('has none until the site administrator adds one', async () => {
+    expect((await site()).logo).toBeNull();
+    expect((await get('/v1/public/mosques/example-north/logo')).status).toBe(404);
+    expect((await upload('logo-editor', 'image/png', PNG)).status).toBe(403);
+    expect((await site()).logo).toBeNull();
+  });
+
+  it('shows the image as it was sent, under an address that changes with each new logo', async () => {
+    const first = await upload('logo-admin', 'image/png', PNG);
+    expect(first.status).toBe(200);
+    expect(first.json.logo).toBe(`/v1/mosques/${IDS.a1}/logo?v=1`);
+    const shown = (await site()).logo as string;
+    expect(shown).toBe('/v1/public/mosques/example-north/logo?v=1');
+    const image = await get(shown);
+    expect(image.status).toBe(200);
+    expect(image.headers['content-type']).toBe('image/png');
+    expect(image.headers['x-content-type-options']).toBe('nosniff');
+    expect(image.raw.equals(PNG)).toBe(true);
+    expect((await get(shown, { 'if-none-match': String(image.headers.etag) })).status).toBe(304);
+
+    await upload('logo-admin', 'image/jpeg', JPEG);
+    expect((await site()).logo).toBe('/v1/public/mosques/example-north/logo?v=2');
+    const after = await get('/v1/public/mosques/example-north/logo');
+    expect([after.headers['content-type'], after.raw.equals(JPEG)]).toEqual(['image/jpeg', true]);
+    const staff = await h.call('GET', `/v1/mosques/${IDS.a1}/logo`, { as: 'logo-editor' });
+    expect(staff.raw.equals(JPEG)).toBe(true);
+  });
+
+  it('refuses a file that is not the image it claims to be, and keeps the logo there was', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>');
+    for (const [type, image] of [
+      ['image/png', svg],
+      ['image/png', JPEG],
+      ['image/svg+xml', svg],
+    ] as const) {
+      const res = await upload('logo-admin', type, image);
+      expect(res.status, type).toBe(400);
+    }
+    const big = await upload(
+      'logo-admin',
+      'image/png',
+      Buffer.concat([PNG, Buffer.alloc(200 * 1024)]),
+    );
+    expect(big.status).toBe(400);
+    expect((await site()).logo).toBe('/v1/public/mosques/example-north/logo?v=2');
+  });
+
+  it('goes with the mosque when it is hidden, and is gone once removed', async () => {
+    await h.t.admin.query(`update pub.site set visible = false where slug = 'example-north'`);
+    expect((await get('/v1/public/mosques/example-north/logo')).status).toBe(404);
+    await h.t.admin.query(`update pub.site set visible = true where slug = 'example-north'`);
+
+    const removed = await h.call('DELETE', `/v1/mosques/${IDS.a1}/logo`, { as: 'logo-admin' });
+    expect(removed.json.logo).toBeNull();
+    expect((await site()).logo).toBeNull();
+    expect((await get('/v1/public/mosques/example-north/logo')).status).toBe(404);
+    const { rows } = await h.t.admin.query<{ action: string }>(
+      `select action from ops.audit where action like 'site.logo%' order by id`,
+    );
+    expect(rows.map((r) => r.action)).toEqual([
+      'site.logo_changed',
+      'site.logo_changed',
+      'site.logo_removed',
+    ]);
+  });
+});

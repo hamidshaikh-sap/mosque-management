@@ -55,6 +55,10 @@ const BODIES: Record<string, unknown> = {
     role: 'site_admin',
   },
   'patch /v1/mosques/{mosqueId}': { phone: '01632 960111' },
+  'put /v1/mosques/{mosqueId}/logo': {
+    mediaType: 'image/png',
+    image: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString('base64'),
+  },
   'post /v1/mosques/{mosqueId}/invitations': invitation,
   'put /v1/mosques/{mosqueId}/modules/{module}': { enabled: false },
   'post /v1/mosques/{mosqueId}/drafts': {
@@ -274,6 +278,7 @@ const BODIES: Record<string, unknown> = {
   'post /v1/mosques/{mosqueId}/finance/statements/{statementId}/return': { note: 'Example' },
 };
 const NO_BODY = new Set([
+  'delete /v1/mosques/{mosqueId}/logo',
   'delete /v1/mosques/{mosqueId}/drafts/{draftId}',
   'delete /v1/mosques/{mosqueId}/grants/{grantId}',
   'delete /v1/mosques/{mosqueId}/invitations/{invitationId}',
