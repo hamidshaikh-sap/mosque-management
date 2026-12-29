@@ -33,6 +33,8 @@ Three free or cheap services run the release programs for a few days with invent
 
 4. Run `node tests/rehearsal/smoke.ts <public address> <staff address>`.
 
+Vercel may show its own “Security Checkpoint” to a browser that a program drives. Test with `smoke.ts` and look at the pages yourself.
+
 Pushes to Git deploy nothing. Each change needs a new deployment by hand.
 
 ## End

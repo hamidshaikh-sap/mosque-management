@@ -31,7 +31,9 @@ const checks: [string, boolean][] = [
   ['staff data is not on the public site', (await site('/v1/network/operators')).status === 404],
   [
     'an unknown address is refused',
-    (await ask('https://unknown.example', '/', { via: via ?? publicOrigin })).status !== 200,
+    // Some platforms cut the connection for a name they do not know. That is a refusal as well.
+    (await ask('https://unknown.example', '/', { via: via ?? publicOrigin }).catch(() => null))
+      ?.status !== 200,
   ],
 ];
 for (const [name, ok] of checks) console.log(ok ? 'ok    ' : 'FAILED', name);
