@@ -5,8 +5,8 @@ import { openPool } from './pool.js';
 import type { DeliveryStatus } from './schema/ops.js';
 import { delivery, idempotencyKey, outbox } from './schema/ops.js';
 import { helper, registration } from './schema/participation.js';
-import { invitation, loginAttempt, mosque, session } from './schema/registry.js';
-import { requireOpenSite, setContext, type Tx } from './scoped-tx.js';
+import { invitation, loginAttempt, moduleState, mosque, session } from './schema/registry.js';
+import { requireOpenSite, setContext, type Module, type Tx } from './scoped-tx.js';
 
 export interface WaitingEvent {
   id: string;
@@ -118,14 +118,25 @@ export class WorkerDatabase {
     });
   }
 
-  /** Every site, for a round of checks. Each check then opens its own transaction. */
-  sites(): Promise<{ orgId: string; mosqueId: string }[]> {
+  /**
+   * Every site, or every one with this service switched on, for a round of checks. Each check then
+   * opens its own transaction.
+   */
+  sites(module?: Module): Promise<{ orgId: string; mosqueId: string }[]> {
     return this.root.transaction(async (db) => {
       await setContext(db, { scope: 'relay' });
       return db
         .select({ orgId: mosque.orgId, mosqueId: mosque.id })
         .from(mosque)
-        .where(eq(mosque.status, 'listed'))
+        .where(
+          and(
+            eq(mosque.status, 'listed'),
+            module
+              ? sql`exists (select from ${moduleState} where ${moduleState.mosqueId} = ${mosque.id}
+                  and ${moduleState.module} = ${module} and ${moduleState.enabled})`
+              : undefined,
+          ),
+        )
         .orderBy(mosque.id);
     });
   }
@@ -191,7 +202,7 @@ export class WorkerDatabase {
  */
 export async function claimDelivery(
   tx: JobTx,
-  message: { key: string; topic: string; personId: string },
+  message: { key: string; topic: string; personId: string; channel?: 'email' | 'push' },
   skip: string | null,
 ): Promise<boolean> {
   const at = { orgId: tx.orgId, mosqueId: tx.mosqueId };
@@ -201,7 +212,7 @@ export async function claimDelivery(
     .values({
       ...at,
       dedupeKey: message.key,
-      channel: 'email',
+      channel: message.channel ?? 'email',
       topic: message.topic,
       personId: message.personId,
       status,

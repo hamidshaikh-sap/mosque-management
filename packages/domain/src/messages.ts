@@ -35,3 +35,24 @@ export function offerEndsAt(
 ): number {
   return Math.min((quietUntil(now, zone) ?? now) + offerMinutes * 60_000, startsAt);
 }
+
+/**
+ * The push services of the common browsers. A browser gives us the address that messages go to, so
+ * without this list anyone signed in could point our worker at any server.
+ */
+const PUSH_HOSTS = [
+  'fcm.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'web.push.apple.com',
+  '.notify.windows.com',
+];
+export function isPushService(address: string): boolean {
+  if (!URL.canParse(address)) return false;
+  const { protocol, hostname, port, username } = new URL(address);
+  return (
+    protocol === 'https:' &&
+    port === '' &&
+    username === '' &&
+    PUSH_HOSTS.some((h) => (h.startsWith('.') ? hostname.endsWith(h) : hostname === h))
+  );
+}

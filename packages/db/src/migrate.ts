@@ -20,6 +20,8 @@ export async function migrateDatabase(ownerUrl: string): Promise<void> {
       schedule: false,
     });
     await boss.start();
+    // Runs every minute and looks at the current state, so one waiting job is always enough.
+    await boss.createQueue(ROUNDS, { policy: 'exclusive', retryLimit: 0, expireInSeconds: 600 });
     for (const queue of QUEUES) {
       await boss.createQueue(`${queue}.dead`);
       await boss.createQueue(queue, {
@@ -40,4 +42,6 @@ export async function migrateDatabase(ownerUrl: string): Promise<void> {
   }
 }
 
+/** Looks for offers and messages that are due. */
+export const ROUNDS = 'community';
 export const QUEUES = ['site-event', 'maintenance'] as const;

@@ -14,6 +14,20 @@ const invitation = {
   grantExpiresAt: later,
 };
 
+const event = {
+  kind: 'class',
+  audience: 'everyone',
+  words: { en: { title: 'T', about: 'A' } },
+  venue: 'Hall',
+  access: 'Step-free',
+  startDate: later.slice(0, 10),
+  time: { time: '19:00' },
+  minutes: 60,
+  weeklyUntil: null,
+  except: [],
+  booking: null,
+};
+
 /** One valid request per staff route. A new route without a sample fails the test below. */
 const BODIES: Record<string, unknown> = {
   'post /v1/network/operators': {
@@ -66,6 +80,26 @@ const BODIES: Record<string, unknown> = {
     from: 0,
   },
   'post /v1/mosques/{mosqueId}/notices/{noticeId}/texts/{language}/approval': { version: 1 },
+  'post /v1/mosques/{mosqueId}/events': event,
+  'put /v1/mosques/{mosqueId}/events/{eventId}': { from: 1, event },
+  'post /v1/mosques/{mosqueId}/events/{eventId}/approval': { version: 1 },
+  'post /v1/mosques/{mosqueId}/event-dates/{dateId}/cancellation': { andLater: false },
+  'post /v1/mosques/{mosqueId}/event-dates/{dateId}/bookings': {
+    name: 'Guest',
+    phone: null,
+    seats: 1,
+    queue: false,
+  },
+  'post /v1/mosques/{mosqueId}/shifts': {
+    role: 'Door',
+    needs: null,
+    meet: 'Entrance',
+    date: later.slice(0, 10),
+    time: { time: '19:00' },
+    minutes: 60,
+    people: 1,
+  },
+  'post /v1/mosques/{mosqueId}/shifts/{shiftId}/helpers/{helperId}': { decision: 'confirm' },
 };
 const NO_BODY = new Set([
   'delete /v1/mosques/{mosqueId}/drafts/{draftId}',
@@ -76,6 +110,11 @@ const NO_BODY = new Set([
   'delete /v1/network/operators/{orgId}/grants/{grantId}',
   'delete /v1/network/operators/{orgId}/invitations/{invitationId}',
   'post /v1/mosques/{mosqueId}/notices/{noticeId}/withdrawal',
+  'delete /v1/mosques/{mosqueId}/events/{eventId}',
+  'post /v1/mosques/{mosqueId}/bookings/{bookingId}/cancellation',
+  'post /v1/mosques/{mosqueId}/bookings/{bookingId}/acceptance',
+  'post /v1/mosques/{mosqueId}/shifts/{shiftId}/cancellation',
+  'post /v1/mosques/{mosqueId}/shifts/{shiftId}/calls',
 ]);
 const key = (r: Route) => `${r.method} ${r.path}`;
 const staffRoutes = allRoutes.filter((r) => r.access === 'staff');
@@ -89,7 +128,7 @@ const urlFor = (r: Route, mosqueId: string, orgId: string) =>
     .replace('{date}', '2027-07-09')
     .replace('{language}', 'ur')
     .replace('{module}', 'community')
-    .replace(/\{\w+Id\}/, IDS.a1);
+    .replace(/\{\w+Id\}/g, IDS.a1);
 const send = (
   r: Route,
   as: string | null,

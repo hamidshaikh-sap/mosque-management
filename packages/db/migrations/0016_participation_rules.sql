@@ -239,7 +239,7 @@ create policy kept on participation.shift to mosque_owner
 --> statement-breakpoint
 create function app.keep_shift() returns trigger language plpgsql as $$
 begin
-  if old.cancelled_at is not null
+  if (old.cancelled_at is not null and to_jsonb(new) - 'confirmed' is distinct from to_jsonb(old) - 'confirmed')
      or (to_jsonb(new) - '{people,confirmed,calls,called_at,cancelled_at,cancelled_by}'::text[])
         is distinct from (to_jsonb(old) - '{people,confirmed,calls,called_at,cancelled_at,cancelled_by}'::text[]) then
     raise exception 'a shift keeps its time and place' using errcode = 'restrict_violation';
@@ -335,8 +335,8 @@ create policy stop_by_link on registry.consent for update to mosque_api
   using (app.scope() = 'stop' and stop_token = app.credential())
   with check (app.scope() = 'stop' and stop_token = app.credential() and not wanted and source = 'link');
 --> statement-breakpoint
-create policy by_link on registry.organisation for select to mosque_api
-  using (app.scope() = 'stop' and exists (select from registry.consent c where c.org_id = organisation.id));
+create policy by_choice on registry.organisation for select to mosque_api
+  using (app.scope() in ('stop','session') and exists (select from registry.consent c where c.org_id = organisation.id));
 --> statement-breakpoint
 create policy job_reads on registry.consent for select to mosque_worker
   using (app.scope() = 'job' and org_id = app.org() and wanted);
@@ -352,6 +352,27 @@ alter table identity.device force row level security;
 create policy own on identity.device to mosque_api
   using (person_id = app.actor() and app.scope() in ('session','self'))
   with check (person_id = app.actor() and app.scope() in ('session','self'));
+--> statement-breakpoint
+-- A browser belongs to whoever used it last. Its address cannot be guessed.
+create policy kept on identity.device to mosque_owner using (true) with check (false);
+--> statement-breakpoint
+create function app.take_device() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from identity.device where endpoint = new.endpoint;
+  return new;
+end $$;
+--> statement-breakpoint
+create trigger take_device before insert on identity.device
+  for each row execute function app.take_device();
+--> statement-breakpoint
+create function app.drop_devices() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from identity.device where person_id = new.id;
+  return null;
+end $$;
+--> statement-breakpoint
+create trigger drop_devices after update of disabled_at on identity.person
+  for each row when (new.disabled_at is not null) execute function app.drop_devices();
 --> statement-breakpoint
 create policy job_by_choice on identity.device to mosque_worker
   using (app.scope() = 'job' and exists (

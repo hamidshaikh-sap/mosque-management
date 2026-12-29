@@ -17,7 +17,7 @@ import {
 } from './common.js';
 import { route } from './route.js';
 
-const params = <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape);
+export const params = <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape);
 const Site = params({ mosqueId: Id });
 export const IdempotencyHeader = z.object({
   'idempotency-key': z
@@ -27,6 +27,11 @@ export const IdempotencyHeader = z.object({
       description: 'A new random value for each decision. Reuse it only to retry the same request.',
     }),
 });
+
+// Optional services
+const ModuleName = z
+  .enum(['community', 'operations', 'education', 'care', 'finance'])
+  .meta({ id: 'ModuleName' });
 
 // Public directory
 export const Facilities = z
@@ -72,6 +77,9 @@ export const PublicSite = z
     languages: z.array(Language),
     facilities: Facilities,
     visit: VisitInfo,
+    services: z
+      .array(ModuleName)
+      .meta({ description: 'Optional services that this mosque has switched on.' }),
   })
   .meta({ id: 'PublicSite' });
 export const DirectoryItem = z
@@ -277,9 +285,6 @@ export const InvitationView = z
 export const AccessList = z
   .strictObject({ grants: z.array(GrantView), invitations: z.array(InvitationView) })
   .meta({ id: 'AccessList', description: 'Who has access, and links that are still unused.' });
-const ModuleName = z
-  .enum(['community', 'operations', 'education', 'care', 'finance'])
-  .meta({ id: 'ModuleName' });
 export const ModuleUpdate = z
   .discriminatedUnion('enabled', [
     z.strictObject({
@@ -486,7 +491,7 @@ export const Notice = z
   })
   .meta({ id: 'Notice' });
 
-const ok = <S extends z.ZodType>(schema: S, description = 'OK') => ({ description, schema });
+export const ok = <S extends z.ZodType>(schema: S, description = 'OK') => ({ description, schema });
 const list = <S extends z.ZodType>(item: S) =>
   z.strictObject({ items: z.array(item), nextCursor: z.string().nullable() });
 const Page = {

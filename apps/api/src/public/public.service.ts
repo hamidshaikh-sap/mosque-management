@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gt, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { LANGUAGES } from '@mosque/contracts';
-import { Database, type Tx } from '@mosque/db';
+import { Database, type Module, type Tx } from '@mosque/db';
 import { day, notice, site } from '@mosque/db/schema/pub';
 import { addDays, localDateAt, nextCongregation, outwardCode } from '@mosque/domain';
 import { ApiProblem, notFound } from '../http/problem.js';
@@ -80,6 +80,7 @@ export class PublicService {
         languages: LANGUAGES.filter((l) => row.languages.includes(l)),
         facilities: row.facilities,
         visit: row.visit,
+        services: row.services as Module[],
       };
     });
   }

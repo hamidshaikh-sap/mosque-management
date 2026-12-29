@@ -9,3 +9,5 @@ Append-only — supersede an old choice with a NEW entry (`forge decide`), never
 - **D-0005** (2026-12-29): Keep hosting secrets in Parameter Store and fetch the database certificates by checksum at build time — no value passes through code or state, and a changed certificate file stops the build
 - **D-0006** (2026-12-29): One mosque is restored by a tool with a written rule per table, never by rewinding the database — access, queued messages and erased records must not come back
 - **D-0007** (2026-12-29): The database decides a booking or a place in the queue when the row is added, and keeps the counts on the public copy of the date — one lock per date makes the last place go out once, and counter and online bookings cannot differ
+- **D-0008** (2026-12-29): One reserve() function serves the counter and the website — two code paths for the same rule would drift, and people would hear different answers
+- **D-0009** (2026-12-29): The worker looks at the current state every minute instead of queueing one job for each message — a withdrawn choice, a cancelled date or a passed time then needs no job to be found and stopped

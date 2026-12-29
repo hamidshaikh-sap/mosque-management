@@ -24,6 +24,11 @@ import { checkResponse } from './http/conformance.js';
 import { HealthController } from './http/health.controller.js';
 import { ProblemFilter, sendProblem } from './http/problem.js';
 import { guardRequest, hostOf } from './http/session.js';
+import { BookingsService } from './community/bookings.service.js';
+import { CommunityController } from './community/community.controller.js';
+import { EventsService } from './community/events.service.js';
+import { MessagesService } from './community/messages.service.js';
+import { ShiftsService } from './community/shifts.service.js';
 import { IdentityController } from './identity/identity.controller.js';
 import { IdentityService } from './identity/identity.service.js';
 import { OidcProvider } from './identity/oidc.js';
@@ -54,6 +59,7 @@ export class AppModule implements OnApplicationShutdown {
         RegistryController,
         WorshipController,
         ContentController,
+        CommunityController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -65,6 +71,10 @@ export class AppModule implements OnApplicationShutdown {
         SiteService,
         WorshipService,
         ContentService,
+        EventsService,
+        BookingsService,
+        ShiftsService,
+        MessagesService,
         PublicService,
       ],
     };

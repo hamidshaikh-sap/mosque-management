@@ -30,6 +30,11 @@ const Env = z
     OIDC_CLIENT_SECRET: z.string().optional(),
     OIDC_MFA_AMR: List,
     OIDC_MFA_ACR: List,
+    /** Browsers need it to accept messages. It is not a secret. Without it, email still works. */
+    PUSH_PUBLIC_KEY: z
+      .string()
+      .regex(/^[\w-]{87}$/, 'Use the public key that web-push generated.')
+      .optional(),
   })
   .superRefine((env, ctx) => {
     // Cookies ignore the port, so a second port on one name is not a separate host.

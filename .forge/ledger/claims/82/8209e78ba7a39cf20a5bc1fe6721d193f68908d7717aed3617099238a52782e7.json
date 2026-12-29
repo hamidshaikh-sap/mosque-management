@@ -1,0 +1,1 @@
+{"body":{"id":"D-0009","text":"The worker looks at the current state every minute instead of queueing one job for each message — a withdrawn choice, a cancelled date or a passed time then needs no job to be found and stopped"},"kind":"decision","scope":{"level":"repo"},"v":1}

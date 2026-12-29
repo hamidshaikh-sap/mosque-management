@@ -1,0 +1,1 @@
+{"body":{"id":"D-0008","text":"One reserve() function serves the counter and the website — two code paths for the same rule would drift, and people would hear different answers"},"kind":"decision","scope":{"level":"repo"},"v":1}
