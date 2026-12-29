@@ -16,6 +16,19 @@ module.exports = {
       to: { path: '^apps/' },
     },
     {
+      name: 'apps-never-import-each-other',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/' },
+      to: { path: '^apps/', pathNot: '^apps/$1/' },
+    },
+    {
+      name: 'worker-reads-drafts-only-in-timetable',
+      comment: 'Each kind of message has one file that may read its tables.',
+      severity: 'error',
+      from: { path: '^apps/worker/src/', pathNot: '^apps/worker/src/timetable\\.ts$' },
+      to: { path: '^packages/db/(src|dist)/schema/worship\\.' },
+    },
+    {
       name: 'web-never-touches-the-database',
       severity: 'error',
       from: { path: '^apps/web' },
@@ -35,7 +48,8 @@ module.exports = {
       severity: 'error',
       from: {
         path: '^(apps|packages)/[^/]+/src',
-        pathNot: '^packages/db/src/(testing|test-setup|fixtures|seed|cli)|\\.test\\.ts$',
+        pathNot:
+          '^packages/db/src/(testing|test-setup|fixtures|seed|cli)|^packages/telemetry/src/testing|\\.test\\.ts$',
       },
       to: { path: '^packages/[^/]+/(src|dist)/(testing|test-setup|fixtures)' },
     },

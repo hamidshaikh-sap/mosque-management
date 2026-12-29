@@ -148,6 +148,7 @@ export class WorshipService {
         throw new ApiProblem(409, 'draft_closed', 'This draft was already decided.');
       }
       await tx.audit('draft.rejected', draftId, { date: row.date });
+      await tx.emit({ topic: 'draft.rejected', payload: { draftId } });
       return { ok: true as const };
     });
   }
@@ -638,6 +639,7 @@ async function submit(
     (first && byDate.get(first.localDate)) ?? '',
     { days: dates.length, from: dates[0], until: dates.at(-1) },
   );
+  await tx.emit({ topic: 'draft.submitted', payload: { draftIds: rows.map((r) => r.id) } });
   return dates.map((d) => byDate.get(d) ?? '');
 }
 
