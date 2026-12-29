@@ -655,6 +655,8 @@ describe('payment pages', () => {
     await w.worker.handle({ event: await w.event('a1', 'money.changed', {}) });
     expect([status(page), status(done)]).toEqual(['expired', 'complete']);
     expect(await giftRow(open)).toMatchObject({ status: 'expired' });
+    // Somebody went through this page, so it is not marked as run out while its message is awaited.
+    expect(await giftRow(paid)).toMatchObject({ status: 'started' });
     // It was paid before the stop, so the money is the charity's and goes into the book.
     await arrive(event);
     await w.worker.handle({ event: await w.event('a1', 'money.arrived', {}) });
@@ -760,9 +762,42 @@ describe('payment pages', () => {
     expect(still()).toEqual([pages[3]]);
     const waiting = () => as(`select id from finance.gift where status = 'started'`);
     expect(await waiting()).toHaveLength(1);
+    expect(w.logs.join('')).toContain('"what":"page"');
     close.mockRestore();
     await w.worker.moneyRounds();
     expect([still(), await waiting()]).toEqual([[], []]);
+  });
+
+  it('wait until the money that has arrived is in the book', async () => {
+    const { id: paid, page: done } = await gift(2_000);
+    await gift(1_000);
+    await arrive(await company.pay(done, { quiet: true }));
+    await stop();
+    const seen: (string | undefined)[] = [];
+    const close = vi.spyOn(Provider.prototype, 'closePage').mockImplementation(async () => {
+      seen.push((await giftRow(paid))?.status);
+      return 'closed';
+    });
+    await w.worker.handle({ event: await w.event('a1', 'money.arrived', {}) });
+    close.mockRestore();
+    expect(seen).toEqual(['paid']);
+  });
+
+  it('that are booked as paid while they are closed stay paid, and the others still close', async () => {
+    const { id: paid, page: done } = await gift(2_000);
+    const { id: open } = await gift(1_000);
+    await stop();
+    const close = vi.spyOn(Provider.prototype, 'closePage').mockImplementation(async (ref) => {
+      if (ref === done) {
+        await arrive(await company.pay(done, { quiet: true }));
+        await post();
+      }
+      return 'closed';
+    });
+    expect(await w.worker.moneyRounds()).not.toHaveProperty('failed');
+    close.mockRestore();
+    expect(await giftRow(paid)).toMatchObject({ status: 'paid' });
+    expect(await giftRow(open)).toMatchObject({ status: 'expired' });
   });
 
   it('that ran out by themselves are not asked about twice', async () => {
@@ -856,6 +891,13 @@ describe('what staff hear about it', () => {
     w.outgoing.length = 0;
     await w.worker.round();
     expect(mails()).toEqual([]);
+  });
+
+  it('is still that something waits after giving is switched off', async () => {
+    await as(`update registry.module_state set enabled = false where module = 'finance'`);
+    await prepare(id.tre, 'Winter food');
+    await w.worker.round();
+    expect(mails().map((m) => m.to.split('@')[0])).toEqual(['both', 'rev']);
   });
 
   it('is that something needs an explanation: a message that fits nothing, or an old deposit', async () => {
