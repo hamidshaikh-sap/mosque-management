@@ -47,7 +47,10 @@ export default tseslint.config(
     files: ['**/test/**', '**/*.test.ts', 'tests/**'],
     rules: { '@typescript-eslint/require-await': 'off' },
   },
-  { files: ['**/cli.ts', '**/scripts/**', '**/main.ts'], rules: { 'no-console': 'off' } },
+  {
+    files: ['**/cli.ts', '**/scripts/**', '**/main.ts', 'tests/rehearsal/**'],
+    rules: { 'no-console': 'off' },
+  },
   {
     files: ['**/*.{js,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],

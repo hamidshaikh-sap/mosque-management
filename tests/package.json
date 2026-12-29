@@ -4,13 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "rehearse": "node rehearsal/run.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@mosque/api": "workspace:*",
     "@mosque/db": "workspace:*",
     "@mosque/domain": "workspace:*",
-    "@playwright/test": "1.66.1"
+    "@playwright/test": "1.66.1",
+    "@types/pg": "catalog:",
+    "pg": "catalog:"
   }
 }

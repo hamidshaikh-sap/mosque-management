@@ -23,3 +23,12 @@ next-env.d.ts
 
 # Working copies made by coding tools
 .claude/worktrees/
+tests/rehearsal/tls/
+
+# OpenTofu: local copies, state and real settings
+infra/.terraform/
+infra/.terraform.lock.hcl
+infra/*.tfstate*
+infra/*.tfvars
+infra/*.backend.hcl
+infra/*.plan
