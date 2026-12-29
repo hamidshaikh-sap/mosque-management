@@ -101,6 +101,22 @@ const count = async (sql: string, values: unknown[] = []) => {
   return Number(rows[0]?.n);
 };
 
+/** Change a record that may change once only, so that a test can also put it back. */
+const unguarded = async (text: string, values: unknown[]) => {
+  const c = await h.t.admin.connect();
+  try {
+    await c.query('begin');
+    await c.query('set local session_replication_role = replica');
+    await c.query(text, values);
+    await c.query('commit');
+  } catch (error) {
+    await c.query('rollback');
+    throw error;
+  } finally {
+    c.release();
+  }
+};
+
 /** How often the worker was told to look at the pages that are open. */
 const changes = (mosque: string) =>
   count(`ops.outbox where topic = 'money.changed' and mosque_id = $1`, [mosque]);
@@ -238,6 +254,11 @@ describe('setting up', () => {
     expect(await codeOf(post('tre', '/charities', CHARITY_INPUT, IDS.a2))).toEqual([
       409,
       'charity_waiting',
+    ]);
+    // No charity is approved yet, so the book is neither test nor real, and nothing is in it.
+    expect(await codeOf(post('tre', '/claims', undefined, IDS.a2))).toEqual([
+      409,
+      'gift_aid_not_offered',
     ]);
     // The treasurer cannot check anything, and nobody can check their own work.
     expect(await codeOf(decide('tre', 'charity', charity.id, {}, IDS.a2))).toEqual([
@@ -701,6 +722,60 @@ describe('giving', () => {
     expect(await codeOf(unseen.again()), 'over, and no answer').toEqual([409, 'maybe_paid']);
     h.setNow(START);
   }, 20_000);
+
+  it('sends nobody back to a page when the fund, the charity or the mosque has closed', async () => {
+    const body = { campaignId: fixture.campaign, pence: 1300, language: 'en', giftAid: null };
+    const opened = async () => {
+      const same = key();
+      const { json } = await open('/gifts', body, { key: same });
+      return {
+        reference: String(json.reference),
+        page: pageOf(String(json.url)).id,
+        again: () => open('/gifts', body, { key: same }),
+      };
+    };
+    // The fund of the campaign, and the fund that pays its fees.
+    for (const fundId of [fixture.zakat, fixture.general]) {
+      const left = await opened();
+      const close = (at: Date | null) =>
+        unguarded('update finance.fund set closed_at = $1 where id = $2', [at, fundId]);
+      await close(h.now());
+      try {
+        expect(await codeOf(left.again()), fundId).toEqual([409, 'campaign_closed']);
+      } finally {
+        await close(null);
+      }
+    }
+
+    // Somebody paid, no signed message has arrived, and then the charity's account is ended.
+    const paid = await opened();
+    await company.pay(paid.page, { quiet: true });
+    const end = (at: Date | null) =>
+      unguarded(
+        `update finance.recipient set ended_at = $1 where mosque_id = $2 and result = 'approved'`,
+        [at, IDS.a1],
+      );
+    await end(h.now());
+    try {
+      expect(await codeOf(paid.again())).toEqual([409, 'maybe_paid']);
+    } finally {
+      await end(null);
+    }
+
+    // The mosque is suspended. A gift that is in the book is known, and the other one is not.
+    const booked = await opened();
+    await company.pay(booked.page, { quiet: true });
+    await pay(booked.reference);
+    const status = (to: string) =>
+      h.t.admin.query('update registry.mosque set status = $1 where id = $2', [to, IDS.a1]);
+    await status('suspended');
+    try {
+      expect(await codeOf(paid.again())).toEqual([409, 'maybe_paid']);
+      expect(await codeOf(booked.again())).toEqual([403, 'suspended']);
+    } finally {
+      await status('listed');
+    }
+  });
 
   it('takes nothing for Gift Aid that would start another cell or row at HMRC', async () => {
     const before = await count('finance.gift');
@@ -1195,6 +1270,10 @@ describe('a bank statement', () => {
     const waiting = await itemsOf('tre', `${at}/entries`);
     expect(waiting.length).toBeGreaterThan(Number(open?.openEntries));
     expect(waiting[0]).toMatchObject({ kind: 'entry', explanation: 'Not at the bank yet' });
+    // Only what has words counts as explained.
+    const said = waiting.filter((w) => w.explanation !== null);
+    expect(said.length).toBeLessThan(waiting.length);
+    expect(open?.explained).toMatchObject({ entries: said.length });
     for (const e of waiting.filter((w) => w.explanation === null))
       expect((await explain('tre', e.journalId)).status).toBe(200);
     expect(await codeOf(explain('rev', waiting[0]?.journalId))).toEqual([403, 'forbidden']);
@@ -1295,8 +1374,9 @@ describe('a bank statement', () => {
       gap: null,
     });
 
-    const { id } = await made('tre', '/statements', input);
+    const { id } = await made('both', '/statements', input);
     const at = `/statements/${String(id)}`;
+    const workedBy = async () => ((await get('rev', at)).json.workedBy as string[]).sort();
     const [paid, interest] = await itemsOf('tre', `${at}/lines`);
     expect(paid?.could).toMatchObject([
       { kind: 'entry', label: 'Example Charity: Zakat paid out', bookedOn: day(5) },
@@ -1328,8 +1408,34 @@ describe('a bank statement', () => {
       match: { journalId: match?.journalId },
       could: [],
     });
+    // One person entered it and another answered its lines.
+    expect(await workedBy()).toEqual(['Person both', 'Person tre']);
+    // A third person only marks it ready, and has worked on it by that.
+    await h.person('third', [{ role: 'treasurer', at: 'a1' }]);
+    for (const e of await itemsOf('tre', `${at}/entries`))
+      if (e.explanation === null)
+        await h.call('PUT', site(`${at}/entries/${String(e.journalId)}`), {
+          as: 'tre',
+          body: { explanation: 'Still on its way' },
+        });
+    const ready = await post('third', `${at}/state`, { to: 'ready' });
+    expect(ready.status, ready.text).toBe(200);
+    expect(await workedBy()).toEqual(['Person both', 'Person third', 'Person tre']);
+    await post('tre', `${at}/state`, { to: 'matching' });
     expect((await answer(paid, { open: true })).json).toMatchObject({ openLines: 1 });
     expect((await get('tre', at)).json).toMatchObject({ gap: 'statement_lines_open' });
+    // What is booked after its last day is not in the total of an earlier statement.
+    const total = async () =>
+      (await get('tre', `/statements/${fixture.statement}`)).json.bookPence as number;
+    const before = await total();
+    const later = await made('tre', '/entries', {
+      kind: 'payment_out',
+      payee: 'Example Food Bank',
+      purpose: 'Food parcels in July',
+      parts: [{ fundId: fixture.zakat, pence: 1 }],
+    });
+    await approve('entry', later.id, { independent: true });
+    expect(await total()).toBe(before);
     await goTo(START);
   });
 });
@@ -1442,7 +1548,63 @@ describe('a book that was made in test mode, on a platform that is live now', ()
     expect(
       await codeOf(ask('rev', 'POST', '/decisions', { what: 'charity', id, result: 'approved' })),
     ).toEqual([409, 'other_mode']);
+    // A charity that nobody has approved says nothing about the book.
+    expect(await codeOf(ask('tre', 'POST', '/claims'))).toEqual([409, 'other_mode']);
     await decide('rev', 'charity', id, { result: 'refused', reason: 'Only a rehearsal' });
+  });
+
+  it('takes no message for the account that was entered in test mode', async () => {
+    const told = await company.tell(NORTH, 'refund.created', { id: 're_rehearsal' }, true);
+    // Signed well, and said to be real money. The mode of the account is all that is wrong.
+    const event = { ...told, livemode: true };
+    const { body, signature } = company.sign(NORTH, event, { secret: `whsec_${'E'.repeat(14)}` });
+    const res = await live
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'POST',
+        url: `/v1/payments/${NORTH}/events`,
+        headers: {
+          host: 'localhost:3000',
+          'content-type': 'application/json; charset=utf-8',
+          'stripe-signature': signature,
+        },
+        payload: body,
+      });
+    expect([res.statusCode, res.json<Json>().code]).toEqual([404, 'not_found']);
+    expect(await count('finance.event where id = $1', [event.id])).toBe(0);
+  });
+
+  it('goes by the charity that was approved last', async () => {
+    // An older one for real money. Only a book that was still empty could have moved on from it.
+    const older = '01890000-0000-7000-8000-00000000f001';
+    const copied = [
+      'org_id',
+      'mosque_id',
+      'legal_name',
+      'register',
+      'register_number',
+      'hmrc_ref',
+      'provider_account',
+      'bank_ending',
+      'authority',
+      'prepared_by',
+      'prepared_at',
+      'reviewed_by',
+      'result',
+    ].join();
+    await unguarded(
+      `insert into finance.recipient (${copied}, id, test, reviewed_at, ended_at)
+       select ${copied}, $1, false, reviewed_at - interval '1 day', reviewed_at
+       from finance.recipient where mosque_id = $2 and result = 'approved' and ended_at is null`,
+      [older, IDS.a1],
+    );
+    try {
+      expect((await ask('tre', 'GET', '')).json).toMatchObject({ test: false, bookTest: true });
+      expect(await codeOf(ask('tre', 'POST', '/claims'))).toEqual([409, 'other_mode']);
+    } finally {
+      await unguarded('delete from finance.recipient where id = $1', [older]);
+    }
   });
 });
 
