@@ -14,6 +14,7 @@
   "dependencies": {
     "@mosque/db": "workspace:*",
     "@mosque/domain": "workspace:*",
+    "@mosque/payments": "workspace:*",
     "@mosque/telemetry": "workspace:*",
     "drizzle-orm": "catalog:",
     "nodemailer": "catalog:",

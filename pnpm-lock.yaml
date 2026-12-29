@@ -285,6 +285,9 @@ catalogs:
     rxjs:
       specifier: 7.8.2
       version: 7.8.2
+    stripe:
+      specifier: 23.4.0
+      version: 23.4.0
     temporal-polyfill:
       specifier: 1.0.9
       version: 1.0.9
@@ -344,6 +347,9 @@ importers:
       '@mosque/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@mosque/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@mosque/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry
@@ -484,6 +490,9 @@ importers:
       '@mosque/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@mosque/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@mosque/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry
@@ -584,6 +593,22 @@ importers:
       fast-check:
         specifier: 5.0.1
         version: 5.0.1
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/payments:
+    dependencies:
+      stripe:
+        specifier: 'catalog:'
+        version: 23.4.0(@types/node@24.19.5)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.5
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
@@ -3909,6 +3934,15 @@ packages:
     resolution: {integrity: sha512-vavAMRXOgBVNF6nyEEmL3DBK19iRpDcoIwW+swQ+CbGiu7lju6t+JklA1MHweoWtadgt4ISVUsXLyDq34ddcwA==}
     engines: {node: '>=4'}
 
+  stripe@23.4.0:
+    resolution: {integrity: sha512-9TCSxe0M1pQheiq1CwF0at7AOLZn3FWQma5KOk3k239jNZRMbknTsMeNPQO2xCxXEzDAoYn9LNznScfroZq91A==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@types/node': '>=20'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
+
   strtok3@10.11.0:
     resolution: {integrity: sha512-ptaGBJqEqycXA16kl4C/uJMfGQS/zfg0mMOmkBUUS4yFf8R5m98aZNkvStLS1EhF/B2bEHFLnxFuZGPo7PRVZQ==}
     engines: {node: '>=18'}
@@ -7108,6 +7142,10 @@ snapshots:
       ansi-regex: 5.0.1
 
   strip-bom@3.0.0: {}
+
+  stripe@23.4.0(@types/node@24.19.5):
+    optionalDependencies:
+      '@types/node': 24.19.5
 
   strtok3@10.11.0:
     dependencies:
