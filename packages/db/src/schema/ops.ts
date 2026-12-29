@@ -1,0 +1,111 @@
+import { sql } from 'drizzle-orm';
+import {
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { mosque } from './registry.js';
+
+/** Operations records written in the same transaction as the change they describe. */
+export const ops = pgSchema('ops');
+const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+/** Append-only. Detail holds identifiers and codes, never names or case text. */
+export const audit = ops.table(
+  'audit',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    orgId: uuid('org_id'),
+    mosqueId: uuid('mosque_id'),
+    actorId: uuid('actor_id'),
+    action: text('action').notNull(),
+    subject: text('subject').notNull(),
+    detail: jsonb('detail').$type<Record<string, unknown>>().notNull().default({}),
+    requestId: text('request_id'),
+    at: at('at').notNull(),
+  },
+  (t) => [index('audit_site_time').on(t.mosqueId, t.at)],
+);
+
+export const outbox = ops.table(
+  'outbox',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    orgId: uuid('org_id').notNull(),
+    mosqueId: uuid('mosque_id').notNull(),
+    topic: text('topic').notNull(),
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    createdAt: at('created_at').notNull(),
+    dispatchedAt: at('dispatched_at'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'outbox_site',
+      columns: [t.orgId, t.mosqueId],
+      foreignColumns: [mosque.orgId, mosque.id],
+    }),
+    index('outbox_waiting')
+      .on(t.mosqueId, t.id)
+      .where(sql`${t.dispatchedAt} is null`),
+  ],
+);
+
+/** One row per intended message. The unique key stops a retry from sending twice. */
+export const delivery = ops.table(
+  'delivery',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    orgId: uuid('org_id').notNull(),
+    mosqueId: uuid('mosque_id').notNull(),
+    dedupeKey: text('dedupe_key').notNull().unique('delivery_dedupe'),
+    channel: text('channel', { enum: ['email', 'push'] }).notNull(),
+    topic: text('topic').notNull(),
+    personId: uuid('person_id'),
+    status: text('status', { enum: ['sending', 'sent', 'skipped', 'failed', 'unknown'] }).notNull(),
+    reason: text('reason'),
+    attempts: integer('attempts').notNull().default(0),
+    updatedAt: at('updated_at').notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'delivery_site',
+      columns: [t.orgId, t.mosqueId],
+      foreignColumns: [mosque.orgId, mosque.id],
+    }),
+  ],
+);
+
+export const idempotencyKey = ops.table(
+  'idempotency_key',
+  {
+    orgId: uuid('org_id').notNull(),
+    mosqueId: uuid('mosque_id').notNull(),
+    actorId: uuid('actor_id').notNull(),
+    key: text('key').notNull(),
+    route: text('route').notNull(),
+    requestHash: text('request_hash').notNull(),
+    status: integer('status'),
+    response: jsonb('response').$type<unknown>(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.mosqueId, t.actorId, t.key] }),
+    foreignKey({
+      name: 'idempotency_site',
+      columns: [t.orgId, t.mosqueId],
+      foreignColumns: [mosque.orgId, mosque.id],
+    }),
+  ],
+);

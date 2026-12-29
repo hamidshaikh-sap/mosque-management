@@ -1,0 +1,48 @@
+{
+  "name": "@mosque/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema/*": {
+      "source": "./src/schema/*.ts",
+      "types": "./dist/schema/*.d.ts",
+      "default": "./dist/schema/*.js"
+    },
+    "./testing": {
+      "source": "./src/testing.ts",
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    },
+    "./test-setup": {
+      "source": "./src/test-setup.ts",
+      "types": "./dist/test-setup.d.ts",
+      "default": "./dist/test-setup.js"
+    }
+  },
+  "scripts": {
+    "generate": "drizzle-kit generate",
+    "drift": "node scripts/check-drift.mjs",
+    "migrate": "node --env-file-if-exists=../../.env dist/cli.js migrate",
+    "seed": "node --env-file-if-exists=../../.env dist/cli.js seed",
+    "test": "vitest run",
+    "bootstrap": "node --env-file-if-exists=../../.env dist/cli.js bootstrap"
+  },
+  "dependencies": {
+    "@mosque/domain": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "pg": "catalog:",
+    "pg-boss": "catalog:"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "catalog:",
+    "@types/pg": "catalog:",
+    "drizzle-kit": "catalog:",
+    "vitest": "catalog:"
+  }
+}
