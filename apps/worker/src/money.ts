@@ -46,6 +46,8 @@ type Outcome = 'done' | 'waits' | 'stays' | { problem: PaymentProblem };
 const DAY_MS = 86_400_000;
 const WAIT_MS = SIGNED_WAIT_DAYS * DAY_MS;
 const BATCH = 500;
+/** How many payment pages are closed at the same time, so that a stop of a busy campaign is quick. */
+const PAGES_AT_ONCE = 10;
 /** No payment page is open for longer. Five minutes more, because clocks differ. */
 const PAGE_MS = (CHECKOUT_MINUTES + TRY_AGAIN_MINUTES + 5) * 60_000;
 
@@ -198,20 +200,26 @@ export class Money {
         .orderBy(asc(gift.id)),
     );
     let closed = 0;
-    for (const { id, ref, account } of pages)
-      try {
-        // When it was not open any more, a signed message says what became of it.
-        if (!ref || (await this.provider(account).closePage(ref)) !== 'closed') continue;
+    for (let i = 0; i < pages.length; i += PAGES_AT_ONCE) {
+      const answers = await Promise.allSettled(
+        pages.slice(i, i + PAGES_AT_ONCE).map(async ({ id, ref, account }) =>
+          // When somebody went through it, a signed message says what became of it.
+          ref && (await this.provider(account).closePage(ref)) !== 'complete' ? id : null,
+        ),
+      );
+      const ids: string[] = [];
+      for (const answer of answers)
+        if (answer.status === 'rejected') this.parts.trouble(site, 'page', answer.reason);
+        else if (answer.value) ids.push(answer.value);
+      if (ids.length)
         await this.locked(site, (tx) =>
           tx.db
             .update(gift)
             .set({ status: 'expired' })
-            .where(and(eq(gift.id, id), eq(gift.status, 'started'))),
+            .where(and(inArray(gift.id, ids), eq(gift.status, 'started'))),
         );
-        closed += 1;
-      } catch (error) {
-        this.parts.trouble(site, 'page', error);
-      }
+      closed += ids.length;
+    }
     return closed;
   }
 
@@ -307,11 +315,7 @@ async function paid(tx: JobTx, row: Stored, facts: Paid): Promise<Outcome> {
     ? await tx.db.select().from(gift).where(eq(gift.id, facts.gift)).for('update')
     : [];
   if (!mine) return { problem: 'no_gift' };
-  const [charity] = await tx.db
-    .select({ account: recipient.providerAccount })
-    .from(recipient)
-    .where(eq(recipient.id, mine.recipientId));
-  if (charity?.account !== row.account) return { problem: 'other_account' };
+  if ((await accountOf(tx, mine.recipientId)) !== row.account) return { problem: 'other_account' };
   if (mine.sessionRef !== facts.session) return { problem: 'other_page' };
   if (mine.status === 'paid')
     return mine.paymentRef === facts.payment ? 'done' : { problem: 'paid_twice' };
@@ -344,6 +348,7 @@ async function wentBack(
     ? await tx.db.select().from(gift).where(eq(gift.paymentRef, facts.payment))
     : [];
   if (!found) return facts.payment ? 'waits' : { problem: 'no_gift' };
+  if ((await accountOf(tx, found.recipientId)) !== row.account) return { problem: 'other_account' };
   if (facts.pence > found.pence) return { problem: 'amount' };
   for (const [kind, id, sign] of moves) {
     const source = `${kind}:${id}`;
@@ -458,6 +463,13 @@ async function depositFailed(tx: JobTx, row: Stored, facts: Payout): Promise<Out
   return 'done';
 }
 
+const accountOf = async (tx: JobTx, recipientId: string) =>
+  (
+    await tx.db
+      .select({ account: recipient.providerAccount })
+      .from(recipient)
+      .where(eq(recipient.id, recipientId))
+  )[0]?.account;
 const dayOf = (row: Stored) => localDateAt(row.happenedAt.getTime());
 
 const inTheBook = async (tx: JobTx, source: string) =>

@@ -55,8 +55,9 @@ const CHECKS: { find: Check; services: Module[] }[] = [
   { find: reviewsOverdue, services: ['care'] },
   { find: nobodyArranges, services: ['care'] },
   { find: nobodyReviews, services: ['care'] },
-  { find: moneyToCheck, services: ['finance'] },
-  { find: moneyToExplain, services: ['finance'] },
+  // Refunds, deposits and claims go on after giving is switched off.
+  { find: moneyToCheck, services: [] },
+  { find: moneyToExplain, services: [] },
 ];
 /** Money moves while giving is off or a mosque is suspended, so these use a door of their own. */
 const MONEY_TOPICS = ['money.arrived', 'money.changed'];
@@ -80,6 +81,7 @@ export class Worker {
   readonly database: WorkerDatabase;
   readonly boss: PgBoss;
   readonly money: Money;
+  private readonly payments: Payments;
   private readonly server: Server;
   private readonly telemetry: Telemetry;
   private stopping = false;
@@ -100,9 +102,10 @@ export class Worker {
       onError: (e) => log.warn({ error: e.name }, 'database connection lost'),
       ...(parts.now ? { now: parts.now } : {}),
     });
+    this.payments = new Payments(config);
     this.money = new Money({
       database: this.database,
-      payments: new Payments(config),
+      payments: this.payments,
       now: parts.now ?? (() => new Date()),
       settled: (outcome) => this.telemetry.count('money.settled', { outcome }),
       trouble: ({ mosqueId }, what, error) =>
@@ -220,7 +223,12 @@ export class Worker {
     if (!job.success) return { skipped: 'not_a_job' };
     const id = job.data.event;
     const at = await this.database.eventSite(id);
-    if (at && MONEY_TOPICS.includes(at.topic)) return this.moneyAt(at);
+    if (at && MONEY_TOPICS.includes(at.topic)) {
+      const ours = await this.moneySites();
+      return ours.some((s) => s.mosqueId === at.mosqueId)
+        ? this.moneyAt(at)
+        : { skipped: 'nothing_to_do' };
+    }
     const plan = await this.database.withEvent(id, async (tx) => {
       const handler = HANDLERS[tx.event.topic];
       return handler ? handler(tx, this.parts.config.STAFF_ORIGIN) : null;
@@ -291,10 +299,15 @@ export class Worker {
     return total;
   }
 
+  /** The other mode has other keys, and nothing of it may enter the book now. */
+  private moneySites() {
+    return this.database.moneySites(this.payments.test);
+  }
+
   /** Every minute: what waits in the book, and payment pages that should not be open. */
   async moneyRounds(): Promise<Record<string, number>> {
     const total: Record<string, number> = {};
-    const sites = await this.database.moneySites();
+    const sites = await this.moneySites();
     for (const mosqueId of new Set(sites.map((s) => s.mosqueId))) {
       const site = sites.find((s) => s.mosqueId === mosqueId);
       if (!site || this.stopping) break;
@@ -311,8 +324,10 @@ export class Worker {
   private async moneyAt(site: { orgId: string; mosqueId: string }) {
     const open = await this.database.sites('finance');
     const isOn = open.some((s) => s.mosqueId === site.mosqueId);
+    // First what has been paid, which needs nobody's answer. Many open pages take a while to close.
+    const posted = await this.money.post(site);
     const closed = await this.money.closePages(site, isOn);
-    return { ...(await this.money.post(site)), ...(closed ? { closed } : {}) };
+    return { ...posted, ...(closed ? { closed } : {}) };
   }
 
   /**
@@ -324,7 +339,7 @@ export class Worker {
     const days = now.getUTCHours() === 3 ? 29 : SIGNED_WAIT_DAYS;
     let found = 0;
     let failed = 0;
-    for (const site of await this.database.moneySites())
+    for (const site of await this.moneySites())
       try {
         found += await this.money.catchUp(site, days);
       } catch (error) {
