@@ -29,6 +29,11 @@ import { CommunityController } from './participation/community.controller.js';
 import { EventsService } from './content/events.service.js';
 import { MessagesService } from './participation/messages.service.js';
 import { ShiftsService } from './participation/shifts.service.js';
+import { ChildrenService } from './education/children.service.js';
+import { ClassesService } from './education/classes.service.js';
+import { EducationController } from './education/education.controller.js';
+import { GuardiansService } from './education/guardians.service.js';
+import { TeachingService } from './education/teaching.service.js';
 import { AppointmentsService } from './facilities/appointments.service.js';
 import { EquipmentService } from './facilities/equipment.service.js';
 import { OperationsController } from './facilities/operations.controller.js';
@@ -66,6 +71,7 @@ export class AppModule implements OnApplicationShutdown {
         ContentController,
         CommunityController,
         OperationsController,
+        EducationController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -82,6 +88,10 @@ export class AppModule implements OnApplicationShutdown {
         ShiftsService,
         MessagesService,
         AppointmentsService,
+        ClassesService,
+        ChildrenService,
+        TeachingService,
+        GuardiansService,
         RoomsService,
         EquipmentService,
         ReportService,

@@ -59,8 +59,8 @@ describe('the lessons of a class', () => {
     ]);
   });
 
-  it('never repeat a date and never leave the term', () => {
-    fc.assert(
+  it('never repeat a date and never leave the term', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 300 }),
         fc.integer({ min: 0, max: 120 }),

@@ -327,11 +327,11 @@ describe('E02 no list of children', () => {
       async (c) => {
         await c.query(`select set_config('app.actor_id', $1, true)`, [id.teacher]);
         await c.query('set local role mosque_api');
-        return (await c.query('select 1 from education.child')).rows;
+        return (await c.query('select 1 from education.child')).rowCount;
       },
       'education:teach',
     );
-    expect(rows).toEqual([]);
+    expect(rows).toBe(0);
   });
 });
 
@@ -600,9 +600,10 @@ describe('leaving', () => {
     const rows = async (table: string) =>
       Number(
         (
-          await t.admin.query(`select count(*) as n from education.${table} where mosque_id = $1`, [
-            IDS.a1,
-          ])
+          await t.admin.query<{ n: string }>(
+            `select count(*) as n from education.${table} where mosque_id = $1`,
+            [IDS.a1],
+          )
         ).rows[0]?.n,
       );
     await leave();

@@ -28,6 +28,9 @@ const event = {
   booking: null,
 };
 
+const child = { name: 'Child', pickup: 'Parent' };
+const check = { proof: 'other', phone: null, until: later.slice(0, 10) };
+
 /** One valid request per staff route. A new route without a sample fails the test below. */
 const BODIES: Record<string, unknown> = {
   'post /v1/network/operators': {
@@ -100,6 +103,38 @@ const BODIES: Record<string, unknown> = {
     people: 1,
   },
   'post /v1/mosques/{mosqueId}/shifts/{shiftId}/helpers/{helperId}': { decision: 'confirm' },
+  'post /v1/mosques/{mosqueId}/classes': {
+    name: 'Class',
+    place: 'Room',
+    firstDate: later.slice(0, 10),
+    lastDate: later.slice(0, 10),
+    weekdays: [1, 2, 3, 4, 5, 6, 7],
+    time: '17:00',
+    minutes: 60,
+    except: [],
+  },
+  'put /v1/mosques/{mosqueId}/classes/{classId}': { name: 'Class', place: 'Room' },
+  'post /v1/mosques/{mosqueId}/classes/{classId}/teachers': {
+    personId: IDS.a1,
+    until: later.slice(0, 10),
+  },
+  'post /v1/mosques/{mosqueId}/classes/{classId}/children': child,
+  'put /v1/mosques/{mosqueId}/children/{childId}': child,
+  'post /v1/mosques/{mosqueId}/children/{childId}/placement': { from: null, to: IDS.a1 },
+  'post /v1/mosques/{mosqueId}/introductions/search': { code: 'ABC234' },
+  'post /v1/mosques/{mosqueId}/children/{childId}/guardians': {
+    code: 'ABC234',
+    relation: 'parent',
+    ...check,
+  },
+  'post /v1/mosques/{mosqueId}/children/{childId}/guardians/{linkId}/renewal': check,
+  'put /v1/mosques/{mosqueId}/teaching/lessons/{lessonId}/register': {
+    marks: [{ childId: IDS.a1, mark: 'present' }],
+  },
+  'post /v1/mosques/{mosqueId}/teaching/classes/{classId}/children/{childId}/notes': {
+    audience: 'teachers',
+    body: 'Words',
+  },
   'post /v1/mosques/{mosqueId}/appointment-times': {
     kind: 'imam',
     place: 'Office',
@@ -174,6 +209,11 @@ const NO_BODY = new Set([
   'post /v1/mosques/{mosqueId}/rooms/{roomId}/closures/{closureId}/end',
   'post /v1/mosques/{mosqueId}/room-bookings/{bookingId}/cancellation',
   'post /v1/mosques/{mosqueId}/equipment/{itemId}/loans/{loanId}/return',
+  'post /v1/mosques/{mosqueId}/lessons/{lessonId}/cancellation',
+  'post /v1/mosques/{mosqueId}/classes/{classId}/teachers/{assignmentId}/end',
+  'post /v1/mosques/{mosqueId}/children/{childId}/guardians/{linkId}/end',
+  'post /v1/mosques/{mosqueId}/notes/{noteId}/withdrawal',
+  'post /v1/mosques/{mosqueId}/teaching/notes/{noteId}/withdrawal',
 ]);
 const key = (r: Route) => `${r.method} ${r.path}`;
 const staffRoutes = allRoutes.filter((r) => r.access === 'staff');

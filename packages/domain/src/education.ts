@@ -18,6 +18,9 @@ export type GuardianRelation = (typeof GUARDIAN_RELATIONS)[number];
 export const GUARDIAN_PROOFS = ['birth_record', 'court_order', 'council_letter', 'other'] as const;
 export type GuardianProof = (typeof GUARDIAN_PROOFS)[number];
 
+/** One teacher cannot know more children than this, and a register stays on one page. */
+export const LARGEST_CLASS = 60;
+
 /** Nobody keeps access to a child's records for longer than this without being checked again. */
 export const LONGEST_LINK_DAYS = 366;
 
