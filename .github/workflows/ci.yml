@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm build:packages
@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm build:packages
@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm build:packages
@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm audit --prod --audit-level high
@@ -68,7 +68,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm build:packages
