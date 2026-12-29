@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile
@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile
@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v6
         with: { node-version-file: .nvmrc }
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile
@@ -99,7 +99,7 @@ jobs:
     env:
       TOFU: docker run --rm -v ${{ github.workspace }}/infra:/infra ghcr.io/opentofu/opentofu:1.11 -chdir=/infra
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: $TOFU fmt -check -diff
       - run: $TOFU init -backend=false -input=false
       - run: $TOFU validate
