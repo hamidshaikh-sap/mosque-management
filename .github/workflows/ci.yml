@@ -37,7 +37,7 @@ jobs:
         with: { node-version-file: .nvmrc }
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm build:packages
-      - run: pnpm test
+      - run: pnpm check:tests
   browser:
     name: Browser and accessibility tests
     runs-on: ubuntu-latest

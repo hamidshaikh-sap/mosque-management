@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test --trace off",
+    "test": "pnpm --filter @mosque/web build && playwright test --trace off",
     "rehearse": "node rehearsal/run.ts"
   },
   "devDependencies": {
