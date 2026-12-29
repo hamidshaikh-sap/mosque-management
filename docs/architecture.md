@@ -69,6 +69,10 @@ A notice is written in English, then translated. Each language is approved separ
 
 The database decides, one request at a time for each date, and keeps the counts on the public copy of the date. The worker looks at the current state every minute, moves offers along the waiting list and sends the messages people chose. Nothing about a message is stored ahead of time, so there is nothing to call back ([decision 0008](decisions/0008-bookings-shifts-and-messages.md)).
 
+## Sharing a room
+
+An exclusion rule in the database refuses two bookings of one room that overlap, and a request counts as a booking until someone answers it. A closed room takes no new booking and keeps those it had. The monthly review reads counts, hides every group of one to nine people, and is never stored ([decision 0009](decisions/0009-rooms-appointments-and-totals.md)).
+
 ## Public answers
 
 Public pages carry an `ETag` made from the answer itself and `Cache-Control: public, no-cache`: a cache may keep a copy but must ask before each use, so a correction is never hidden. Directory answers move with the clock and can hold a searched district, so they are not stored. A withdrawn day or an expired source answers 410, a day nobody approved answers 404, and neither is stored.

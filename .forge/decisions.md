@@ -12,3 +12,7 @@ Append-only — supersede an old choice with a NEW entry (`forge decide`), never
 - **D-0008** (2026-12-29): One reserve() function serves the counter and the website — two code paths for the same rule would drift, and people would hear different answers
 - **D-0009** (2026-12-29): The worker looks at the current state every minute instead of queueing one job for each message — a withdrawn choice, a cancelled date or a passed time then needs no job to be found and stopped
 - **D-0010** (2026-12-29): People choose messages per operator, subject and channel, and all are off at first — the operator is the one legally responsible, and silence is not consent
+- **D-0011** (2026-12-29): The caretaker decides who gets a room and may approve their own request — it is about sharing a hall, and a request holds the room so nobody waits for one that is gone (docs/decisions/0009)
+- **D-0012** (2026-12-29): Closing a room marks its bookings and cancels none — a person decides who moves, and the mark is worked out from the closure so it cannot go stale
+- **D-0013** (2026-12-29): No funeral kind and no reason field exist for appointments — a family in need calls, and what is never asked cannot leak
+- **D-0014** (2026-12-29): The monthly review is worked out on opening, only for months that ended, with groups of one to nine hidden together with their total — nothing about one person can be read or subtracted

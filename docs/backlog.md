@@ -73,11 +73,11 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 
 | Item | What it is                                                              | Check that proves it                      | State |
 | ---- | ----------------------------------------------------------------------- | ----------------------------------------- | ----- |
-| O01  | Rooms, blocked dates and approval                                       | The database refuses overlapping bookings | Open  |
-| O02  | Equipment inventory and loans                                           | An item cannot be lent twice at once      | Open  |
-| O03  | Maintenance from report to closure                                      | Closing a room flags its bookings         | Open  |
-| O04  | Nikah, imam and visit appointments, with an urgent janazah phone number | Janazah never needs a form                | Open  |
-| O05  | Aggregate reports for the committee                                     | Groups below the threshold are suppressed | Open  |
+| O01  | Rooms, blocked dates and approval                                       | The database refuses overlapping bookings | Built |
+| O02  | Equipment inventory and loans                                           | An item cannot be lent twice at once      | Built |
+| O03  | Maintenance from report to closure                                      | Closing a room flags its bookings         | Built |
+| O04  | Nikah, imam and visit appointments, with an urgent janazah phone number | Janazah never needs a form                | Built |
+| O05  | Aggregate reports for the committee                                     | Groups below the threshold are suppressed | Built |
 
 ## Education
 

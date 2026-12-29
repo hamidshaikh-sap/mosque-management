@@ -35,7 +35,7 @@ Software cannot tick these boxes. Each needs a named person, a date and evidence
 ## Before each optional service
 
 - [ ] **Community:** privacy review, someone at the mosque who agrees with the [waiting-list policy](decisions/0008-bookings-shifts-and-messages.md) shown to people, and a test message to a real inbox and a real phone.
-- [ ] **Operations:** a named owner for rooms, equipment and maintenance.
+- [ ] **Operations:** a named owner for rooms, equipment and maintenance. An urgent number that someone answers day and night, tested by calling it, before the appointment page shows it for funerals. A second person who reads each [monthly review](decisions/0009-rooms-appointments-and-totals.md) before it is shared.
 - [ ] **Education:** the safeguarding lead signs off guardian checks and pickup rules for the right UK nation.
 - [ ] **Private help:** staffed hours, an escalation route and an appeal reviewer.
 - [ ] **Finance:** legal recipient, trustee approval, merchant account, bank destination, Gift Aid scope and restricted fund rules, for each charity separately.

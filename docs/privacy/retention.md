@@ -6,26 +6,29 @@ These are working defaults, not legal advice. Each operator confirms or changes 
 
 The worker clears these every hour. The database refuses to delete a record sooner, even if the worker's clock or code is wrong.
 
-| Record                              | Personal data                                      | Removed                                           |
-| ----------------------------------- | -------------------------------------------------- | ------------------------------------------------- |
-| Sessions                            | Which person, and when they signed in              | 1 day after the session ends                      |
-| Unfinished sign-ins                 | None                                               | 1 day after they expire                           |
-| Invitations                         | Invited email address                              | 90 days after use, cancelling or expiry           |
-| Saved answers for repeated requests | May include staff names                            | 2 days                                            |
-| Events already handed to the worker | Record numbers only                                | 30 days                                           |
-| Record of messages                  | Which person, topic and result; never the text     | 180 days                                          |
-| Bookings, waiting list and shifts   | Which person, or the name and number a caller gave | 90 days after the event or shift. The totals stay |
+| Record                              | Personal data                                                      | Removed                                           |
+| ----------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------- |
+| Sessions                            | Which person, and when they signed in                              | 1 day after the session ends                      |
+| Unfinished sign-ins                 | None                                                               | 1 day after they expire                           |
+| Invitations                         | Invited email address                                              | 90 days after use, cancelling or expiry           |
+| Saved answers for repeated requests | May include staff names                                            | 2 days                                            |
+| Events already handed to the worker | Record numbers only                                                | 30 days                                           |
+| Record of messages                  | Which person, topic and result; never the text                     | 180 days                                          |
+| Bookings, waiting list and shifts   | Which person, or the name and number a caller gave                 | 90 days after the event or shift. The totals stay |
+| Appointments                        | Which person, or the name and number a caller gave. Never a reason | 90 days after the time. That it was taken stays   |
+| Equipment on loan                   | Who borrowed it, and their number                                  | 90 days after it came back. Until then it stays   |
 
 These stay until an operator decides otherwise:
 
-| Record                                     | Why it is kept                                                         |
-| ------------------------------------------ | ---------------------------------------------------------------------- |
-| Published times, approvals and withdrawals | They show who approved what a congregation saw                         |
-| Audit record                               | It must survive the account it describes. It holds no message text     |
-| Staff names, addresses and access records  | Needed to read the two lists above. Access ends at once when revoked   |
-| Members' names and addresses               | Needed for sign-in. An account exists only after someone signs in      |
-| Message choices, including "stop"          | A choice to stop must be remembered, or messages would start again     |
-| Browsers that asked for notifications      | Removed when switched off, when the account closes, or when it is gone |
+| Record                                     | Why it is kept                                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Published times, approvals and withdrawals | They show who approved what a congregation saw                                                        |
+| Room bookings, closures and repairs        | They show what was used and what keeps breaking. They name staff, and hold the short text staff wrote |
+| Audit record                               | It must survive the account it describes. It holds no message text                                    |
+| Staff names, addresses and access records  | Needed to read the two lists above. Access ends at once when revoked                                  |
+| Members' names and addresses               | Needed for sign-in. An account exists only after someone signs in                                     |
+| Message choices, including "stop"          | A choice to stop must be remembered, or messages would start again                                    |
+| Browsers that asked for notifications      | Removed when switched off, when the account closes, or when it is gone                                |
 
 ## In backups
 
