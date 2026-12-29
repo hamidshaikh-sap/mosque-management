@@ -548,6 +548,50 @@ describe('the charity behind the money', () => {
     await decide('recipient', await charity({ providerAccount: 'acct_ExampleNew3' }));
   });
 
+  it('asks the mode of the account in use, not of the first one', async () => {
+    // The book opened in test mode and went to real money while it was empty.
+    await decide('recipient', await charity({ ...next, test: false }));
+    await start({ aid: false });
+    await decide('recipient', await charity({ providerAccount: 'acct_ExampleNew2', test: false }));
+    const test = await charity({ providerAccount: 'acct_ExampleNew3' });
+    expect(await refusal(decide('recipient', test))).toBe('recipient_other_mode');
+  });
+
+  it.each([
+    [
+      'a payment message',
+      () =>
+        db.withProvider('acct_Examplea1', true, (tx) =>
+          tx.db.insert(event).values({
+            ...here(tx),
+            id: 'evt_1',
+            account: 'acct_Examplea1',
+            type: 'x',
+            facts: {},
+            happenedAt: tx.now,
+            receivedAt: tx.now,
+          }),
+        ),
+    ],
+    [
+      'a deposit',
+      () =>
+        money((tx) =>
+          tx.db.insert(deposit).values({
+            ...here(tx),
+            id: 'po_1',
+            pence: 100,
+            arrivesOn: day(tx.now),
+            seenAt: tx.now,
+          }),
+        ),
+    ],
+  ])('keeps its mode once the book holds only %s', async (_what, arrives) => {
+    await arrives();
+    const real = await charity({ ...next, test: false });
+    expect(await refusal(decide('recipient', real))).toBe('recipient_other_mode');
+  });
+
   it('ends the account before it, and one waits at a time', async () => {
     const row = await charity(next);
     expect(await refusal(charity({ providerAccount: 'acct_ExampleNew2' }))).toBe(
@@ -932,7 +976,15 @@ describe('a Gift Aid declaration', () => {
       for (const bad of ['=1+1', '+44', '-1', '@x'])
         expect(await add({ [field]: bad }), `${field} ${bad}`).toBe('declaration_plain');
       // Each of these starts another cell or row where the schedule is pasted, or is a card number.
-      for (const bad of ['7\t=1+1', '7\nMr', '7\rMr', 'a\u0085b', 'a\u2028b', '4242 4242-42424242'])
+      for (const bad of [
+        '7\t=1+1',
+        '7\nMr',
+        '7\rMr',
+        'a\u0085b',
+        'a\u2028b',
+        'a\u2029b',
+        '4242 4242-42424242',
+      ])
         expect(await add({ [field]: bad }), `${field} ${bad}`).toBe('declaration_one_cell');
     }
     expect(await add({ house: '7', title: 'Mr\tx' })).toBe('declaration_one_cell');
@@ -1074,7 +1126,7 @@ describe('F03: what the payment company signed', () => {
       ).then((r) => r.rowCount);
     expect(await explain('evt_1')).toBe(0);
     expect(await settle('evt_1', 'set_aside')).toBe('allowed');
-    for (const nothing of ['...', 'Fine', '12 34', '?? !!'])
+    for (const nothing of ['...', 'Fine', '12 34', '?? !!', 'a b', '“” ‘’'])
       expect(await refusal(explain('evt_1', { explanation: nothing })), nothing).toBe('event_says');
     expect(await settle('evt_1', 'done')).toBe('23001');
     expect(await settle('evt_1', 'explained'), 'a program').toBe('event_explained');
@@ -1408,6 +1460,18 @@ describe('F05: a Gift Aid claim', () => {
     await back(g, 1);
     expect(await refusal(decide('claim', own))).toBe('claim_out_of_date');
     await decide('claim', own, { no: 'A gift went back' });
+  });
+
+  it('is not approved once a declaration in it is withdrawn', async () => {
+    const g = await paid();
+    const row = await newClaim();
+    await prepares((tx) =>
+      tx.db
+        .update(declaration)
+        .set({ cancelledAt: tx.now, cancelledBy: tx.actor.personId })
+        .where(eq(declaration.id, g.id)),
+    );
+    expect(await refusal(decide('claim', row))).toBe('claim_out_of_date');
   });
 
   it('sees a refund that arrives at the very moment of the approval', async () => {
@@ -1936,6 +2000,62 @@ describe('F06: bank statements', () => {
     await decide('statement', s.id, { who: 'both' });
   });
 
+  it('take no name from the caller for who finished or answered them', async () => {
+    expect(await refusal(enter({ readyBy: id.tess }, []))).toBe('23001');
+    const { id: statementId } = await enter({}, []);
+    await prepares((tx) =>
+      tx.db.insert(statementLine).values({
+        ...here(tx),
+        statementId,
+        onDay: '2027-07-05',
+        text: 'EXAMPLE',
+        pence: 1,
+        answeredBy: id.rita,
+      }),
+    );
+    const { rows } = await t.admin.query('select answered_by from finance.statement_line');
+    expect(rows).toEqual([{ answered_by: null }]);
+  });
+
+  it('forget who finished them when they go back', async () => {
+    const s = await enter({}, []);
+    await ready(s.id);
+    const finished = async () =>
+      (await t.admin.query<{ by: string | null }>('select ready_by as by from finance.statement'))
+        .rows[0]?.by;
+    expect(await finished()).toBe(id.tess);
+    await move(s.id, { readyAt: null, note: 'Look again' }, reviews);
+    expect(await finished()).toBeNull();
+  });
+
+  it('keep who answered a line when the same answer is saved again', async () => {
+    const d = await bank([await paid()]);
+    const s = await enter({}, [['2027-07-05', d.pence]]);
+    const [only = ''] = s.lines;
+    expect(await match(only, { journalId: d.journal }, 'both')).toBe('allowed');
+    expect(await match(only, { journalId: d.journal })).toBe('allowed');
+    expect(await ready(s.id)).toBe('allowed');
+    expect(await refusal(decide('statement', s.id, { who: 'both' }))).toBe('statement_worked_on');
+  });
+
+  it('count only the work on the statement that is approved', async () => {
+    // "both" explains a line and an entry in July, then only reviews August.
+    const d = await bank([await paid()]);
+    const july = await enter({}, [['2027-07-05', 10]]);
+    await match(july.lines[0] ?? '', { explanation: 'Interest from the bank' }, 'both');
+    expect(await leave(july.id, d.journal, 'both')).toBe('allowed');
+    expect(await ready(july.id)).toBe('allowed');
+    await decide('statement', july.id);
+    await moveTo(new Date('2027-08-05T12:00:00Z'));
+    const august = await enter(
+      { fromOn: '2027-07-06', toOn: '2027-07-31', openingPence: 10, closingPence: 10 },
+      [],
+    );
+    expect(await leave(august.id, d.journal)).toBe('allowed');
+    expect(await ready(august.id)).toBe('allowed');
+    await decide('statement', august.id, { who: 'both' });
+  });
+
   it('are not closed by explanations that say nothing', async () => {
     // The book says that £97.00 arrived. The bank shows £90.00.
     const d = await bank([await paid()]);
@@ -2114,6 +2234,10 @@ describe('who sees money', () => {
       IDS.a1,
     ]);
     expect(await shown()).toEqual([1, 2, 1]);
+    // A page says when the account is only a rehearsal.
+    expect(
+      await db.publicRead((tx) => tx.select({ test: recipient.test }).from(recipient)),
+    ).toEqual([{ test: true }]);
     await stop();
     await close(at.a1.zakat);
     expect(await shown()).toEqual([0, 1, 1]);
@@ -2132,6 +2256,17 @@ describe('who sees money', () => {
       expect(await refusal(db.publicRead((tx) => tx.select({ x: table.id }).from(table)))).toBe(
         '42501',
       );
+  });
+
+  it('lets the worker see an operator only to find the mosques that are open', async () => {
+    const open = async () => (await worker.sites('finance')).map((s) => s.mosqueId);
+    expect(await open()).toContain(IDS.a1);
+    for (const scope of ['job', 'round', 'money', 'cleanup', ''])
+      expect(await asWorker(scope, 'select id from registry.organisation'), scope).toBe(0);
+    await t.admin.query(`update registry.organisation set status = 'suspended' where id = $1`, [
+      siteOf('a1').orgId,
+    ]);
+    expect(await open()).not.toContain(IDS.a1);
   });
 
   it('is the worker for the accounts of every mosque, open or not', async () => {
@@ -2185,6 +2320,13 @@ describe('how long it is kept', () => {
     expect(await clean()).toMatchObject({ declarations: 1 });
     // The book stays, and names nobody.
     expect(await count('gift')).toBe(1);
+  });
+
+  it('is kept for as long as a claim with it waits for its approval', async () => {
+    await paid();
+    await newClaim();
+    await age('declaration', 'given_at', '9 years');
+    expect(await clean()).toMatchObject({ declarations: 0 });
   });
 
   it('is seven years after the claim, and longer while HMRC asks', async () => {
