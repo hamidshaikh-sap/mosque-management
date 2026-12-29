@@ -5,10 +5,19 @@ import type { ShiftInput } from '@mosque/contracts';
 import { Database, once, type Credential, type SiteTx } from '@mosque/db';
 import { helper, shift, type HelperStatus } from '@mosque/db/schema/participation';
 import { person } from '@mosque/db/schema/registry';
-import { resolveLocalTime } from '@mosque/domain';
 import { ApiProblem, notFound } from '../http/problem.js';
-import { decodeCursor, pageOf, UUID } from '../registry/shared.js';
-import { asMember, DATE_CURSOR, datePage, ruleOf, siteNames, type Paging } from './shared.js';
+import {
+  asMember,
+  chosenTime,
+  DATE_CURSOR,
+  datePage,
+  decodeCursor,
+  pageOf,
+  ruleOf,
+  siteNames,
+  UUID,
+  type Paging,
+} from '../registry/shared.js';
 
 type ShiftRow = typeof shift.$inferSelect;
 const ACTIVE: HelperStatus[] = ['asked', 'confirmed'];
@@ -22,7 +31,7 @@ export class ShiftsService {
   // For yourself
 
   open(credential: Credential, slug: string, paging: Paging) {
-    return asMember(this.database, credential, slug, async (tx) => {
+    return asMember(this.database, credential, slug, 'community', async (tx) => {
       const { page, nextCursor } = await coming(tx, paging);
       const mine = page.length
         ? await tx.db
@@ -68,7 +77,7 @@ export class ShiftsService {
   }
 
   async ask(credential: Credential, input: { slug: string; shiftId: string }) {
-    const row = await asMember(this.database, credential, input.slug, async (tx) => {
+    const row = await asMember(this.database, credential, input.slug, 'community', async (tx) => {
       const found = await findShift(tx, input.shiftId);
       const personId = tx.actor.personId;
       const [existing] = await tx.db
@@ -151,23 +160,7 @@ export class ShiftsService {
   ) {
     return this.staff(credential, mosqueId, async (tx) => {
       const result = await once(tx, { key, route: 'createShift', body: input }, async () => {
-        const start = resolveLocalTime(input.date, input.time);
-        if (!start.ok)
-          throw new ApiProblem(422, 'invalid_time', 'This time cannot be used on that day.', [
-            {
-              path: start.problem.code === 'offset_required' ? 'time.offset' : 'time',
-              code: start.problem.code,
-              message:
-                start.problem.code === 'offset_required'
-                  ? 'The clocks go back that night and this time happens twice. Say which one.'
-                  : 'This time does not exist on that day.',
-            },
-          ]);
-        const startsAt = new Date(start.value.instant);
-        if (startsAt <= tx.now)
-          throw new ApiProblem(422, 'invalid_time', 'This time has passed.', [
-            { path: 'date', message: 'Choose a time that is still to come.' },
-          ]);
+        const startsAt = chosenTime(tx, input.date, input.time);
         const [row] = await tx.db
           .insert(shift)
           .values({

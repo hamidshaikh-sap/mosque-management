@@ -8,15 +8,16 @@ import { occurrence as publicDate } from '@mosque/db/schema/pub';
 import { person } from '@mosque/db/schema/registry';
 import { eventDates, type EventProblem } from '@mosque/domain';
 import { ApiProblem, notFound, type Issue } from '../http/problem.js';
-import { decodeCursor, pageOf, UUID } from '../registry/shared.js';
 import {
   DATE_CURSOR,
   datePage,
-  eventDate,
+  decodeCursor,
+  pageOf,
   siteBySlug,
-  type Language,
+  UUID,
   type Paging,
-} from '../participation/shared.js';
+} from '../registry/shared.js';
+import { eventDate, type Language } from '../participation/shared.js';
 
 type Input = z.output<typeof EventInput>;
 type EventRow = typeof event.$inferSelect;

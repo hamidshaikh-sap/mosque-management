@@ -1,4 +1,13 @@
-import { ApiProblem } from '../http/problem.js';
+import { Database, type Credential, type Module, type SiteTx, type Tx } from '@mosque/db';
+import { site } from '@mosque/db/schema/pub';
+import { resolveLocalTime, type TimeInput } from '@mosque/domain';
+import { eq, inArray } from 'drizzle-orm';
+import { ApiProblem, notFound } from '../http/problem.js';
+
+export interface Paging {
+  cursor?: string | undefined;
+  limit: number;
+}
 
 const isUnique = (error: unknown): boolean => {
   for (let e = error; e instanceof Error; e = e.cause)
@@ -39,4 +48,88 @@ export function pageOf<T extends { id: string }>(
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return { rows: page, nextCursor: rows.length > limit && last ? encodeCursor(last.id) : null };
+}
+
+/** Lists by date need the date and the number, because two events can start together. */
+export const DATE_CURSOR = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z [0-9a-f-]{36}$/;
+export const datePage = <T extends { startsAt: Date }>(
+  rows: T[],
+  limit: number,
+  idOf: (row: T) => string,
+) => {
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    page,
+    nextCursor:
+      rows.length > limit && last
+        ? Buffer.from(`${last.startsAt.toISOString()} ${idOf(last)}`).toString('base64url')
+        : null,
+  };
+};
+
+export async function siteBySlug(db: Tx, slug: string) {
+  const [row] = await db.select().from(site).where(eq(site.slug, slug));
+  if (!row) throw notFound('This mosque');
+  return row;
+}
+
+/** A member acting at one listed mosque with this service switched on. */
+export async function asMember<T>(
+  database: Database,
+  credential: Credential,
+  slug: string,
+  module: Module,
+  fn: (tx: SiteTx) => Promise<T>,
+): Promise<T> {
+  const { mosqueId } = await database.publicRead((db) => siteBySlug(db, slug));
+  return database.withSelf(credential, mosqueId, module, fn);
+}
+
+/** Names of listed mosques. One that is not listed now has no name here. */
+export async function siteNames(database: Database, mosqueIds: string[]) {
+  const ids = [...new Set(mosqueIds)];
+  if (ids.length === 0) return new Map<string, { slug: string; name: string }>();
+  const rows = await database.publicRead((db) =>
+    db
+      .select({ id: site.mosqueId, slug: site.slug, name: site.name })
+      .from(site)
+      .where(inArray(site.mosqueId, ids)),
+  );
+  return new Map(rows.map((r) => [r.id, { slug: r.slug, name: r.name }]));
+}
+
+/** The database's own name for the rule that refused, if a rule did. */
+export function ruleOf(error: unknown): string | null {
+  for (let e = error; e instanceof Error; e = e.cause) {
+    const name = (e as { constraint?: unknown }).constraint;
+    if (typeof name === 'string') return name;
+  }
+  return null;
+}
+
+/**
+ * A date and time that a person chose on the mosque's own clock, and that is still to come. With
+ * `orNow`, one that has passed becomes this moment instead of a refusal.
+ */
+export function chosenTime(tx: SiteTx, date: string, time: TimeInput, orNow = false): Date {
+  const found = resolveLocalTime(date, time);
+  if (!found.ok)
+    throw new ApiProblem(422, 'invalid_time', 'This time cannot be used on that day.', [
+      {
+        path: found.problem.code === 'offset_required' ? 'time.offset' : 'time',
+        code: found.problem.code,
+        message:
+          found.problem.code === 'offset_required'
+            ? 'The clocks go back that night and this time happens twice. Say which one.'
+            : 'This time does not exist on that day.',
+      },
+    ]);
+  const at = new Date(found.value.instant);
+  if (at <= tx.now && orNow) return tx.now;
+  if (at <= tx.now)
+    throw new ApiProblem(422, 'invalid_time', 'This time has passed.', [
+      { path: 'date', message: 'Choose a time that is still to come.' },
+    ]);
+  return at;
 }

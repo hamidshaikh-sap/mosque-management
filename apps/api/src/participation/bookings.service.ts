@@ -5,19 +5,18 @@ import { registration, type RegistrationStatus } from '@mosque/db/schema/partici
 import { occurrence } from '@mosque/db/schema/pub';
 import { person } from '@mosque/db/schema/registry';
 import { ApiProblem, notFound } from '../http/problem.js';
-import { decodeCursor, pageOf, UUID } from '../registry/shared.js';
 import {
   asMember,
   DATE_CURSOR,
   datePage,
-  eventDate,
-  findDate,
+  decodeCursor,
+  pageOf,
   ruleOf,
   siteNames,
-  type DateRow,
-  type Language,
+  UUID,
   type Paging,
-} from './shared.js';
+} from '../registry/shared.js';
+import { eventDate, findDate, type DateRow, type Language } from './shared.js';
 
 type BookingRow = typeof registration.$inferSelect;
 type Who =
@@ -68,7 +67,7 @@ export class BookingsService {
     language: Language,
   ) {
     const attempt = () =>
-      asMember(this.database, credential, input.slug, async (tx) => {
+      asMember(this.database, credential, input.slug, 'community', async (tx) => {
         const personId = tx.actor.personId;
         const result = await once(tx, { key, route: 'book', body: input }, async () => {
           // Wait for this person's own cancellation or twin request, then look at what is left.

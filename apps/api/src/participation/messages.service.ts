@@ -7,7 +7,7 @@ import { consent, device, organisation } from '@mosque/db/schema/registry';
 import type { MessageChannel, MessageTopic } from '@mosque/domain';
 import { CONFIG, type Config } from '../config.js';
 import { notFound } from '../http/problem.js';
-import { siteBySlug } from './shared.js';
+import { siteBySlug } from '../registry/shared.js';
 
 const MOST_DEVICES = 10;
 
