@@ -102,7 +102,7 @@ These continue when the service is switched off or the mosque is suspended, beca
 3. A deposit that the bank refuses is booked back. [Its money returns to the balance](https://docs.stripe.com/reports/reporting-categories) and is in a later deposit.
 4. Deposits must stay automatic. [The company cannot list what is inside a deposit that somebody asks for by hand](https://docs.stripe.com/payouts/reconciliation), so such a one is set aside for a person.
 
-Staff get a short email, once a day and in the daytime, while something waits for the reviewer, or a message or an old deposit needs an explanation. It names no amount, fund or donor. It is sent also while giving is switched off. It is not sent while the mosque or its operator is suspended, when nobody there can approve or explain anything.
+Staff get a short email, once a day and in the daytime, while something waits for the reviewer, or a message or an old deposit needs an explanation. It names no amount, fund or donor. The emails about one deposit end 30 days after it arrived, because some deposits can never enter the book, and the page goes on showing it. The email is sent also while giving is switched off. It is not sent while the mosque or its operator is suspended, when nobody there can approve or explain anything.
 
 ## The pages
 
