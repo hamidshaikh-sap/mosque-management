@@ -211,42 +211,6 @@
         ],
         "additionalProperties": false
       },
-      "VisitInfo": {
-        "type": "object",
-        "properties": {
-          "mainEntrance": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "womensEntrance": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "stepFreeRoute": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "parking": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "firstVisit": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000
-          },
-          "urgentContact": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          }
-        },
-        "additionalProperties": false
-      },
       "SiteInput": {
         "type": "object",
         "properties": {
@@ -402,6 +366,48 @@
           "nation",
           "privacyContact"
         ],
+        "additionalProperties": false
+      },
+      "VisitInfo": {
+        "type": "object",
+        "properties": {
+          "mainEntrance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "womensEntrance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "stepFreeRoute": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "parking": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "firstVisit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "urgentContact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "officeHours": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "When someone is in the office, and what to do at other times."
+          }
+        },
         "additionalProperties": false
       },
       "Facilities": {
@@ -1234,49 +1240,6 @@
         ],
         "additionalProperties": false
       },
-      "SiteProfileUpdate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "locality": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "outward": {
-            "type": "string",
-            "pattern": "^[A-Z]{1,2}\\d[A-Z\\d]?$"
-          },
-          "address": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "phone": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 30
-          },
-          "languages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Language"
-            },
-            "minItems": 1
-          },
-          "facilities": {
-            "$ref": "#/components/schemas/Facilities"
-          },
-          "visit": {
-            "$ref": "#/components/schemas/VisitInfo"
-          }
-        },
-        "additionalProperties": false
-      },
       "ImportResult": {
         "type": "object",
         "properties": {
@@ -1397,6 +1360,49 @@
           "zone",
           "slots"
         ],
+        "additionalProperties": false
+      },
+      "SiteProfileUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "locality": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "outward": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,2}\\d[A-Z\\d]?$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "minItems": 1
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/Facilities"
+          },
+          "visit": {
+            "$ref": "#/components/schemas/VisitInfo"
+          }
+        },
         "additionalProperties": false
       },
       "Notice": {
@@ -1528,6 +1534,58 @@
         ],
         "additionalProperties": false
       },
+      "ResolvedDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "sunrise": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occasion": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Occasion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hijriLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResolvedSlot"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "zone",
+          "sunrise",
+          "occasion",
+          "hijriLabel",
+          "slots"
+        ],
+        "additionalProperties": false
+      },
       "PublicSite": {
         "type": "object",
         "properties": {
@@ -1590,126 +1648,6 @@
           "facilities",
           "visit",
           "services"
-        ],
-        "additionalProperties": false
-      },
-      "ResolvedDay": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "zone": {
-            "type": "string"
-          },
-          "sunrise": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ResolvedTime"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "occasion": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Occasion"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "hijriLabel": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "slots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ResolvedSlot"
-            }
-          }
-        },
-        "required": [
-          "date",
-          "zone",
-          "sunrise",
-          "occasion",
-          "hijriLabel",
-          "slots"
-        ],
-        "additionalProperties": false
-      },
-      "SiteProfile": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orgId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "name": {
-            "type": "string"
-          },
-          "locality": {
-            "type": "string"
-          },
-          "outward": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "languages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Language"
-            }
-          },
-          "facilities": {
-            "$ref": "#/components/schemas/Facilities"
-          },
-          "visit": {
-            "$ref": "#/components/schemas/VisitInfo"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "listed",
-              "suspended"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "orgId",
-          "slug",
-          "name",
-          "locality",
-          "outward",
-          "address",
-          "phone",
-          "languages",
-          "facilities",
-          "visit",
-          "status"
         ],
         "additionalProperties": false
       },
@@ -1895,6 +1833,74 @@
         "required": [
           "today",
           "approvedThrough"
+        ],
+        "additionalProperties": false
+      },
+      "SiteProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locality": {
+            "type": "string"
+          },
+          "outward": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            }
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/Facilities"
+          },
+          "visit": {
+            "$ref": "#/components/schemas/VisitInfo"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "listed",
+              "suspended"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "orgId",
+          "slug",
+          "name",
+          "locality",
+          "outward",
+          "address",
+          "phone",
+          "languages",
+          "facilities",
+          "visit",
+          "status"
         ],
         "additionalProperties": false
       },
@@ -3568,6 +3574,1159 @@
           "decision"
         ],
         "additionalProperties": false
+      },
+      "OpenTime": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AppointmentKind"
+          },
+          "place": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "place",
+          "startsAt",
+          "endsAt"
+        ],
+        "additionalProperties": false
+      },
+      "AppointmentKind": {
+        "type": "string",
+        "enum": [
+          "nikah",
+          "imam",
+          "visit"
+        ]
+      },
+      "MyAppointment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AppointmentStatus"
+          },
+          "people": {
+            "type": "integer"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "slug": {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Null while the mosque is not listed."
+          },
+          "time": {
+            "$ref": "#/components/schemas/OpenTime"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "people",
+          "phone",
+          "site",
+          "time"
+        ],
+        "additionalProperties": false
+      },
+      "AppointmentStatus": {
+        "type": "string",
+        "enum": [
+          "booked",
+          "cancelled",
+          "released"
+        ],
+        "description": "Released: the office withdrew the time."
+      },
+      "AppointmentRequest": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "timeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "people": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many people come."
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
+          }
+        },
+        "required": [
+          "slug",
+          "timeId",
+          "people",
+          "phone"
+        ],
+        "additionalProperties": false
+      },
+      "StaffTime": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AppointmentKind"
+          },
+          "place": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withdrawn": {
+            "type": "boolean"
+          },
+          "visitors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "people": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "booked",
+                    "released"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "phone",
+                "people",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Who comes. After a withdrawal: who had the time and may need a call."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "place",
+          "startsAt",
+          "endsAt",
+          "withdrawn",
+          "visitors"
+        ],
+        "additionalProperties": false
+      },
+      "AppointmentTimesInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AppointmentKind"
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "time": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 240
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24,
+            "description": "How many times to offer, one after the other."
+          }
+        },
+        "required": [
+          "kind",
+          "place",
+          "date",
+          "time",
+          "minutes",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "CounterAppointment": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
+          },
+          "people": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many people come."
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "people"
+        ],
+        "additionalProperties": false
+      },
+      "StaffRoom": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "holds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 20000,
+            "description": "How many people it holds. Null when nobody has checked."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inUse": {
+            "type": "boolean"
+          },
+          "closures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "from": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "until": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "Null while nobody knows."
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "by": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "from",
+                "until",
+                "reason",
+                "by"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Now and later."
+          },
+          "clashes": {
+            "type": "integer",
+            "description": "Coming bookings that fall in a closure and need another room or time."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "holds",
+          "notes",
+          "inUse",
+          "closures",
+          "clashes"
+        ],
+        "additionalProperties": false
+      },
+      "RoomInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "holds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 20000,
+            "description": "How many people it holds. Null when nobody has checked."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "name",
+          "holds",
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "RoomUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "holds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 20000,
+            "description": "How many people it holds. Null when nobody has checked."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "inUse": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "holds",
+          "notes",
+          "inUse"
+        ],
+        "additionalProperties": false
+      },
+      "ClosureInput": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "time": {
+                "$ref": "#/components/schemas/TimeInput"
+              }
+            },
+            "required": [
+              "date",
+              "time"
+            ],
+            "additionalProperties": false
+          },
+          "until": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "date": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "time": {
+                "$ref": "#/components/schemas/TimeInput"
+              }
+            },
+            "required": [
+              "date",
+              "time"
+            ],
+            "additionalProperties": false,
+            "description": "Null while nobody knows."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "from",
+          "until",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "RoomBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "room": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "approved",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "askedBy": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the room is closed at that time. This booking needs another room or time."
+          }
+        },
+        "required": [
+          "id",
+          "room",
+          "purpose",
+          "startsAt",
+          "endsAt",
+          "status",
+          "askedBy",
+          "mine",
+          "closed"
+        ],
+        "additionalProperties": false
+      },
+      "RoomBookingInput": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "time": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "roomId",
+          "purpose",
+          "date",
+          "time",
+          "minutes"
+        ],
+        "additionalProperties": false
+      },
+      "RoomDecision": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "decline",
+              "cancel"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "StaffItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "keptAt": {
+            "type": "string"
+          },
+          "inUse": {
+            "type": "boolean"
+          },
+          "loan": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "borrower": {
+                "type": "string"
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dueOn": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "overdue": {
+                "type": "boolean"
+              },
+              "lentAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "borrower",
+              "phone",
+              "dueOn",
+              "overdue",
+              "lentAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "keptAt",
+          "inUse",
+          "loan"
+        ],
+        "additionalProperties": false
+      },
+      "ItemInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "keptAt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "name",
+          "keptAt"
+        ],
+        "additionalProperties": false
+      },
+      "ItemUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "keptAt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "inUse": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "keptAt",
+          "inUse"
+        ],
+        "additionalProperties": false
+      },
+      "LoanInput": {
+        "type": "object",
+        "properties": {
+          "borrower": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
+          },
+          "dueOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          }
+        },
+        "required": [
+          "borrower",
+          "phone",
+          "dueOn"
+        ],
+        "additionalProperties": false
+      },
+      "Repair": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "danger": {
+            "type": "boolean"
+          },
+          "barrier": {
+            "type": "boolean"
+          },
+          "about": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the room or item."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "assigned",
+              "closed"
+            ]
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reportedBy": {
+            "type": "string"
+          },
+          "assignedTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "detail",
+          "danger",
+          "barrier",
+          "about",
+          "status",
+          "reportedAt",
+          "reportedBy",
+          "assignedTo",
+          "outcome",
+          "closedAt"
+        ],
+        "additionalProperties": false
+      },
+      "RepairInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "danger": {
+            "type": "boolean",
+            "description": "Somebody could be hurt."
+          },
+          "barrier": {
+            "type": "boolean",
+            "description": "It keeps someone from getting in or taking part."
+          },
+          "roomId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "title",
+          "detail",
+          "danger",
+          "barrier",
+          "roomId",
+          "itemId"
+        ],
+        "additionalProperties": false
+      },
+      "RepairAssignment": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "RepairClosure": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
+      "MonthlyReport": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/Month"
+          },
+          "events": {
+            "type": "object",
+            "properties": {
+              "held": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cancelled": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "places": {
+                "type": "object",
+                "properties": {
+                  "groups": {
+                    "type": "object",
+                    "properties": {
+                      "everyone": {
+                        "$ref": "#/components/schemas/People"
+                      },
+                      "women": {
+                        "$ref": "#/components/schemas/People"
+                      },
+                      "men": {
+                        "$ref": "#/components/schemas/People"
+                      },
+                      "families": {
+                        "$ref": "#/components/schemas/People"
+                      },
+                      "young_people": {
+                        "$ref": "#/components/schemas/People"
+                      }
+                    }
+                  },
+                  "total": {
+                    "$ref": "#/components/schemas/People"
+                  }
+                },
+                "required": [
+                  "groups",
+                  "total"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "held",
+              "cancelled",
+              "places"
+            ],
+            "additionalProperties": false
+          },
+          "shifts": {
+            "type": "object",
+            "properties": {
+              "held": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cancelled": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "short": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Went ahead with fewer helpers than needed."
+              }
+            },
+            "required": [
+              "held",
+              "cancelled",
+              "short"
+            ],
+            "additionalProperties": false
+          },
+          "rooms": {
+            "type": "object",
+            "properties": {
+              "used": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unanswered": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Asked for, and the time passed without an answer."
+              }
+            },
+            "required": [
+              "used",
+              "unanswered"
+            ],
+            "additionalProperties": false
+          },
+          "appointments": {
+            "type": "object",
+            "properties": {
+              "offered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "taken": {
+                "type": "object",
+                "properties": {
+                  "groups": {
+                    "type": "object",
+                    "properties": {
+                      "nikah": {
+                        "$ref": "#/components/schemas/People"
+                      },
+                      "imam": {
+                        "$ref": "#/components/schemas/People"
+                      },
+                      "visit": {
+                        "$ref": "#/components/schemas/People"
+                      }
+                    }
+                  },
+                  "total": {
+                    "$ref": "#/components/schemas/People"
+                  }
+                },
+                "required": [
+                  "groups",
+                  "total"
+                ],
+                "additionalProperties": false,
+                "description": "Often one family for each."
+              }
+            },
+            "required": [
+              "offered",
+              "taken"
+            ],
+            "additionalProperties": false
+          },
+          "repairs": {
+            "type": "object",
+            "properties": {
+              "reported": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "closed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "open": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Still open at the end of the month."
+              },
+              "dangers": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Of those, how many could hurt somebody."
+              },
+              "barriers": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Of those, how many keep someone out."
+              },
+              "recurring": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "times": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "times"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Rooms and items with two or more faults in the last three months."
+              }
+            },
+            "required": [
+              "reported",
+              "closed",
+              "open",
+              "dangers",
+              "barriers",
+              "recurring"
+            ],
+            "additionalProperties": false
+          },
+          "access": {
+            "type": "object",
+            "properties": {
+              "given": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ended": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "given",
+              "ended"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "month",
+          "events",
+          "shifts",
+          "rooms",
+          "appointments",
+          "repairs",
+          "access"
+        ],
+        "additionalProperties": false
+      },
+      "Month": {
+        "type": "string",
+        "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+      },
+      "People": {
+        "anyOf": [
+          {
+            "type": "number",
+            "enum": [
+              0
+            ]
+          },
+          {
+            "type": "integer",
+            "minimum": 10
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Counts people or families. Null means fewer than 10, who could be recognised."
       }
     },
     "parameters": {}
@@ -8422,6 +9581,1968 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StaffShift"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/mosques/{slug}/appointment-times": {
+      "get": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Free appointment times at one mosque, soonest first",
+        "security": [
+          {
+            "publicSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AppointmentKind"
+            },
+            "required": false,
+            "name": "kind",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OpenTime"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/appointments": {
+      "get": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Your appointments at every mosque, newest first",
+        "security": [
+          {
+            "publicSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MyAppointment"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Take a free time. No reason is asked, and none can be sent.",
+        "security": [
+          {
+            "publicSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAppointment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/appointments/{id}/cancellation": {
+      "post": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Give your time back, at any moment before it starts",
+        "security": [
+          {
+            "publicSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAppointment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/appointment-times": {
+      "get": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Coming times and who has them, soonest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StaffTime"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Offer one time, or several one after the other",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentTimesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StaffTime"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/appointment-times/{timeId}/withdrawal": {
+      "post": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Withdraw a time. Whoever had it is released, and stays listed so you can call.",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "timeId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTime"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/appointment-times/{timeId}/appointments": {
+      "post": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Give a time to someone at the counter or on the phone",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "timeId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CounterAppointment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTime"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/appointments/{appointmentId}/cancellation": {
+      "post": {
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "Cancel because the person asked the office to. The time is free again.",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "appointmentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTime"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/rooms": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Rooms, when they are closed, and how many bookings that affects",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StaffRoom"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Add a room",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRoom"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/rooms/{roomId}": {
+      "put": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Correct a room, or take it out of use",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "roomId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRoom"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/rooms/{roomId}/closures": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Block dates. Bookings already there stay and are marked.",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "roomId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosureInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRoom"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/rooms/{roomId}/closures/{closureId}/end": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Open the room again now, or drop a closure that has not started",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "roomId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "closureId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRoom"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/room-bookings": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Coming bookings of rooms, soonest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "false",
+              "description": "Only those that fall in a closure."
+            },
+            "required": false,
+            "description": "Only those that fall in a closure.",
+            "name": "clashes",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RoomBooking"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Ask for a room. It is held until the caretaker answers.",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomBookingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomBooking"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/room-bookings/{bookingId}/decision": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Approve, decline or cancel a booking, as the caretaker",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "bookingId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomBooking"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/room-bookings/{bookingId}/cancellation": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Give up a room that you asked for",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "bookingId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomBooking"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/equipment": {
+      "get": {
+        "tags": [
+          "Equipment"
+        ],
+        "summary": "Equipment and who has it now",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StaffItem"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Equipment"
+        ],
+        "summary": "Add an item",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/equipment/{itemId}": {
+      "put": {
+        "tags": [
+          "Equipment"
+        ],
+        "summary": "Correct an item, or take it out of use",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/equipment/{itemId}/loans": {
+      "post": {
+        "tags": [
+          "Equipment"
+        ],
+        "summary": "Lend an item to one person until a date",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/equipment/{itemId}/loans/{loanId}/return": {
+      "post": {
+        "tags": [
+          "Equipment"
+        ],
+        "summary": "The item is back",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "loanId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/repairs": {
+      "get": {
+        "tags": [
+          "Repairs"
+        ],
+        "summary": "What needs repair: dangers first, then the oldest. Or what was closed, newest first.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "false",
+              "description": "Only closed reports."
+            },
+            "required": false,
+            "description": "Only closed reports.",
+            "name": "closed",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Repair"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Repairs"
+        ],
+        "summary": "Report something that is broken or unsafe",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Repair"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/repairs/{repairId}/assignment": {
+      "post": {
+        "tags": [
+          "Repairs"
+        ],
+        "summary": "Say who repairs it, a person or a firm",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "repairId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairAssignment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Repair"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/repairs/{repairId}/closure": {
+      "post": {
+        "tags": [
+          "Repairs"
+        ],
+        "summary": "Close a report and say what was done",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "repairId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairClosure"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Repair"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/reports/{month}": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Totals for one month that has ended. No names, and no small groups.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/Month"
+            },
+            "required": true,
+            "name": "month",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyReport"
                 }
               }
             }

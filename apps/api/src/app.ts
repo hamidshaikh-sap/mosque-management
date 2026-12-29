@@ -29,6 +29,11 @@ import { CommunityController } from './participation/community.controller.js';
 import { EventsService } from './content/events.service.js';
 import { MessagesService } from './participation/messages.service.js';
 import { ShiftsService } from './participation/shifts.service.js';
+import { AppointmentsService } from './facilities/appointments.service.js';
+import { EquipmentService } from './facilities/equipment.service.js';
+import { OperationsController } from './facilities/operations.controller.js';
+import { ReportService } from './facilities/report.service.js';
+import { RoomsService } from './facilities/rooms.service.js';
 import { IdentityController } from './identity/identity.controller.js';
 import { IdentityService } from './identity/identity.service.js';
 import { OidcProvider } from './identity/oidc.js';
@@ -60,6 +65,7 @@ export class AppModule implements OnApplicationShutdown {
         WorshipController,
         ContentController,
         CommunityController,
+        OperationsController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -75,6 +81,10 @@ export class AppModule implements OnApplicationShutdown {
         BookingsService,
         ShiftsService,
         MessagesService,
+        AppointmentsService,
+        RoomsService,
+        EquipmentService,
+        ReportService,
         PublicService,
       ],
     };

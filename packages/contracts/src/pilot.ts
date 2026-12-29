@@ -52,6 +52,9 @@ export const VisitInfo = z
     parking: text(300).optional(),
     firstVisit: text(1000).optional(),
     urgentContact: text(40).optional(),
+    officeHours: text(300).optional().meta({
+      description: 'When someone is in the office, and what to do at other times.',
+    }),
   })
   .meta({ id: 'VisitInfo' });
 

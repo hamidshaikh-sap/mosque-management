@@ -3730,6 +3730,1364 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/mosques/{slug}/appointment-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Free appointment times at one mosque, soonest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    kind?: components["schemas"]["AppointmentKind"];
+                };
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["OpenTime"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your appointments at every mosque, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["MyAppointment"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Take a free time. No reason is asked, and none can be sent. */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AppointmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyAppointment"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/appointments/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give your time back, at any moment before it starts */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyAppointment"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/appointment-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coming times and who has them, soonest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["StaffTime"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Offer one time, or several one after the other */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AppointmentTimesInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["StaffTime"][];
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/appointment-times/{timeId}/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a time. Whoever had it is released, and stays listed so you can call. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    timeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffTime"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/appointment-times/{timeId}/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a time to someone at the counter or on the phone */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                    timeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CounterAppointment"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffTime"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/appointments/{appointmentId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel because the person asked the office to. The time is free again. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    appointmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffTime"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rooms, when they are closed, and how many bookings that affects */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["StaffRoom"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a room */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RoomInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffRoom"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/rooms/{roomId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct a room, or take it out of use */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    roomId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RoomUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffRoom"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/rooms/{roomId}/closures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block dates. Bookings already there stay and are marked. */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                    roomId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClosureInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffRoom"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/rooms/{roomId}/closures/{closureId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open the room again now, or drop a closure that has not started */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    roomId: string;
+                    closureId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffRoom"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/room-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coming bookings of rooms, soonest first */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    /** @description Only those that fall in a closure. */
+                    clashes?: "true" | "false";
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["RoomBooking"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask for a room. It is held until the caretaker answers. */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RoomBookingInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoomBooking"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/room-bookings/{bookingId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve, decline or cancel a booking, as the caretaker */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RoomDecision"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoomBooking"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/room-bookings/{bookingId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give up a room that you asked for */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoomBooking"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/equipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Equipment and who has it now */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["StaffItem"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an item */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ItemInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffItem"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/equipment/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct an item, or take it out of use */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ItemUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffItem"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/equipment/{itemId}/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lend an item to one person until a date */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoanInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffItem"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/equipment/{itemId}/loans/{loanId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The item is back */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    itemId: string;
+                    loanId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffItem"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/repairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What needs repair: dangers first, then the oldest. Or what was closed, newest first. */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    /** @description Only closed reports. */
+                    closed?: "true" | "false";
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Repair"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Report something that is broken or unsafe */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RepairInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Repair"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/repairs/{repairId}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say who repairs it, a person or a firm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    repairId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RepairAssignment"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Repair"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/repairs/{repairId}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a report and say what was done */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    repairId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RepairClosure"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Repair"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mosques/{mosqueId}/reports/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Totals for one month that has ended. No names, and no small groups. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    month: components["schemas"]["Month"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MonthlyReport"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3783,14 +5141,6 @@ export interface components {
             /** @description The version you started from. 0 when this language has no text yet. */
             from: number;
         };
-        VisitInfo: {
-            mainEntrance?: string;
-            womensEntrance?: string;
-            stepFreeRoute?: string;
-            parking?: string;
-            firstVisit?: string;
-            urgentContact?: string;
-        };
         SiteInput: {
             slug: string;
             name: string;
@@ -3827,6 +5177,16 @@ export interface components {
             registerNumber?: string;
             /** Format: email */
             privacyContact: string;
+        };
+        VisitInfo: {
+            mainEntrance?: string;
+            womensEntrance?: string;
+            stepFreeRoute?: string;
+            parking?: string;
+            firstVisit?: string;
+            urgentContact?: string;
+            /** @description When someone is in the office, and what to do at other times. */
+            officeHours?: string;
         };
         Facilities: {
             womensSpace: components["schemas"]["Confirmed"];
@@ -4029,16 +5389,6 @@ export interface components {
             priorServiceDate: components["schemas"]["LocalDate"] | null;
             date: components["schemas"]["LocalDate"];
         };
-        SiteProfileUpdate: {
-            name?: string;
-            locality?: string;
-            outward?: string;
-            address?: string;
-            phone?: string;
-            languages?: components["schemas"]["Language"][];
-            facilities?: components["schemas"]["Facilities"];
-            visit?: components["schemas"]["VisitInfo"];
-        };
         ImportResult: {
             committed: boolean;
             days: number;
@@ -4065,6 +5415,16 @@ export interface components {
             /** @description Entered and confirmed by the mosque. Never calculated. */
             hijriLabel?: string;
             slots: components["schemas"]["SlotInput"][];
+        };
+        SiteProfileUpdate: {
+            name?: string;
+            locality?: string;
+            outward?: string;
+            address?: string;
+            phone?: string;
+            languages?: components["schemas"]["Language"][];
+            facilities?: components["schemas"]["Facilities"];
+            visit?: components["schemas"]["VisitInfo"];
         };
         Notice: {
             /** Format: uuid */
@@ -4097,6 +5457,14 @@ export interface components {
             /** @enum {string} */
             reason: "found" | "today_not_approved" | "tomorrow_not_approved" | "nothing_scheduled";
         };
+        ResolvedDay: {
+            date: components["schemas"]["LocalDate"];
+            zone: string;
+            sunrise: components["schemas"]["ResolvedTime"] | null;
+            occasion: components["schemas"]["Occasion"] | null;
+            hijriLabel: string | null;
+            slots: components["schemas"]["ResolvedSlot"][];
+        };
         PublicSite: {
             slug: string;
             name: string;
@@ -4111,31 +5479,6 @@ export interface components {
             visit: components["schemas"]["VisitInfo"];
             /** @description Optional services that this mosque has switched on. */
             services: components["schemas"]["ModuleName"][];
-        };
-        ResolvedDay: {
-            date: components["schemas"]["LocalDate"];
-            zone: string;
-            sunrise: components["schemas"]["ResolvedTime"] | null;
-            occasion: components["schemas"]["Occasion"] | null;
-            hijriLabel: string | null;
-            slots: components["schemas"]["ResolvedSlot"][];
-        };
-        SiteProfile: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            orgId: string;
-            slug: string;
-            name: string;
-            locality: string;
-            outward: string;
-            address: string;
-            phone: string;
-            languages: components["schemas"]["Language"][];
-            facilities: components["schemas"]["Facilities"];
-            visit: components["schemas"]["VisitInfo"];
-            /** @enum {string} */
-            status: "pending" | "listed" | "suspended";
         };
         GrantView: {
             /** Format: uuid */
@@ -4185,6 +5528,23 @@ export interface components {
              * @description Last date of the unbroken run of approved days that starts today.
              */
             approvedThrough: string | null;
+        };
+        SiteProfile: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            slug: string;
+            name: string;
+            locality: string;
+            outward: string;
+            address: string;
+            phone: string;
+            languages: components["schemas"]["Language"][];
+            facilities: components["schemas"]["Facilities"];
+            visit: components["schemas"]["VisitInfo"];
+            /** @enum {string} */
+            status: "pending" | "listed" | "suspended";
         };
         Me: {
             displayName: string;
@@ -4591,6 +5951,292 @@ export interface components {
             /** @enum {string} */
             decision: "confirm" | "decline" | "release";
         };
+        OpenTime: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["AppointmentKind"];
+            place: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        /** @enum {string} */
+        AppointmentKind: "nikah" | "imam" | "visit";
+        MyAppointment: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["AppointmentStatus"];
+            people: number;
+            phone: string | null;
+            /** @description Null while the mosque is not listed. */
+            site: {
+                slug: string;
+                name: string;
+            } | null;
+            time: components["schemas"]["OpenTime"];
+        };
+        /**
+         * @description Released: the office withdrew the time.
+         * @enum {string}
+         */
+        AppointmentStatus: "booked" | "cancelled" | "released";
+        AppointmentRequest: {
+            slug: string;
+            /** Format: uuid */
+            timeId: string;
+            /** @description How many people come. */
+            people: number;
+            phone: string | null;
+        };
+        StaffTime: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["AppointmentKind"];
+            place: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            withdrawn: boolean;
+            /** @description Who comes. After a withdrawal: who had the time and may need a call. */
+            visitors: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                phone: string | null;
+                people: number;
+                /** @enum {string} */
+                status: "booked" | "released";
+            }[];
+        };
+        AppointmentTimesInput: {
+            kind: components["schemas"]["AppointmentKind"];
+            place: string;
+            date: components["schemas"]["LocalDate"];
+            time: components["schemas"]["TimeInput"];
+            minutes: number;
+            /** @description How many times to offer, one after the other. */
+            count: number;
+        };
+        CounterAppointment: {
+            name: string;
+            phone: string | null;
+            /** @description How many people come. */
+            people: number;
+        };
+        StaffRoom: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description How many people it holds. Null when nobody has checked. */
+            holds: number | null;
+            notes: string | null;
+            inUse: boolean;
+            /** @description Now and later. */
+            closures: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                from: string;
+                /**
+                 * Format: date-time
+                 * @description Null while nobody knows.
+                 */
+                until: string | null;
+                reason: string;
+                by: string;
+            }[];
+            /** @description Coming bookings that fall in a closure and need another room or time. */
+            clashes: number;
+        };
+        RoomInput: {
+            name: string;
+            /** @description How many people it holds. Null when nobody has checked. */
+            holds: number | null;
+            notes: string | null;
+        };
+        RoomUpdate: {
+            name: string;
+            /** @description How many people it holds. Null when nobody has checked. */
+            holds: number | null;
+            notes: string | null;
+            inUse: boolean;
+        };
+        ClosureInput: {
+            from: {
+                date: components["schemas"]["LocalDate"];
+                time: components["schemas"]["TimeInput"];
+            };
+            /** @description Null while nobody knows. */
+            until: {
+                date: components["schemas"]["LocalDate"];
+                time: components["schemas"]["TimeInput"];
+            } | null;
+            reason: string;
+        };
+        RoomBooking: {
+            /** Format: uuid */
+            id: string;
+            room: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            purpose: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            status: "asked" | "approved" | "declined" | "cancelled";
+            askedBy: string;
+            mine: boolean;
+            /** @description Why the room is closed at that time. This booking needs another room or time. */
+            closed: string | null;
+        };
+        RoomBookingInput: {
+            /** Format: uuid */
+            roomId: string;
+            purpose: string;
+            date: components["schemas"]["LocalDate"];
+            time: components["schemas"]["TimeInput"];
+            minutes: number;
+        };
+        RoomDecision: {
+            /** @enum {string} */
+            decision: "approve" | "decline" | "cancel";
+        };
+        StaffItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            keptAt: string;
+            inUse: boolean;
+            loan: {
+                /** Format: uuid */
+                id: string;
+                borrower: string;
+                phone: string | null;
+                dueOn: components["schemas"]["LocalDate"];
+                overdue: boolean;
+                /** Format: date-time */
+                lentAt: string;
+            } | null;
+        };
+        ItemInput: {
+            name: string;
+            keptAt: string;
+        };
+        ItemUpdate: {
+            name: string;
+            keptAt: string;
+            inUse: boolean;
+        };
+        LoanInput: {
+            borrower: string;
+            phone: string | null;
+            dueOn: components["schemas"]["LocalDate"];
+        };
+        Repair: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            detail: string | null;
+            danger: boolean;
+            barrier: boolean;
+            /** @description The name of the room or item. */
+            about: string | null;
+            /** @enum {string} */
+            status: "open" | "assigned" | "closed";
+            /** Format: date-time */
+            reportedAt: string;
+            reportedBy: string;
+            assignedTo: string | null;
+            outcome: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        RepairInput: {
+            title: string;
+            detail: string | null;
+            /** @description Somebody could be hurt. */
+            danger: boolean;
+            /** @description It keeps someone from getting in or taking part. */
+            barrier: boolean;
+            /** Format: uuid */
+            roomId: string | null;
+            /** Format: uuid */
+            itemId: string | null;
+        };
+        RepairAssignment: {
+            to: string;
+        };
+        RepairClosure: {
+            outcome: string;
+        };
+        MonthlyReport: {
+            month: components["schemas"]["Month"];
+            events: {
+                held: number;
+                cancelled: number;
+                places: {
+                    groups: {
+                        everyone?: components["schemas"]["People"];
+                        women?: components["schemas"]["People"];
+                        men?: components["schemas"]["People"];
+                        families?: components["schemas"]["People"];
+                        young_people?: components["schemas"]["People"];
+                    };
+                    total: components["schemas"]["People"];
+                };
+            };
+            shifts: {
+                held: number;
+                cancelled: number;
+                /** @description Went ahead with fewer helpers than needed. */
+                short: number;
+            };
+            rooms: {
+                used: number;
+                /** @description Asked for, and the time passed without an answer. */
+                unanswered: number;
+            };
+            appointments: {
+                offered: number;
+                /** @description Often one family for each. */
+                taken: {
+                    groups: {
+                        nikah?: components["schemas"]["People"];
+                        imam?: components["schemas"]["People"];
+                        visit?: components["schemas"]["People"];
+                    };
+                    total: components["schemas"]["People"];
+                };
+            };
+            repairs: {
+                reported: number;
+                closed: number;
+                /** @description Still open at the end of the month. */
+                open: number;
+                /** @description Of those, how many could hurt somebody. */
+                dangers: number;
+                /** @description Of those, how many keep someone out. */
+                barriers: number;
+                /** @description Rooms and items with two or more faults in the last three months. */
+                recurring: {
+                    name: string;
+                    times: number;
+                }[];
+            };
+            access: {
+                given: number;
+                ended: number;
+            };
+        };
+        Month: string;
+        /** @description Counts people or families. Null means fewer than 10, who could be recognised. */
+        People: 0 | number | null;
     };
     responses: never;
     parameters: never;

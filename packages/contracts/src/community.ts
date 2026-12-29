@@ -7,7 +7,18 @@ import {
   MESSAGE_TOPICS,
 } from '@mosque/domain';
 import { z } from 'zod';
-import { Id, Instant, Language, LocalDate, Ok, Slug, text, TimeInput } from './common.js';
+import {
+  Id,
+  Instant,
+  Language,
+  LocalDate,
+  Ok,
+  Phone,
+  Place,
+  Slug,
+  text,
+  TimeInput,
+} from './common.js';
 import { IdempotencyHeader, ok, page, pageQuery, params } from './pilot.js';
 import { route } from './route.js';
 
@@ -121,9 +132,6 @@ const BookingInput = {
     description: 'Join the waiting list when no place is free. Without it, a full date is refused.',
   }),
 };
-const Place = z.strictObject({ slug: Slug, name: z.string() }).nullable().meta({
-  description: 'Null while the mosque is not listed.',
-});
 export const Booking = z
   .strictObject({
     id: Id,
@@ -515,11 +523,7 @@ export const communityRoutes = {
     body: z
       .strictObject({
         name: text(120),
-        phone: z
-          .string()
-          .trim()
-          .regex(/^\+?[\d ()-]{7,20}$/, 'Use digits and spaces, such as 01632 960001.')
-          .nullable(),
+        phone: Phone.nullable(),
         ...BookingInput,
       })
       .meta({ id: 'CounterBooking' }),

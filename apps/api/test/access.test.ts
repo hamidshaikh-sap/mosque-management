@@ -100,6 +100,60 @@ const BODIES: Record<string, unknown> = {
     people: 1,
   },
   'post /v1/mosques/{mosqueId}/shifts/{shiftId}/helpers/{helperId}': { decision: 'confirm' },
+  'post /v1/mosques/{mosqueId}/appointment-times': {
+    kind: 'imam',
+    place: 'Office',
+    date: '2027-07-20',
+    time: { time: '14:00' },
+    minutes: 20,
+    count: 3,
+  },
+  'post /v1/mosques/{mosqueId}/appointment-times/{timeId}/appointments': {
+    name: 'Example Guest',
+    phone: null,
+    people: 1,
+  },
+  'post /v1/mosques/{mosqueId}/rooms': { name: 'Hall', holds: 80, notes: null },
+  'put /v1/mosques/{mosqueId}/rooms/{roomId}': {
+    name: 'Hall',
+    holds: 80,
+    notes: null,
+    inUse: true,
+  },
+  'post /v1/mosques/{mosqueId}/rooms/{roomId}/closures': {
+    from: { date: '2027-07-20', time: { time: '14:00' } },
+    until: null,
+    reason: 'No heating',
+  },
+  'post /v1/mosques/{mosqueId}/room-bookings': {
+    roomId: IDS.a1,
+    purpose: 'Meeting',
+    date: '2027-07-20',
+    time: { time: '14:00' },
+    minutes: 60,
+  },
+  'post /v1/mosques/{mosqueId}/room-bookings/{bookingId}/decision': { decision: 'approve' },
+  'post /v1/mosques/{mosqueId}/equipment': { name: 'Projector', keptAt: 'Office' },
+  'put /v1/mosques/{mosqueId}/equipment/{itemId}': {
+    name: 'Projector',
+    keptAt: 'Office',
+    inUse: true,
+  },
+  'post /v1/mosques/{mosqueId}/equipment/{itemId}/loans': {
+    borrower: 'Example Borrower',
+    phone: null,
+    dueOn: '2027-07-20',
+  },
+  'post /v1/mosques/{mosqueId}/repairs': {
+    title: 'Leaking tap',
+    detail: null,
+    danger: false,
+    barrier: false,
+    roomId: null,
+    itemId: null,
+  },
+  'post /v1/mosques/{mosqueId}/repairs/{repairId}/assignment': { to: 'Example Plumbers' },
+  'post /v1/mosques/{mosqueId}/repairs/{repairId}/closure': { outcome: 'New washer' },
 };
 const NO_BODY = new Set([
   'delete /v1/mosques/{mosqueId}/drafts/{draftId}',
@@ -115,6 +169,11 @@ const NO_BODY = new Set([
   'post /v1/mosques/{mosqueId}/bookings/{bookingId}/acceptance',
   'post /v1/mosques/{mosqueId}/shifts/{shiftId}/cancellation',
   'post /v1/mosques/{mosqueId}/shifts/{shiftId}/calls',
+  'post /v1/mosques/{mosqueId}/appointment-times/{timeId}/withdrawal',
+  'post /v1/mosques/{mosqueId}/appointments/{appointmentId}/cancellation',
+  'post /v1/mosques/{mosqueId}/rooms/{roomId}/closures/{closureId}/end',
+  'post /v1/mosques/{mosqueId}/room-bookings/{bookingId}/cancellation',
+  'post /v1/mosques/{mosqueId}/equipment/{itemId}/loans/{loanId}/return',
 ]);
 const key = (r: Route) => `${r.method} ${r.path}`;
 const staffRoutes = allRoutes.filter((r) => r.access === 'staff');
@@ -128,6 +187,7 @@ const urlFor = (r: Route, mosqueId: string, orgId: string) =>
     .replace('{date}', '2027-07-09')
     .replace('{language}', 'ur')
     .replace('{module}', 'community')
+    .replace('{month}', '2027-05')
     .replace(/\{\w+Id\}/g, IDS.a1);
 const send = (
   r: Route,

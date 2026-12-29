@@ -26,6 +26,15 @@ export const isPlainText = (v: string) =>
 export const text = (max: number, min = 1) =>
   z.string().trim().min(min).max(max).refine(isPlainText, 'Remove hidden characters.');
 
+export const Phone = z
+  .string()
+  .trim()
+  .regex(/^\+?[\d ()-]{7,20}$/, 'Use digits and spaces, such as 01632 960001.');
+/** The mosque that something belongs to, for a page that lists several. */
+export const Place = z.strictObject({ slug: Slug, name: z.string() }).nullable().meta({
+  description: 'Null while the mosque is not listed.',
+});
+
 export { LANGUAGES };
 export const Language = z.enum(LANGUAGES).meta({ id: 'Language' });
 
