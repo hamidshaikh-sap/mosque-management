@@ -1,3 +1,4 @@
+import { MESSAGE_CHANNELS, MESSAGE_TOPICS } from '@mosque/domain';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -254,4 +255,49 @@ export const moduleState = registry.table(
       sql`not ${t.enabled} or (${t.approvedByName} is not null and ${t.approvedByRole} is not null and ${t.evidence} is not null and ${t.reviewDue} is not null)`,
     ),
   ],
+);
+
+/**
+ * A person's own choice to hear from one operator about one thing in one way. It starts off. The
+ * row stays after they stop, so that nobody signs them up again by accident.
+ */
+export const consent = registry.table(
+  'consent',
+  {
+    id: id(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => organisation.id),
+    personId: uuid('person_id')
+      .notNull()
+      .references(() => person.id),
+    topic: text('topic', { enum: MESSAGE_TOPICS }).notNull(),
+    channel: text('channel', { enum: MESSAGE_CHANNELS }).notNull(),
+    wanted: boolean('wanted').notNull(),
+    /** Where the choice was made. */
+    source: text('source', { enum: ['booking', 'settings', 'link'] }).notNull(),
+    changedAt: at('changed_at').notNull(),
+    /** In every message. It can end this one choice and nothing else, without signing in. */
+    stopToken: text('stop_token').notNull().unique('consent_stop'),
+  },
+  (t) => [
+    unique('consent_choice').on(t.orgId, t.personId, t.topic, t.channel),
+    index('consent_person').on(t.personId),
+  ],
+);
+
+/** A browser that asked for messages. The address is made by the browser's own push service. */
+export const device = identity.table(
+  'device',
+  {
+    id: id(),
+    personId: uuid('person_id')
+      .notNull()
+      .references(() => person.id),
+    endpoint: text('endpoint').notNull().unique('device_endpoint'),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [index('device_person').on(t.personId)],
 );

@@ -1,6 +1,5 @@
 import type pg from 'pg';
-import type { DayInput, Role } from '@mosque/domain';
-import { ROLES } from '@mosque/domain';
+import { eventDates, ROLES, type DayInput, type EventRule, type Role } from '@mosque/domain';
 import { mustResolve } from '@mosque/domain/testing';
 import { sha256 } from './scoped-tx.js';
 
@@ -245,4 +244,121 @@ export async function insertPublishedDay(
     [orgId, mosqueId, date, revision, day, expires, at],
   );
   return revision;
+}
+
+/** Work as the database sees it from inside one site. Triggers that keep public copies need this. */
+export async function atSite<T>(
+  db: pg.Pool | pg.Client,
+  site: keyof typeof IDS & ('a1' | 'a2' | 'b1'),
+  fn: (client: pg.ClientBase) => Promise<T>,
+  purpose = 'participation:manage',
+): Promise<T> {
+  const { orgId, mosqueId } = siteOf(site);
+  const client = 'totalCount' in db ? await db.connect() : db;
+  try {
+    await client.query('begin');
+    await client.query(
+      `select set_config('app.scope','staff',true), set_config('app.org_id',$1,true),
+              set_config('app.mosque_id',$2,true), set_config('app.purpose',$3,true)`,
+      [orgId, mosqueId, purpose],
+    );
+    const result = await fn(client);
+    await client.query('commit');
+    return result;
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  } finally {
+    if ('release' in client) (client as pg.PoolClient).release();
+  }
+}
+
+/** Switch an optional service on, as a recorded decision would. */
+export async function enableModule(
+  db: pg.Pool | pg.Client,
+  site: 'a1' | 'a2' | 'b1',
+  module: string,
+  personId: string,
+): Promise<void> {
+  const { orgId, mosqueId } = siteOf(site);
+  await atSite(db, site, (c) =>
+    c.query(
+      `insert into registry.module_state (org_id, mosque_id, module, enabled, approved_by_name, approved_by_role, evidence, review_due, changed_by, changed_at)
+       values ($1,$2,$3,true,'Example Approver','Trustee','Fictional decision for testing',now() + interval '1 year',$4,now())`,
+      [orgId, mosqueId, module, personId],
+    ),
+  );
+}
+
+export interface EventFixture extends Partial<EventRule> {
+  startDate: string;
+  title?: string;
+  capacity?: number | null;
+  maxSeats?: number;
+  offerMinutes?: number;
+}
+/** An approved event. Returns the number of each of its dates. */
+export async function insertEvent(
+  db: pg.Pool | pg.Client,
+  site: 'a1' | 'a2' | 'b1',
+  o: EventFixture,
+  people: { author: string; approver: string },
+): Promise<string[]> {
+  const { orgId, mosqueId } = siteOf(site);
+  const rule: EventRule = { time: { time: '18:00' }, minutes: 90, ...o };
+  const found = eventDates(rule);
+  if (!found.ok) throw new Error(JSON.stringify(found.problems));
+  const capacity = o.capacity === undefined ? 20 : o.capacity;
+  return atSite(db, site, async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      `insert into content.event (org_id, mosque_id, version, kind, audience, words, venue, access, start_date, time,
+         minutes, weekly_until, skip_dates, capacity, max_seats, offer_minutes, author_id, writers, saved_at)
+       values ($1,$2,1,'class','everyone',$3,'Example hall','Step-free from the side door.',$4,$5,$6,$7,$8,$9,$10,$11,$12,array[$12]::uuid[],now())
+       returning id`,
+      [
+        orgId,
+        mosqueId,
+        { en: { title: o.title ?? 'Example class', about: 'An invented class for testing.' } },
+        rule.startDate,
+        rule.time.time,
+        rule.minutes,
+        rule.weeklyUntil ?? null,
+        rule.except ?? [],
+        capacity,
+        o.maxSeats ?? Math.min(6, capacity ?? 6),
+        o.offerMinutes ?? 120,
+        people.author,
+      ],
+    );
+    const id = rows[0]?.id;
+    await c.query(
+      `update content.event set status = 'approved', approved_by = $2, approved_at = now() where id = $1`,
+      [id, people.approver],
+    );
+    const dates: string[] = [];
+    for (const d of found.dates) {
+      const made = await c.query<{ id: string }>(
+        `insert into content.occurrence (org_id, mosque_id, event_id, local_date, starts_at, ends_at)
+         values ($1,$2,$3,$4,$5,$6) returning id`,
+        [orgId, mosqueId, id, d.date, d.startsAt.instant, d.endsAt],
+      );
+      dates.push(made.rows[0]?.id ?? '');
+    }
+    return dates;
+  });
+}
+
+export async function insertShift(
+  db: pg.Pool | pg.Client,
+  site: 'a1' | 'a2' | 'b1',
+  o: { startsAt: string; endsAt: string; people?: number; role?: string },
+  createdBy: string,
+): Promise<string> {
+  const { orgId, mosqueId } = siteOf(site);
+  const { rows } = await db.query<{ id: string }>(
+    `insert into participation.shift (org_id, mosque_id, role, meet, starts_at, ends_at, people, created_by, created_at)
+     values ($1,$2,$3,'Main door',$4,$5,$6,$7,now()) returning id`,
+    [orgId, mosqueId, o.role ?? 'Door welcome', o.startsAt, o.endsAt, o.people ?? 2, createdBy],
+  );
+  return rows[0]?.id ?? '';
 }

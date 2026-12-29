@@ -7,13 +7,17 @@ import {
   type RestoreReport,
 } from '../src/restore.js';
 import {
+  atSite,
   createTestDatabase,
+  enableModule,
   IDS,
+  insertEvent,
   insertGrant,
   insertNetwork,
   insertPerson,
   insertPublishedDay,
   insertSession,
+  insertShift,
   siteOf,
   type TestDatabase,
 } from '../src/testing.js';
@@ -35,8 +39,47 @@ beforeEach(async () => {
     await insertPublishedDay(live.admin, site, fridayInput(), people);
     await insertPublishedDay(live.admin, site, ordinaryInput('2027-07-10'), people);
     await insertNotice(site, `Notice of ${site}`);
+    await enableModule(live.admin, site, 'community', people.approver);
+    const [date = ''] = await insertEvent(
+      live.admin,
+      site,
+      { startDate: '2027-07-20', title: `Class of ${site}`, capacity: 2 },
+      people,
+    );
+    dates[site] = date;
+    for (const name of ['First Guest', 'Second Guest', 'Third Guest']) await book(site, name);
+    const shift = await insertShift(
+      live.admin,
+      site,
+      { startsAt: '2027-07-20T17:00:00Z', endsAt: '2027-07-20T19:00:00Z' },
+      people.author,
+    );
+    await atSite(live.admin, site, async (c) => {
+      const { orgId, mosqueId } = siteOf(site);
+      const helper = await insertPerson(live.admin, `helper-${site}`, 'Hana Helper');
+      await c.query(
+        `insert into participation.helper (org_id, mosque_id, shift_id, person_id, during, status, asked_at)
+         values ($1,$2,$3,$4,'empty','asked',now())`,
+        [orgId, mosqueId, shift, helper],
+      );
+      await c.query(
+        `update participation.helper set status = 'confirmed', decided_at = now(), decided_by = $2 where shift_id = $1`,
+        [shift, people.approver],
+      );
+    });
   }
 });
+const dates: Record<string, string> = {};
+const book = (site: 'a1' | 'a2' | 'b1', name: string) =>
+  atSite(live.admin, site, async (c) => {
+    const { orgId, mosqueId } = siteOf(site);
+    const { rows } = await c.query<{ id: string }>(
+      `insert into participation.registration (org_id, mosque_id, occurrence_id, guest_name, seats, status, joined_at, until, helped_by)
+       values ($1,$2,$3,$4,1,'booked',now(),now(),$5) returning id`,
+      [orgId, mosqueId, dates[site], name, people.author],
+    );
+    return rows[0]?.id ?? '';
+  });
 afterEach(async () => {
   await copy?.drop();
   await live.drop();
@@ -114,6 +157,7 @@ describe('one mosque', () => {
     const report = await restore();
     expect(row(report, 'worship.day_revision')).toMatchObject({ inBackup: 2, restored: 2 });
     expect(row(report, 'pub.day')).toMatchObject({ restored: 2 });
+    expect(row(report, 'participation.registration')).toMatchObject({ restored: 3 });
 
     const after = await everything(live, IDS.a1);
     // The only addition is the record of the restore itself.
@@ -240,6 +284,28 @@ describe('one mosque', () => {
 });
 
 describe('refuses', () => {
+  it('more bookings than places, and names the date', async () => {
+    await book('a1', 'Fourth Guest');
+    await backUp();
+    // Two people lose their booking in the fault. One place then goes to someone new.
+    await damage(`delete from participation.registration where mosque_id = $1`, [IDS.a1]);
+    await damage(`update pub.occurrence set taken = 0, waiting = 0 where mosque_id = $1`, [IDS.a1]);
+    const newer = await book('a1', 'New Guest');
+    await expect(restore()).rejects.toThrow(/More people than places: Class of a1 on 2027-07-20/);
+    expect(await snapshot(live, 'participation.registration', IDS.a1)).toHaveLength(1);
+    await atSite(live.admin, 'a1', (c) =>
+      c.query(
+        `update participation.registration set status = 'cancelled', closed_at = now() where id = $1`,
+        [newer],
+      ),
+    );
+    await restore();
+    const { rows } = await live.admin.query(
+      `select taken, waiting from pub.occurrence where mosque_id = $1`,
+      [IDS.a1],
+    );
+    expect(rows).toEqual([{ taken: 2, waiting: 2 }]);
+  });
   it('an unknown mosque', async () => {
     await backUp();
     await expect(restore(true, 'example-nowhere')).rejects.toThrow(/no mosque called/);

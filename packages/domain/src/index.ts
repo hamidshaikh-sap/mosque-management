@@ -6,3 +6,5 @@ export * from './diff.js';
 export * from './grants.js';
 export * from './postcode.js';
 export * from './audit.js';
+export * from './events.js';
+export * from './messages.js';

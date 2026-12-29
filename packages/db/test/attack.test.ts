@@ -8,13 +8,17 @@ import { sql } from 'drizzle-orm';
 import { fridayInput } from '@mosque/domain/testing';
 import { AccessError, Database } from '../src/index.js';
 import {
+  atSite,
   createTestDatabase,
+  enableModule,
   IDS,
+  insertEvent,
   insertGrant,
   insertNetwork,
   insertPerson,
   insertPublishedDay,
   insertSession,
+  insertShift,
   siteOf,
   type TestDatabase,
   type TestRole,
@@ -85,10 +89,27 @@ beforeAll(async () => {
       `insert into ops.idempotency_key (org_id, mosque_id, actor_id, key, route, request_hash, created_at) values ($1,$2,$3,'seed','r','h',now())`,
       [orgId, mosqueId, people[`admin-${key}`]],
     );
-    await t.admin.query(
-      `insert into registry.module_state (org_id, mosque_id, module) values ($1,$2,'community')`,
-      [orgId, mosqueId],
+    const writers = { author: people['editor-a1'] ?? '', approver: people['admin-a1'] ?? '' };
+    await enableModule(t.admin, key, 'community', writers.approver);
+    const [date] = await insertEvent(t.admin, key, { startDate: '2027-07-20' }, writers);
+    const shift = await insertShift(
+      t.admin,
+      key,
+      { startsAt: '2027-07-20T17:00:00Z', endsAt: '2027-07-20T19:00:00Z' },
+      writers.approver,
     );
+    await atSite(t.admin, key, async (c) => {
+      await c.query(
+        `insert into participation.registration (org_id, mosque_id, occurrence_id, guest_name, seats, status, joined_at, until)
+         values ($1,$2,$3,'Example Guest',1,'booked',now(),now())`,
+        [orgId, mosqueId, date],
+      );
+      await c.query(
+        `insert into participation.helper (org_id, mosque_id, shift_id, person_id, during, status, asked_at)
+         values ($1,$2,$3,$4,'empty','asked',now())`,
+        [orgId, mosqueId, shift, people[`admin-${key}`]],
+      );
+    });
     await t.admin.query(
       `insert into registry.invitation (level, org_id, mosque_id, role, email, reason, token_hash, grant_expires_at, expires_at, created_by)
        values ('mosque',$1,$2,'teacher','t@example.org','seed',$3,now()+interval '9 days',now()+interval '7 days',$4)`,
@@ -116,20 +137,36 @@ const SITE_TABLES = [
   'registry.role_grant',
   'pub.site',
   'pub.day',
+  'pub.occurrence',
+  'content.event',
+  'content.occurrence',
+  'participation.registration',
+  'participation.shift',
+  'participation.helper',
 ];
+/** Every way into a site for the two working roles. */
+const WAYS_IN = [
+  ['mosque_api', A1],
+  ['mosque_api', { ...A1, purpose: 'participation:manage' }],
+  ['mosque_api', { ...A1, purpose: 'shifts:manage' }],
+  ['mosque_worker', { ...A1, scope: 'job' }],
+] as const;
 
 describe('E. one honest context never reaches another site', () => {
   it.each(SITE_TABLES)('E1 %s shows only the site in context', async (table) => {
+    let own = 0;
     for (const [role, context] of [
-      ['mosque_api', A1],
+      ...WAYS_IN,
       ['mosque_api', { ...A1, scope: 'self', actor_id: people['admin-a1'] ?? '' }],
       ['mosque_api', { ...A1, scope: 'enter' }],
-      ['mosque_worker', { ...A1, scope: 'job' }],
     ] as const) {
       const res = await as(role, context, `select mosque_id from ${table}`);
       const others = res.rows.filter((r) => r.mosque_id !== IDS.a1);
       expect(others, `${role} ${context.scope}`).toEqual([]);
+      own += res.rows.length;
     }
+    // Seeing nothing anywhere would prove nothing.
+    expect(own).toBeGreaterThan(0);
   });
   it.each(SITE_TABLES)('E2 %s refuses updates and deletes at another site', async (table) => {
     for (const verb of [
@@ -137,14 +174,16 @@ describe('E. one honest context never reaches another site', () => {
       `update ${table} set org_id = org_id where mosque_id = '${IDS.a2}'`,
       `delete from ${table} where mosque_id = '${IDS.b1}'`,
     ]) {
-      expect((await as('mosque_api', A1, verb)).count, verb).toBe(0);
-      expect((await as('mosque_worker', { ...A1, scope: 'job' }, verb)).count, verb).toBe(0);
+      for (const [role, context] of WAYS_IN)
+        expect((await as(role, context, verb)).count, verb).toBe(0);
     }
   });
   it('E3 a mixed context (my operator, their mosque) opens nothing', async () => {
     for (const table of SITE_TABLES.filter((x) => x !== 'pub.day')) {
-      const res = await as('mosque_api', { ...A1, mosque_id: IDS.b1 }, `select 1 from ${table}`);
-      expect(res.count, table).toBe(0);
+      for (const [role, context] of WAYS_IN) {
+        const res = await as(role, { ...context, mosque_id: IDS.b1 }, `select 1 from ${table}`);
+        expect(res.count, table).toBe(0);
+      }
     }
   });
   it('E4 operator scope sees no site records and no other operator', async () => {
@@ -155,6 +194,10 @@ describe('E. one honest context never reaches another site', () => {
       'ops.idempotency_key',
       'ops.audit',
       'pub.day',
+      'pub.occurrence',
+      'participation.registration',
+      'participation.helper',
+      'registry.consent',
     ])
       expect((await as('mosque_api', scope, `select 1 from ${table}`)).count, table).toBe(0);
     const grants = await as('mosque_api', scope, 'select org_id, role from registry.role_grant');

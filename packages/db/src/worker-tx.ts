@@ -4,6 +4,7 @@ import type pg from 'pg';
 import { openPool } from './pool.js';
 import type { DeliveryStatus } from './schema/ops.js';
 import { delivery, idempotencyKey, outbox } from './schema/ops.js';
+import { helper, registration } from './schema/participation.js';
 import { invitation, loginAttempt, mosque, session } from './schema/registry.js';
 import { requireOpenSite, setContext, type Tx } from './scoped-tx.js';
 
@@ -175,6 +176,8 @@ export class WorkerDatabase {
         replays: await db.delete(idempotencyKey).where(lt(idempotencyKey.createdAt, before(2))),
         events: await db.delete(outbox).where(lt(outbox.dispatchedAt, before(30))),
         deliveries: await db.delete(delivery).where(lt(delivery.updatedAt, before(180))),
+        bookings: await db.delete(registration).where(lt(registration.until, closed)),
+        helpers: await db.delete(helper).where(sql`upper(${helper.during}) < ${closed}`),
       };
       return Object.fromEntries(Object.entries(gone).map(([k, r]) => [k, r.rowCount ?? 0]));
     });

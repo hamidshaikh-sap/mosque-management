@@ -21,9 +21,15 @@ export const RESTORE_RULES: Readonly<Record<string, Rule>> = {
   'worship.day_head': 'rebuild',
   'content.notice': 'record',
   'content.notice_text': 'record',
+  'content.event': 'record',
+  'content.occurrence': 'record',
+  'participation.registration': 'record',
+  'participation.shift': 'record',
+  'participation.helper': 'record',
   'pub.site': 'record',
   'pub.day': 'rebuild',
   'pub.notice': 'rebuild',
+  'pub.occurrence': 'rebuild',
   'ops.audit': 'history',
   // The record of messages already sent stops them from being sent again.
   'ops.delivery': 'record',
@@ -87,7 +93,9 @@ export async function restoreSite(o: {
     for (const [table, rule] of Object.entries(RESTORE_RULES))
       if (rule === 'history' || rule === 'record')
         tables.push(await bringBack(copy, live, site, table, rule));
+    await requireRoom(live, site);
     tables.push(...(await rebuild(live, site)));
+    await recount(live, site);
     await live.query("set local session_replication_role = 'origin'");
 
     await requireSoundLinks(live, site);
@@ -270,6 +278,22 @@ async function rebuild(live: pg.Client, site: string): Promise<TableReport[]> {
          from content.notice n join content.notice_text t on t.notice_id = n.id
         where n.mosque_id = $1 and n.withdrawn_at is null and t.status = 'approved'`,
     ],
+    [
+      'pub.occurrence',
+      // Bookings are removed after 90 days. From then on the total is all there is.
+      `select o.org_id, o.mosque_id, o.id as occurrence_id, e.id as event_id, e.kind, e.audience, e.words,
+              e.venue, e.access, o.local_date, o.starts_at, o.ends_at, o.cancelled_at is not null as cancelled,
+              e.capacity, e.max_seats, e.offer_minutes,
+              coalesce(r.taken, case when o.ends_at < now() - interval '90 days' then p.taken end, 0)::int as taken,
+              coalesce(r.waiting, case when o.ends_at < now() - interval '90 days' then p.waiting end, 0)::int as waiting
+         from content.occurrence o join content.event e on e.id = o.event_id
+         left join pub.occurrence p on p.occurrence_id = o.id
+         left join lateral (
+           select sum(seats) filter (where status in ('offered','booked')) as taken,
+                  sum(seats) filter (where status = 'waiting') as waiting
+             from participation.registration where occurrence_id = o.id) r on true
+        where o.mosque_id = $1`,
+    ],
   ];
   const reports: TableReport[] = [];
   for (const [table, truth] of steps) {
@@ -310,6 +334,47 @@ async function rebuild(live: pg.Client, site: string): Promise<TableReport[]> {
     });
   }
   return reports;
+}
+
+/**
+ * A place that was free after the loss may have gone to someone else. Only a person can decide who
+ * keeps it, so name the date and stop.
+ */
+async function requireRoom(live: pg.Client, site: string) {
+  const { rows } = await live.query<{ what: string }>(
+    `select e.words->'en'->>'title' || ' on ' || o.local_date as what
+       from content.occurrence o join content.event e on e.id = o.event_id
+       join participation.registration r on r.occurrence_id = o.id and r.status in ('offered','booked')
+      where o.mosque_id = $1 group by o.id, e.id having sum(r.seats) > e.capacity
+     union all
+     select s.role || ' at ' || s.starts_at
+       from participation.shift s join participation.helper h on h.shift_id = s.id and h.status = 'confirmed'
+      where s.mosque_id = $1 group by s.id having count(*) > s.people
+     order by 1`,
+    [site],
+  );
+  if (rows.length)
+    throw new Error(
+      `More people than places: ${rows.map((r) => r.what).join('; ')}. Agree with the mosque which newer booking to cancel, then run this again. Nothing was restored.`,
+    );
+}
+
+/** Totals and switches that triggers normally keep. */
+async function recount(live: pg.Client, site: string) {
+  await live.query(
+    `update participation.shift s set confirmed = n.confirmed
+       from (select x.id, count(h.id)::int as confirmed from participation.shift x
+               left join participation.helper h on h.shift_id = x.id and h.status = 'confirmed'
+              where x.mosque_id = $1 and x.ends_at > now() - interval '90 days' group by x.id) n
+      where s.id = n.id and s.confirmed <> n.confirmed`,
+    [site],
+  );
+  await live.query(
+    `update pub.site set services = array(
+       select module from registry.module_state where mosque_id = $1 and enabled order by 1)
+      where mosque_id = $1`,
+    [site],
+  );
 }
 
 /** Links were not checked while the protections were paused, so check each one now. */

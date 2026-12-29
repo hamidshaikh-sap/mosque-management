@@ -166,7 +166,13 @@ export class Database {
       const target: Target = { level: 'mosque', orgId, mosqueId };
       if (!isAllowed(grants, permission, target, now.getTime())) throw new AccessError('forbidden');
       requireStepUp(permission, actor, now);
-      await setContext(db, { scope: 'staff', orgId, mosqueId, actorId: actor.personId });
+      await setContext(db, {
+        scope: 'staff',
+        orgId,
+        mosqueId,
+        actorId: actor.personId,
+        purpose: permission,
+      });
       if (READ_ONLY.has(permission)) {
         await db.execute(sql`set transaction read only`);
       } else {
@@ -292,6 +298,14 @@ export class Database {
     });
   }
 
+  /** The link in a message. It opens the one choice it was made for, without signing in. */
+  withStopLink<T>(token: string, fn: (tx: { db: Tx; now: Date }) => Promise<T>): Promise<T> {
+    return this.transact('stop', async (db) => {
+      await setContext(db, { scope: 'stop', credential: token });
+      return fn({ db, now: this.now() });
+    });
+  }
+
   private async authenticate(db: Tx, credential: Credential, now: Date): Promise<Actor> {
     if (!credential.token) throw new AccessError('unauthenticated');
     const hash = sha256(credential.token);
@@ -350,6 +364,8 @@ interface Context {
   mosqueId?: string;
   actorId?: string;
   invitationHash?: string | null;
+  /** The permission this work was opened with. Tables about people check it as well. */
+  purpose?: Permission;
 }
 
 /** Replace the whole context. Unset values are cleared, never left from before. */
@@ -360,7 +376,8 @@ export async function setContext(db: Tx, c: Context): Promise<void> {
     set_config('app.org_id', ${c.orgId ?? ''}, true),
     set_config('app.mosque_id', ${c.mosqueId ?? ''}, true),
     set_config('app.actor_id', ${c.actorId ?? ''}, true),
-    set_config('app.invitation', ${c.invitationHash ?? ''}, true)`);
+    set_config('app.invitation', ${c.invitationHash ?? ''}, true),
+    set_config('app.purpose', ${c.purpose ?? ''}, true)`);
 }
 
 async function ownGrants(

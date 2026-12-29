@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -10,7 +12,8 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { ResolvedDay } from '@mosque/domain';
+import { AUDIENCES, EVENT_KINDS, type ResolvedDay } from '@mosque/domain';
+import type { EventWords } from './content.js';
 import type { Facilities, VisitInfo } from './registry.js';
 
 /**
@@ -36,6 +39,8 @@ export const site = pub.table('site', {
   visit: jsonb('visit').$type<VisitInfo>().notNull(),
   /** False while the site or its operator is suspended. Visitors then see nothing. */
   visible: boolean('visible').notNull().default(true),
+  /** Optional services that are switched on. Visitors see nothing of the others. */
+  services: text('services').array().notNull().default([]),
   updatedAt: at('updated_at').notNull(),
 });
 
@@ -76,5 +81,43 @@ export const notice = pub.table(
   (t) => [
     primaryKey({ columns: [t.noticeId, t.language] }),
     index('pub_notice_current').on(t.mosqueId, t.validUntil),
+  ],
+);
+
+/**
+ * One date of an approved event. It stays after a cancellation, so that visitors can read that.
+ * The database fills it from the approved event and keeps the two counts from the bookings.
+ */
+export const occurrence = pub.table(
+  'occurrence',
+  {
+    occurrenceId: uuid('occurrence_id').primaryKey(),
+    eventId: uuid('event_id').notNull(),
+    mosqueId: uuid('mosque_id')
+      .notNull()
+      .references(() => site.mosqueId, { onDelete: 'cascade' }),
+    orgId: uuid('org_id').notNull(),
+    kind: text('kind', { enum: EVENT_KINDS }).notNull(),
+    audience: text('audience', { enum: AUDIENCES }).notNull(),
+    words: jsonb('words').$type<EventWords>().notNull(),
+    venue: text('venue').notNull(),
+    access: text('access').notNull(),
+    localDate: date('local_date', { mode: 'string' }).notNull(),
+    startsAt: at('starts_at').notNull(),
+    endsAt: at('ends_at').notNull(),
+    cancelled: boolean('cancelled').notNull().default(false),
+    /** Null means that nobody needs to book. */
+    capacity: integer('capacity'),
+    /** Booked, or held for someone who has been offered a place. */
+    taken: integer('taken').notNull().default(0),
+    /** Places that people on the waiting list hope for. */
+    waiting: integer('waiting').notNull().default(0),
+    maxSeats: integer('max_seats').notNull(),
+    offerMinutes: integer('offer_minutes').notNull(),
+  },
+  (t) => [
+    index('pub_occurrence_soon').on(t.mosqueId, t.endsAt, t.occurrenceId),
+    check('occurrence_places', sql`${t.taken} between 0 and coalesce(${t.capacity}, 0)`),
+    check('occurrence_waiting', sql`${t.waiting} >= 0`),
   ],
 );

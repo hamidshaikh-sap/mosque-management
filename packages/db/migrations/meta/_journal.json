@@ -106,6 +106,20 @@
       "when": 1798530183412,
       "tag": "0014_erased_records",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798532619616,
+      "tag": "0015_participation",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798532620403,
+      "tag": "0016_participation_rules",
+      "breakpoints": true
     }
   ]
 }
