@@ -73,7 +73,7 @@ God names who receives the alms: "Alms are meant only for the poor, the needy, t
 ## Gift Aid
 
 - The words are [HMRC's model declaration](https://www.gov.uk/government/publications/charities-gift-aid-declaration-form-for-a-single-donation) for one donation, in English. A translation would be ours, not HMRC's. The exact words shown are kept with the gift.
-- One declaration covers one gift. We ask for a name, a house name or number and a postcode, because [HMRC accepts that for a UK address](https://www.gov.uk/government/publications/charities-detailed-guidance-notes/chapter-3-gift-aid). People outside the UK are sent to the office.
+- One declaration covers one gift. We ask for a name, a house name or number and a postcode, because [HMRC accepts that for a UK address](https://www.gov.uk/government/publications/charities-detailed-guidance-notes/chapter-3-gift-aid). [People who live outside the UK can use Gift Aid too](https://www.gov.uk/government/publications/charities-detailed-guidance-notes/chapter-3-gift-aid), but this form takes UK addresses only. It sends them to the office.
 - A claim holds at most 1,000 gifts, which is [HMRC's limit](https://www.gov.uk/guidance/schedule-spreadsheet-to-claim-back-tax-on-gift-aid-donations) for one schedule. The treasurer copies the rows into it. Nothing is sent to HMRC from here.
 - A gift that is returned after it was claimed appears in the next claim as an amount to give back.
 - Declarations are kept for seven years after the claim. HMRC asks for six after the end of the accounting period.
@@ -100,6 +100,12 @@ These continue when the service is switched off or the mosque is suspended, beca
 4. Deposits must stay automatic. [The company cannot list what is inside a deposit that somebody asks for by hand](https://docs.stripe.com/payouts/reconciliation), so such a one is set aside for a person.
 
 Staff get a short email, once a day and in the daytime, while something waits for the reviewer, or a message or an old deposit needs an explanation. It names no amount, fund or donor.
+
+## The pages
+
+- **Giving page.** It names the charity, its number, the fund, what the money is spent on and who pays the card fee, before anybody types an amount. Until a charity, a fund and a campaign are all approved and open, there is no form. A reference is shown before payment, because we do not know who gives and cannot look it up later.
+- **Staff pages.** The treasurer and the reviewer see the same pages, and each gets only their own buttons. The reviewer sees which way the money went and which entry a correction takes back. The names on a claim open only on request. That is recorded, and the page hides them after ten minutes without use.
+- **Test mode** is written on both, for as long as the payment account is a test account.
 
 ## What we do not do
 

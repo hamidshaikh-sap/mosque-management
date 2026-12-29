@@ -19,6 +19,7 @@ infra/**/*.tfstate*
 packages/db/.drift/
 .forge/atlas.json
 .forge/sandbox.json
+.forge/verify-events.jsonl
 next-env.d.ts
 
 # Working copies made by coding tools

@@ -100,9 +100,9 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 
 | Item | What it is                                            | Check that proves it                           | State |
 | ---- | ----------------------------------------------------- | ---------------------------------------------- | ----- |
-| F01  | Funds, charity account and campaign controls          | A closed campaign starts no checkout           | Open  |
-| F02  | Hosted checkout intent                                | No card detail reaches the platform            | Open  |
-| F03  | Signed provider events, deduplicated                  | A replayed event posts nothing                 | Open  |
-| F04  | Balanced append-only journal with two-person payments | An unbalanced entry is refused by the database | Open  |
-| F05  | Gift Aid declarations and claim export                | A donation cannot be claimed twice             | Open  |
-| F06  | Refunds, disputes and statement reconciliation        | Every difference is explained before close     | Open  |
+| F01  | Funds, charity account and campaign controls          | A closed campaign starts no checkout           | Built |
+| F02  | Hosted checkout intent                                | No card detail reaches the platform            | Built |
+| F03  | Signed provider events, deduplicated                  | A replayed event posts nothing                 | Built |
+| F04  | Balanced append-only journal with two-person payments | An unbalanced entry is refused by the database | Built |
+| F05  | Gift Aid declarations and claim export                | A donation cannot be claimed twice             | Built |
+| F06  | Refunds, disputes and statement reconciliation        | Every difference is explained before close     | Built |
