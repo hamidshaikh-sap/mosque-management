@@ -44,6 +44,14 @@ export const RESTORE_RULES: Readonly<Record<string, Rule>> = {
   'education.teaching': 'never',
   'education.guardian_link': 'never',
   'education.introduction': 'never',
+  'care.service': 'record',
+  'care.request': 'record',
+  'care.contact': 'record',
+  'care.entry': 'record',
+  'care.decision': 'record',
+  'care.review': 'record',
+  // Again access that was ended. The lead gives each open case to somebody once more.
+  'care.assignment': 'never',
   'pub.site': 'record',
   'pub.day': 'rebuild',
   'pub.notice': 'rebuild',
@@ -77,8 +85,16 @@ export interface RestoreReport {
   tables: TableReport[];
 }
 
-/** Erasing a child erases these records of the child as well. */
-const PART_OF_A_CHILD = ['education.enrolment', 'education.attendance', 'education.note'];
+/** Erasing the record on the right erases these as well. */
+const PART_OF: Readonly<Record<string, readonly [table: string, column: string]>> = {
+  'education.enrolment': ['education.child', 'child_id'],
+  'education.attendance': ['education.child', 'child_id'],
+  'education.note': ['education.child', 'child_id'],
+  'care.contact': ['care.request', 'request_id'],
+  'care.entry': ['care.request', 'request_id'],
+  'care.decision': ['care.request', 'request_id'],
+  'care.review': ['care.request', 'request_id'],
+};
 
 const id = pg.escapeIdentifier;
 const nameOf = (table: string) => table.split('.').map(id).join('.');
@@ -234,11 +250,10 @@ async function bringBack(
   }
   const one = async (text: string, values: unknown[] = []) =>
     Number((await live.query<{ n: string }>(text, values)).rows[0]?.n ?? 0);
-  const withChild = PART_OF_A_CHILD.includes(table)
-    ? `e.record = 'education.child/' || b.child_id or`
-    : '';
+  const whole = PART_OF[table];
+  const withWhole = whole ? `e.record = '${whole[0]}/' || b.${whole[1]} or` : '';
   const wasErased = `exists (select from ops.erased e where e.mosque_id = $1
-    and (${withChild} e.record = ${pg.escapeLiteral(`${table}/`)} || concat_ws('/', ${key
+    and (${withWhole} e.record = ${pg.escapeLiteral(`${table}/`)} || concat_ws('/', ${key
       .filter((k) => key.length === 1 || k !== '"mosque_id"')
       .map((k) => `b.${k}`)
       .join(', ')})))`;
@@ -397,6 +412,12 @@ async function recount(live: pg.Client, site: string) {
     `update facilities.slot s set taken = not s.taken
       where s.mosque_id = $1 and s.ends_at > now() - interval '90 days' and s.taken <> exists (
         select from facilities.appointment a where a.slot_id = s.id and a.status = 'booked')`,
+    [site],
+  );
+  // Nobody has a case that came back until the lead gives it to somebody.
+  await live.query(
+    `update care.request r set stage = 'waiting' where r.mosque_id = $1 and r.stage = 'working'
+        and not exists (select from care.assignment a where a.request_id = r.id and a.ended_at is null)`,
     [site],
   );
   await live.query(

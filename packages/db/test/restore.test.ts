@@ -11,6 +11,7 @@ import {
   createTestDatabase,
   enableModule,
   IDS,
+  insertCare,
   insertEducation,
   insertEvent,
   insertFacilities,
@@ -57,6 +58,7 @@ beforeEach(async () => {
       guardian: await insertPerson(live.admin, `guardian-${site}`, 'Example Guardian'),
     });
     if (site === 'a1') north = school;
+    await insertCare(live.admin, site, { lead: people.approver, volunteer: people.author });
     for (const name of ['First Guest', 'Second Guest', 'Third Guest']) await book(site, name);
     const shift = await insertShift(
       live.admin,
@@ -174,9 +176,20 @@ describe('one mosque', () => {
     // The only addition is the record of the restore itself. Access to children's records has to
     // be given again, because it may have been ended since the backup.
     expect(after['ops.audit']).toHaveLength((before['ops.audit']?.length ?? 0) + 1);
-    const access = ['education.teaching', 'education.guardian_link', 'education.introduction'];
-    for (const table of access) expect(before[table], table).toHaveLength(1);
-    const apart = Object.fromEntries(['ops.audit', ...access].map((table) => [table, []]));
+    const access = [
+      'education.teaching',
+      'education.guardian_link',
+      'education.introduction',
+      'care.assignment',
+    ];
+    for (const table of access) expect(before[table]?.length, table).toBeGreaterThan(0);
+    const apart: Record<string, string[]> = Object.fromEntries(
+      ['ops.audit', ...access].map((table) => [table, []]),
+    );
+    // The case that a volunteer had waits for the lead again.
+    const cases = before['care.request']?.map((r) => r.replace(',working,', ',waiting,'));
+    expect(cases).not.toEqual(before['care.request']);
+    apart['care.request'] = cases ?? [];
     expect({ ...after, 'ops.audit': [] }).toEqual({ ...before, ...apart });
     expect(await everything(live, IDS.a2)).toEqual(west);
     expect(await everything(live, IDS.b1)).toEqual(central);

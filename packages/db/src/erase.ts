@@ -4,7 +4,20 @@ import pg from 'pg';
  * What can be erased when somebody asks for it. Each record must have come to its end first:
  * erasing a place that is still held would leave a wrong count, and nobody would be told.
  */
-const ERASABLE: Readonly<Record<string, { ended: string; first: string; parts?: string[] }>> = {
+interface Rule {
+  ended: string;
+  first: string;
+  /** Tables that go with it, and the column that names it there. */
+  parts?: string[];
+  part?: string;
+}
+const ERASABLE: Readonly<Record<string, Rule>> = {
+  'care.request': {
+    ended: `stage in ('closed','withdrawn')`,
+    first: 'Finish the case or take the request back first.',
+    parts: ['care.contact', 'care.assignment', 'care.entry', 'care.decision', 'care.review'],
+    part: 'request_id',
+  },
   'education.child': {
     ended: 'left_at is not null',
     first: 'Let the child leave every class first.',
@@ -14,6 +27,7 @@ const ERASABLE: Readonly<Record<string, { ended: string; first: string; parts?: 
       'education.attendance',
       'education.note',
     ],
+    part: 'child_id',
   },
   'facilities.appointment': {
     ended: 'closed_at is not null or until < now()',
@@ -73,7 +87,7 @@ export async function eraseRecord(o: {
     const erased: Record<string, number> = {};
     for (const part of rule.parts ?? []) {
       const { rows: n } = await db.query<{ n: number }>(
-        `select count(*)::int as n from ${part} where child_id = $1`,
+        `select count(*)::int as n from ${part} where ${rule.part} = $1`,
         [id],
       );
       erased[part] = n[0]?.n ?? 0;

@@ -4,6 +4,7 @@ import type pg from 'pg';
 import { openPool } from './pool.js';
 import type { DeliveryStatus } from './schema/ops.js';
 import { delivery, idempotencyKey, outbox } from './schema/ops.js';
+import { request } from './schema/care.js';
 import { child, introduction } from './schema/education.js';
 import { appointment, loan } from './schema/facilities.js';
 import { helper, registration } from './schema/participation.js';
@@ -196,6 +197,15 @@ export class WorkerDatabase {
         introductions: await db.delete(introduction).where(lt(introduction.expiresAt, ended)),
         // Links, places in a class, attendance and notes go with the child.
         children: await db.delete(child).where(lt(child.leftAt, before(365))),
+        // The number, calls, notes, decisions and reviews go with the request.
+        requests: await db.delete(request).where(
+          or(
+            lt(request.closedAt, before(365)),
+            lt(request.withdrawnAt, before(28)),
+            // Nobody ever took it up, and the lead was told every day.
+            and(eq(request.stage, 'waiting'), lt(request.callBy, before(365))),
+          ),
+        ),
       };
       return Object.fromEntries(Object.entries(gone).map(([k, r]) => [k, r.rowCount ?? 0]));
     });

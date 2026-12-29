@@ -538,6 +538,95 @@ export async function insertEducation(
   );
 }
 
+/**
+ * Hours and two cases, each with a call and an answer. One waits for a reviewer. The volunteer has
+ * the other one again.
+ */
+export async function insertCare(
+  db: pg.Pool,
+  site: 'a1' | 'a2' | 'b1',
+  who: { lead: string; volunteer: string },
+  at = '2027-07-05T09:00:00Z',
+) {
+  const { orgId, mosqueId } = siteOf(site);
+  return atSite(
+    db,
+    site,
+    async (c) => {
+      const add = async (table: string, row: Record<string, unknown>, back = 'id') => {
+        const all = { org_id: orgId, mosque_id: mosqueId, ...row };
+        const places = Object.keys(all).map((_, i) => '$' + String(i + 1));
+        const { rows } = await c.query<Record<string, string>>(
+          `insert into care.${table} (${Object.keys(all).join(', ')})
+           values (${places.join(', ')}) returning ${back}`,
+          Object.values(all),
+        );
+        return rows[0]?.[back] ?? '';
+      };
+      await add(
+        'service',
+        {
+          phone: '020 7946 0000',
+          weekdays: [1, 2, 3, 4, 5],
+          opens: '10:00',
+          closes: '16:00',
+          reply_days: 1,
+          accepting: true,
+          changed_by: who.lead,
+          changed_at: at,
+        },
+        'mosque_id',
+      );
+      const give = (request: string) =>
+        add('assignment', {
+          request_id: request,
+          person_id: who.volunteer,
+          assigned_by: who.lead,
+          assigned_at: at,
+        });
+      const answered = async (name: string) => {
+        const request = await add('request', {
+          reference_hash: `${name} ${site}`,
+          call_name: 'Example Caller',
+          language: 'en',
+          voice: 'either',
+          safe_days: [1, 2],
+          safe_from: '10:00',
+          safe_to: '12:00',
+          by_phone: true,
+          created_at: at,
+          call_by: '2027-07-06T11:00:00Z',
+        });
+        const of = { request_id: request };
+        await add('contact', { ...of, phone: '020 7946 0999' }, 'request_id');
+        await give(request);
+        await add('entry', {
+          ...of,
+          kind: 'spoke',
+          body: 'Secret case words',
+          written_by: who.volunteer,
+          written_at: at,
+        });
+        await add('decision', {
+          ...of,
+          outcome: 'not_possible',
+          reason: 'Secret reason',
+          told: true,
+          decided_by: who.volunteer,
+          decided_at: at,
+        });
+        return request;
+      };
+      const waiting = await answered('review');
+      const review = await add('review', { request_id: waiting, by_phone: true, asked_at: at });
+      const open = await answered('open');
+      await give(open);
+      return { waiting, review, open };
+    },
+    'care:triage',
+  );
+}
+
 export async function insertShift(
   db: pg.Pool | pg.Client,
   site: 'a1' | 'a2' | 'b1',

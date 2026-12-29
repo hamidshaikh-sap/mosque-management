@@ -5,6 +5,7 @@ import {
   atSite,
   createTestDatabase,
   IDS,
+  insertCare,
   insertEducation,
   insertEvent,
   insertNetwork,
@@ -125,6 +126,40 @@ describe('erasing a record on request', () => {
     ])
       await expect(erase(record), record).rejects.toThrow('Name one record');
     expect(await left(IDS.a1)).toEqual([1, 1, 1, 2, 1]);
+  });
+
+  it('erases a finished case with every number, note and answer in it', async () => {
+    const cases = await insertCare(t.admin, 'a1', {
+      lead: staff,
+      volunteer: await insertPerson(t.admin, 'volunteer', 'Vera Volunteer'),
+    });
+    for (const open of [cases.open, cases.waiting])
+      await expect(erase(`care.request/${open}`)).rejects.toThrow('Finish the case');
+    copy = await t.copy();
+    await atSite(
+      t.admin,
+      'a1',
+      (c) => c.query('update care.request set withdrawn_at = now() where id = $1', [cases.open]),
+      'care:triage',
+    );
+    expect((await erase(`care.request/${cases.open}`)).erased).toEqual({
+      'care.request': 1,
+      'care.contact': 0,
+      'care.assignment': 2,
+      'care.entry': 1,
+      'care.decision': 1,
+      'care.review': 0,
+    });
+    await restoreSite({
+      copyUrl: copy.adminUrl,
+      liveUrl: t.adminUrl,
+      slug: 'example-north',
+      apply: true,
+    });
+    for (const part of ['contact', 'entry', 'decision'])
+      expect((await t.admin.query(`select request_id from care.${part}`)).rows, part).toEqual([
+        { request_id: cases.waiting },
+      ]);
   });
 
   it('erases a booking only after it was cancelled, so the count stays right', async () => {

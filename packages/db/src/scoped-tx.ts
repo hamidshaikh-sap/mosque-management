@@ -65,6 +65,9 @@ export interface SiteTx {
   emit(event: OutboxEvent): Promise<void>;
 }
 
+/** One request for private help, opened by its reference. Nobody is signed in. */
+export type HelpTx = Omit<SiteTx, 'actor' | 'audit'>;
+
 export interface WideTx {
   db: Tx;
   actor: Actor;
@@ -308,6 +311,29 @@ export class Database {
     });
   }
 
+  /**
+   * Somebody who asks for private help, without signing in. The fingerprint of their reference
+   * opens that one request and nothing else.
+   */
+  withHelp<T>(mosqueId: string, referenceHash: string, fn: (tx: HelpTx) => Promise<T>): Promise<T> {
+    return this.transact('help', async (db) => {
+      const now = this.now();
+      await setContext(db, { scope: 'enter', mosqueId });
+      const [found] = await db
+        .select({ orgId: mosque.orgId })
+        .from(mosque)
+        .where(eq(mosque.id, mosqueId));
+      if (!found) throw new AccessError('forbidden');
+      const { orgId } = found;
+      await setContext(db, { scope: 'help', credential: referenceHash, orgId, mosqueId, now });
+      await holdSite(db, mosqueId, false);
+      await requireOpenSite(db, mosqueId, false);
+      await requireModule(db, mosqueId, 'care');
+      const emit = emitter(db, { orgId, mosqueId, now });
+      return fn({ db, orgId, mosqueId, now, emit });
+    });
+  }
+
   private async authenticate(db: Tx, credential: Credential, now: Date): Promise<Actor> {
     if (!credential.token) throw new AccessError('unauthenticated');
     const hash = sha256(credential.token);
@@ -352,12 +378,16 @@ export class Database {
       actor,
       now,
       audit: auditor(db, c),
-      emit: async (event) => {
-        await db.insert(outbox).values({ orgId, mosqueId, ...event, createdAt: now });
-      },
+      emit: emitter(db, c),
     };
   }
 }
+
+const emitter =
+  (db: Tx, { orgId, mosqueId, now }: { orgId: string; mosqueId: string; now: Date }) =>
+  async (event: OutboxEvent) => {
+    await db.insert(outbox).values({ orgId, mosqueId, ...event, createdAt: now });
+  };
 
 interface Context {
   scope: string;

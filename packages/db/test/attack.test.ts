@@ -18,6 +18,7 @@ import {
   insertPerson,
   insertPublishedDay,
   insertSession,
+  insertCare,
   insertEducation,
   insertFacilities,
   insertShift,
@@ -37,12 +38,32 @@ const code = async (p: Promise<unknown>) =>
   );
 
 type Context = Partial<
-  Record<'scope' | 'org_id' | 'mosque_id' | 'actor_id' | 'credential' | 'invitation', string>
+  Record<
+    | 'scope'
+    | 'org_id'
+    | 'mosque_id'
+    | 'actor_id'
+    | 'credential'
+    | 'invitation'
+    | 'purpose'
+    | 'time',
+    string
+  >
 >;
+const logins = new Map<TestRole, Promise<pg.Client>>();
+const login = (role: TestRole) => {
+  const open = async () => {
+    const client = new pg.Client({ connectionString: t.url(role) });
+    await client.connect();
+    return client;
+  };
+  const client = logins.get(role) ?? open();
+  logins.set(role, client);
+  return client;
+};
 /** One transaction as a real login role. Returns rows, or the PostgreSQL error code. Rolls back. */
 async function as(role: TestRole, context: Context, ...statements: string[]) {
-  const client = new pg.Client({ connectionString: t.url(role) });
-  await client.connect();
+  const client = await login(role);
   try {
     await client.query('begin read write');
     for (const [k, v] of Object.entries(context))
@@ -53,8 +74,7 @@ async function as(role: TestRole, context: Context, ...statements: string[]) {
   } catch (e) {
     return { rows: [], count: 0, error: (e as { code?: string }).code };
   } finally {
-    await client.query('rollback').catch(() => undefined);
-    await client.end();
+    await client.query('rollback');
   }
 }
 const A1 = { scope: 'staff', org_id: IDS.orgA, mosque_id: IDS.a1 };
@@ -121,6 +141,10 @@ beforeAll(async () => {
       teacher: people.teacher ?? '',
       guardian: people.guardian ?? '',
     });
+    await insertCare(t.admin, key, {
+      lead: writers.approver,
+      volunteer: people.teacher ?? '',
+    });
     await t.admin.query(
       `insert into registry.invitation (level, org_id, mosque_id, role, email, reason, token_hash, grant_expires_at, expires_at, created_by)
        values ('mosque',$1,$2,'teacher','t@example.org','seed',$3,now()+interval '9 days',now()+interval '7 days',$4)`,
@@ -134,6 +158,7 @@ beforeAll(async () => {
   db = new Database({ url: t.url('mosque_api'), publicUrl: t.url('mosque_public'), poolSize: 4 });
 });
 afterAll(async () => {
+  for (const client of logins.values()) await (await client).end();
   await db.close();
   await t.drop();
 });
@@ -171,6 +196,13 @@ const SITE_TABLES = [
   'education.guardian_link',
   'education.attendance',
   'education.note',
+  'care.service',
+  'care.request',
+  'care.contact',
+  'care.assignment',
+  'care.entry',
+  'care.decision',
+  'care.review',
 ];
 const TIME = '2027-07-05T12:00:00Z';
 /** The teacher at every site is the same account, and so is the guardian. */
@@ -188,6 +220,9 @@ const waysIn = () =>
     ['mosque_api', { ...A1, purpose: 'reports:read' }],
     ['mosque_api', { ...A1, purpose: 'education:safeguard', time: TIME }],
     ['mosque_api', { ...A1, purpose: 'education:teach', ...teacher() }],
+    ['mosque_api', { ...A1, purpose: 'care:triage', time: TIME }],
+    ['mosque_api', { ...A1, purpose: 'care:work', ...teacher() }],
+    ['mosque_api', { ...A1, purpose: 'care:review', time: TIME }],
     ['mosque_worker', { ...A1, scope: 'job' }],
   ] as const;
 
@@ -199,6 +234,7 @@ describe('E. one honest context never reaches another site', () => {
       ['mosque_api', { ...A1, scope: 'self', actor_id: people['admin-a1'] ?? '' }],
       ['mosque_api', { ...A1, scope: 'self', ...guardian() }],
       ['mosque_api', { ...A1, scope: 'enter' }],
+      ['mosque_api', { ...A1, scope: 'help', credential: 'open a1', time: TIME }],
     ] as const) {
       const res = await as(role, context, `select mosque_id from ${table}`);
       const others = res.rows.filter((r) => r.mosque_id !== IDS.a1);
@@ -218,14 +254,15 @@ describe('E. one honest context never reaches another site', () => {
         expect((await as(role, context, verb)).count, verb).toBe(0);
     }
   });
-  it('E3 a mixed context (my operator, their mosque) opens nothing', async () => {
-    for (const table of SITE_TABLES.filter((x) => x !== 'pub.day')) {
+  it.each(SITE_TABLES.filter((x) => x !== 'pub.day'))(
+    'E3 a mixed context (my operator, their mosque) opens nothing in %s',
+    async (table) => {
       for (const [role, context] of waysIn()) {
         const res = await as(role, { ...context, mosque_id: IDS.b1 }, `select 1 from ${table}`);
         expect(res.count, table).toBe(0);
       }
-    }
-  });
+    },
+  );
   it('E4 operator scope sees no site records and no other operator', async () => {
     const scope = { scope: 'operator', org_id: IDS.orgA };
     for (const table of [
@@ -243,6 +280,11 @@ describe('E. one honest context never reaches another site', () => {
       'education.child',
       'education.guardian_link',
       'education.note',
+      'care.request',
+      'care.contact',
+      'care.entry',
+      'care.decision',
+      'care.review',
       'registry.consent',
     ])
       expect((await as('mosque_api', scope, `select 1 from ${table}`)).count, table).toBe(0);
