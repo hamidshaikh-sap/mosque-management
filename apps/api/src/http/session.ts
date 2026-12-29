@@ -1,3 +1,4 @@
+import type { Telemetry } from '@mosque/telemetry';
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { AccessError, sha256, type Credential } from '@mosque/db';
@@ -9,6 +10,8 @@ import { ApiProblem } from './problem.js';
 export type Host = 'public' | 'staff';
 declare module 'fastify' {
   interface FastifyRequest {
+    /** Its timing record. Holds no address, name or content. */
+    trace?: ReturnType<Telemetry['request']>;
     /** Which site this request arrived on. Cookies and grants never cross. */
     site: Host;
   }

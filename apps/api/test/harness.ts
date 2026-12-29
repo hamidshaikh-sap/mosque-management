@@ -11,6 +11,7 @@ import {
   type TestDatabase,
 } from '@mosque/db/testing';
 import { ROLES, type Role } from '@mosque/domain';
+import type { Telemetry } from '@mosque/telemetry';
 import { createApp } from '../src/app.js';
 import { readConfig } from '../src/config.js';
 import { csrfToken } from '../src/http/session.js';
@@ -28,7 +29,9 @@ export interface CallOptions {
   headers?: Record<string, string>;
 }
 
-export async function startHarness(options: { issuer?: string; at?: Date; listed?: boolean } = {}) {
+export async function startHarness(
+  options: { issuer?: string; at?: Date; listed?: boolean; telemetry?: Telemetry } = {},
+) {
   const t: TestDatabase = await createTestDatabase();
   let clock = options.at ?? new Date();
   const logs: string[] = [];
@@ -46,6 +49,7 @@ export async function startHarness(options: { issuer?: string; at?: Date; listed
   const app: NestFastifyApplication = await createApp(config, {
     now: () => clock,
     strictResponses: true,
+    ...(options.telemetry ? { telemetry: options.telemetry } : {}),
     logStream: { write: (l) => void logs.push(l) },
   });
   const server = app.getHttpAdapter().getInstance();

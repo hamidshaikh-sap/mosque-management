@@ -22,7 +22,7 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | B06  | Sessions: host-only cookie, CSRF, idle and absolute limits, sign-out | A signed-out cookie fails on the next request       | Built |
 | N02  | Operator registry: verify, list, suspend and restore                 | A suspended operator cannot publish or send         | Built |
 | N03  | Grants by site, role and expiry, with invitations and audit          | A revoked grant fails on the next request           | Built |
-| N04  | Isolation proof across sites, operators, jobs and pooled connections | Every cross-site read, write and job fails          | Open  |
+| N04  | Isolation proof across sites, operators, jobs and pooled connections | Every cross-site read, write and job fails          | Built |
 
 ## Pilot: weeks 9–14
 
@@ -50,8 +50,8 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 
 | Item | What it is                                                    | Check that proves it                                            | State |
 | ---- | ------------------------------------------------------------- | --------------------------------------------------------------- | ----- |
-| B15  | Worker, outbox relay, retries and delivery records            | A crash causes no second effect                                 | Open  |
-| B16  | Logs, metrics, traces and health checks without personal data | A planted name never appears in logs                            | Open  |
+| B15  | Worker, outbox relay, retries and delivery records            | A crash causes no second effect                                 | Built |
+| B16  | Logs, metrics, traces and health checks without personal data | A planted name never appears in logs                            | Built |
 | B17  | Load test at twice the forecast Friday peak                   | p95 below 500 ms and errors below 1%                            | Open  |
 | B18  | Containers, infrastructure code, rollback and runbooks        | The previous image runs on the new schema                       | Open  |
 | N09  | Restore one site from an isolated copy                        | Counts match, deletions stay deleted, other sites are untouched | Open  |

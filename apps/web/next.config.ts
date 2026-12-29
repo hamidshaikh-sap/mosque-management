@@ -13,8 +13,9 @@ const config: NextConfig = {
   outputFileTracingRoot: root,
   turbopack: { root },
   poweredByHeader: false,
-  // This repository has its own AGENTS.md.
+  // This repository has its own AGENTS.md. Next must not write another one.
   agentRules: false,
+  experimental: { agentUpgrade: false },
   reactStrictMode: true,
   // Hosts are checked in src/proxy.ts; this only lets the staff host load dev assets.
   allowedDevOrigins: ['staff.localhost'],
