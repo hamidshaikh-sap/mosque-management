@@ -1,0 +1,104 @@
+'use client';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { ROLES, type AuditAction, type Role } from '@mosque/domain';
+import { ROLE_TEXT } from '@/components/staff/access';
+import { Empty, Loaded, More, PageHead } from '@/components/staff/kit';
+import { useSite } from '@/components/staff/shell';
+import { api, ask, type Shape } from '@/lib/staff-api';
+import { momentText, shortDate } from '@/lib/staff-time';
+
+const ACTIONS: Record<AuditAction, string> = {
+  'draft.submitted': 'Prepared times',
+  'draft.imported': 'Prepared times from a file',
+  'day.published': 'Approved the times',
+  'day.withdrawn': 'Approved taking the times down',
+  'draft.rejected': 'Sent a draft back',
+  'draft.taken_back': 'Took their own draft back',
+  'notice.drafted': 'Wrote a notice',
+  'notice.text_saved': 'Changed the text of a notice',
+  'notice.approved': 'Approved a notice',
+  'notice.withdrawn': 'Took a notice down',
+  'invitation.created': 'Invited someone',
+  'invitation.cancelled': 'Cancelled an invitation',
+  'invitation.accepted': 'Accepted an invitation',
+  'grant.revoked': 'Removed access',
+  'grant.replaced': 'Renewed access',
+  'operator.created': 'Added the operator',
+  'operator.verified': 'Checked the operator',
+  'operator.suspended': 'Suspended the operator',
+  'site.created': 'Added this mosque',
+  'site.listed': 'Listed this mosque',
+  'site.suspended': 'Suspended this mosque',
+  'site.profile_changed': 'Changed the mosque’s details',
+  'module.enabled': 'Switched a service on',
+  'module.disabled': 'Switched a service off',
+};
+
+/** Only facts that help a reader. Internal numbers stay in the record itself. */
+function detail({ detail: d }: Shape<'AuditEntry'>): string {
+  const parts = [];
+  if (typeof d.date === 'string') parts.push(shortDate(d.date));
+  if (typeof d.from === 'string' && typeof d.until === 'string')
+    parts.push(
+      d.from === d.until ? shortDate(d.from) : `${shortDate(d.from)} to ${shortDate(d.until)}`,
+    );
+  if (typeof d.revision === 'number') parts.push(`revision ${d.revision}`);
+  if (typeof d.role === 'string' && d.role in ROLES) parts.push(ROLE_TEXT[d.role as Role][0]);
+  if (typeof d.language === 'string') parts.push(d.language);
+  if (Array.isArray(d.fields)) parts.push(d.fields.map(String).join(', '));
+  return parts.join(' · ');
+}
+
+export default function Record() {
+  const site = useSite();
+  const entries = useInfiniteQuery({
+    queryKey: ['record', site.mosqueId],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/audit', {
+          params: {
+            path: { mosqueId: site.mosqueId },
+            query: { limit: 50, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
+        }),
+      ),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor,
+  });
+  return (
+    <>
+      <PageHead title="Record">
+        What changed here and who did it. Nobody can edit this list.
+      </PageHead>
+      <Loaded query={entries}>
+        {({ pages }) => {
+          const items = pages.flatMap((p) => p.items);
+          if (!items.length) return <Empty>Nothing has happened yet.</Empty>;
+          return (
+            <>
+              <ol className="border-t border-line">
+                {items.map((e) => (
+                  <li
+                    key={e.id}
+                    className="grid gap-x-6 border-b border-line py-3 sm:grid-cols-[13rem_minmax(0,1fr)]"
+                  >
+                    <time dateTime={e.at} className="text-quiet">
+                      {momentText(e.at)}
+                    </time>
+                    <span>
+                      <strong>{e.actor ?? 'The system'}</strong>
+                      {': '}
+                      {e.action in ACTIONS ? ACTIONS[e.action as AuditAction] : e.action}
+                      <span className="block text-[0.93em] text-quiet">{detail(e)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <More query={entries} />
+            </>
+          );
+        }}
+      </Loaded>
+    </>
+  );
+}

@@ -5,6 +5,11 @@ const Settings = z.object({
   STAFF_ORIGIN: z.url(),
   API_INTERNAL_URL: z.url(),
   SHOW_DRAFT_TRANSLATIONS: z.enum(['true', 'false']).default('false'),
+  // Next renames 127.0.0.1 to localhost, takes its own staff pages for another website and loses them.
+  HOSTNAME: z
+    .string()
+    .refine((h) => h !== '127.0.0.1', 'Use localhost or 0.0.0.0 here, not 127.0.0.1.')
+    .optional(),
 });
 let read: z.output<typeof Settings> | null = null;
 
