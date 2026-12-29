@@ -323,7 +323,8 @@ export class Database {
         .select({ orgId: mosque.orgId })
         .from(mosque)
         .where(eq(mosque.id, mosqueId));
-      if (!found) throw new AccessError('forbidden');
+      // Nobody is signed in here, so the reason can only be the mosque itself.
+      if (!found) throw new AccessError('suspended');
       const { orgId } = found;
       await setContext(db, { scope: 'help', credential: referenceHash, orgId, mosqueId, now });
       await holdSite(db, mosqueId, false);

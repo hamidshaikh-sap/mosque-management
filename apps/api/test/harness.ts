@@ -27,6 +27,8 @@ export interface CallOptions {
   host?: 'public' | 'staff';
   body?: unknown;
   headers?: Record<string, string>;
+  /** Where the request comes from, for limits that count by address. */
+  ip?: string;
 }
 
 export async function startHarness(
@@ -113,6 +115,7 @@ export async function startHarness(
         method,
         url,
         headers: { ...headers, ...o.headers },
+        ...(o.ip ? { remoteAddress: o.ip } : {}),
       };
       if (o.body !== undefined) request.payload = o.body as object;
       const res = await server.inject(request);

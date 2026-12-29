@@ -13,6 +13,8 @@ export type CareStage = (typeof CARE_STAGES)[number];
 
 /** How long a person can ask somebody else to look at an answer. */
 export const REVIEW_DAYS = 28;
+/** How soon a review should be finished. Reviewers are reminded after that. */
+export const REVIEW_AIM_DAYS = 7;
 /** Shorter than this, and a volunteer with two calls to make would miss it. */
 export const SHORTEST_WINDOW_MINUTES = 60;
 

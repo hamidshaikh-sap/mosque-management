@@ -189,6 +189,31 @@ const BODIES: Record<string, unknown> = {
   },
   'post /v1/mosques/{mosqueId}/repairs/{repairId}/assignment': { to: 'Example Plumbers' },
   'post /v1/mosques/{mosqueId}/repairs/{repairId}/closure': { outcome: 'New washer' },
+  'put /v1/mosques/{mosqueId}/help-service': {
+    phone: '01632 960001',
+    weekdays: [1, 2],
+    opens: '10:00',
+    closes: '16:00',
+    replyDays: 1,
+    accepting: true,
+  },
+  'post /v1/mosques/{mosqueId}/help-requests': {
+    name: 'Amina',
+    phone: '01632 960002',
+    language: 'en',
+    voice: 'woman',
+    safe: { days: [1], from: '10:00', to: '12:00' },
+  },
+  'post /v1/mosques/{mosqueId}/help-requests/{requestId}/assignment': { personId: IDS.a1 },
+  'post /v1/mosques/{mosqueId}/cases/{requestId}/entries': { kind: 'spoke', body: null },
+  'post /v1/mosques/{mosqueId}/cases/{requestId}/decision': {
+    outcome: 'helped',
+    reason: 'Example',
+    told: true,
+  },
+  'post /v1/mosques/{mosqueId}/reviews/{reviewId}/take': { over: false },
+  'post /v1/mosques/{mosqueId}/reviews/{reviewId}/entries': { kind: 'note', body: 'Example' },
+  'post /v1/mosques/{mosqueId}/reviews/{reviewId}/result': { result: 'stands', reason: 'Example' },
 };
 const NO_BODY = new Set([
   'delete /v1/mosques/{mosqueId}/drafts/{draftId}',
@@ -214,6 +239,10 @@ const NO_BODY = new Set([
   'post /v1/mosques/{mosqueId}/children/{childId}/guardians/{linkId}/end',
   'post /v1/mosques/{mosqueId}/notes/{noteId}/withdrawal',
   'post /v1/mosques/{mosqueId}/teaching/notes/{noteId}/withdrawal',
+  'post /v1/mosques/{mosqueId}/help-requests/{requestId}/review',
+  'post /v1/mosques/{mosqueId}/help-requests/{requestId}/withdrawal',
+  'post /v1/mosques/{mosqueId}/cases/{requestId}/return',
+  'post /v1/mosques/{mosqueId}/reviews/{reviewId}/release',
 ]);
 const key = (r: Route) => `${r.method} ${r.path}`;
 const staffRoutes = allRoutes.filter((r) => r.access === 'staff');

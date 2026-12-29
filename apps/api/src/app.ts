@@ -29,6 +29,10 @@ import { CommunityController } from './participation/community.controller.js';
 import { EventsService } from './content/events.service.js';
 import { MessagesService } from './participation/messages.service.js';
 import { ShiftsService } from './participation/shifts.service.js';
+import { CareController } from './care/care.controller.js';
+import { CasesService } from './care/cases.service.js';
+import { HelpService } from './care/help.service.js';
+import { ReviewsService } from './care/reviews.service.js';
 import { ChildrenService } from './education/children.service.js';
 import { ClassesService } from './education/classes.service.js';
 import { EducationController } from './education/education.controller.js';
@@ -72,6 +76,7 @@ export class AppModule implements OnApplicationShutdown {
         CommunityController,
         OperationsController,
         EducationController,
+        CareController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -92,6 +97,9 @@ export class AppModule implements OnApplicationShutdown {
         ChildrenService,
         TeachingService,
         GuardiansService,
+        HelpService,
+        CasesService,
+        ReviewsService,
         RoomsService,
         EquipmentService,
         ReportService,
@@ -142,9 +150,9 @@ export async function createApp(
   await server.register(cookie);
   await server.register(rateLimit, {
     // Many phones in one mosque share an address, so public pages get a high ceiling.
-    max: (request) => (isSignIn(request) ? 60 : 6000),
+    max: (request) => LIMITS[kindOf(request)],
     timeWindow: '1 minute',
-    keyGenerator: (request) => `${isSignIn(request) ? 'auth' : 'all'}:${request.ip}`,
+    keyGenerator: (request) => `${kindOf(request)}:${request.ip}`,
   });
   server.decorateRequest('site', 'public');
   server.decorateRequest('trace');
@@ -203,8 +211,14 @@ export async function createApp(
 }
 
 /** The matched route, never the address: one route can be spelled in many ways. */
-const isSignIn = (request: FastifyRequest) =>
-  request.routeOptions.url?.startsWith('/v1/auth/') === true;
+const LIMITS = { auth: 60, help: 30, all: 6000 } as const;
+const HELP = '/v1/public/mosques/:slug/help';
+function kindOf(request: FastifyRequest): keyof typeof LIMITS {
+  const url = request.routeOptions.url ?? '';
+  if (url.startsWith('/v1/auth/')) return 'auth';
+  // Asking for private help, or trying a reference, needs no account.
+  return request.method === 'POST' && url.startsWith(HELP) ? 'help' : 'all';
+}
 
 /** Framework messages in the same structured log. */
 class PinoBridge implements LoggerService {

@@ -285,6 +285,10 @@ create policy lead_asks on care.review for insert to mosque_api
 create policy reviewer_reads on care.review for select to mosque_api
   using (app.at_site('care:review') and (decided_at is null or (decided_at = app.time() and taken_by = app.actor())));
 --> statement-breakpoint
+-- Why an earlier review asked for a fresh look, for whoever has the case or its review now.
+create policy case_reads on care.review for select to mosque_api
+  using (decided_at is not null and (app.works_on(request_id) or app.reviews(request_id)));
+--> statement-breakpoint
 -- A reviewer may take over from another one, or nobody could finish it when that one is away.
 create policy reviewer_works on care.review for update to mosque_api
   using (app.at_site('care:review') and decided_at is null)
@@ -354,9 +358,13 @@ grant select (id, org_id, mosque_id, stage, call_by, called_at, closed_at, withd
 --> statement-breakpoint
 grant select (org_id, mosque_id, request_id, person_id, ended_at) on care.assignment to mosque_worker;
 --> statement-breakpoint
+grant select (org_id, mosque_id, asked_at, decided_at) on care.review to mosque_worker;
+--> statement-breakpoint
 create policy rounds on care.request for select to mosque_worker using (app.scope() = 'job');
 --> statement-breakpoint
 create policy rounds on care.assignment for select to mosque_worker using (app.scope() = 'job');
+--> statement-breakpoint
+create policy rounds on care.review for select to mosque_worker using (app.scope() = 'job');
 --> statement-breakpoint
 -- Retention. The number, the calls, the notes, the decisions and the reviews go with the request.
 -- A case that somebody has, or that is under review, stays until it is finished.

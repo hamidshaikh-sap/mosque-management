@@ -654,6 +654,8 @@ describe('W03 an answer, a review and the end', () => {
       call_by: new Date(NOW.getTime() + 2 * DAY),
     });
     await give(requestId, 'both');
+    // They read why they have to look again.
+    expect(await work('both', seen)).toEqual({ ...ONE_CASE, decisions: 1, reviews: 1 });
     expect(await refusal(decide('both', requestId)), 'the old talk does not count').toBe(
       'decision_needs_talk',
     );
@@ -726,6 +728,7 @@ describe('the worker', () => {
     const read = (what: string) =>
       refusal(worker.withRound(site, (tx) => tx.db.execute(sql.raw(`select ${what}`))));
     expect(await read('stage, call_by, called_at from care.request')).toBe('allowed');
+    expect(await read('asked_at, decided_at from care.review')).toBe('allowed');
     for (const what of [
       'call_name from care.request',
       'reference_hash from care.request',
@@ -733,7 +736,9 @@ describe('the worker', () => {
       '1 from care.contact',
       '1 from care.entry',
       '1 from care.decision',
-      '1 from care.review',
+      'request_id from care.review',
+      'reason from care.review',
+      'taken_by from care.review',
     ])
       expect(await read(what), what).toBe('42501');
     expect((await stateOf(requestId))?.stage).toBe('closed');
