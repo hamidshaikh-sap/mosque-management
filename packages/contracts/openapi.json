@@ -193,6 +193,19 @@
         ],
         "description": "Teachers: only the teachers of this class and the safeguarding lead can read it. It never changes."
       },
+      "GiftReference": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "pattern": "^([2-9A-HJ-NP-Z]{4}[- ]?){2}[2-9A-HJ-NP-Z]{4}$"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "additionalProperties": false
+      },
       "HelpReference": {
         "type": "object",
         "properties": {
@@ -313,6 +326,25 @@
           "code",
           "path",
           "message"
+        ],
+        "additionalProperties": false
+      },
+      "GiftPage": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "Keep it. Nobody can look it up later."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The payment company’s own page."
+          }
+        },
+        "required": [
+          "reference",
+          "url"
         ],
         "additionalProperties": false
       },
@@ -1102,6 +1134,137 @@
         ],
         "additionalProperties": false
       },
+      "GiftAidInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 4
+          },
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 35
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 35
+          },
+          "house": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The house name or number."
+          },
+          "postcode": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "wording": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "The declaration exactly as it was shown."
+          }
+        },
+        "required": [
+          "title",
+          "firstName",
+          "lastName",
+          "house",
+          "postcode",
+          "wording"
+        ],
+        "additionalProperties": false
+      },
+      "LineAnswer": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "journalId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "journalId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "explanation": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "explanation"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "open": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "open"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ClaimSchedule": {
+        "type": "object",
+        "properties": {
+          "head": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "maxItems": 1000
+          },
+          "totalPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "backPence": {
+            "type": "integer",
+            "description": "Goes in the box for adjustments, not in the schedule."
+          }
+        },
+        "required": [
+          "head",
+          "rows",
+          "totalPence",
+          "backPence"
+        ],
+        "additionalProperties": false,
+        "description": "In the order of HMRC’s own spreadsheet."
+      },
       "MessageChoice": {
         "type": "object",
         "properties": {
@@ -1271,6 +1434,63 @@
         ],
         "additionalProperties": false
       },
+      "StatementInput": {
+        "type": "object",
+        "properties": {
+          "fromOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "toOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "openingPence": {
+            "type": "integer",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "closingPence": {
+            "type": "integer",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "$ref": "#/components/schemas/LocalDate"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "pence": {
+                  "type": "integer",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                }
+              },
+              "required": [
+                "on",
+                "text",
+                "pence"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2000
+          }
+        },
+        "required": [
+          "fromOn",
+          "toOn",
+          "openingPence",
+          "closingPence",
+          "rows"
+        ],
+        "additionalProperties": false
+      },
       "InvitationCreated": {
         "type": "object",
         "properties": {
@@ -1432,6 +1652,66 @@
         ],
         "additionalProperties": false
       },
+      "CharityInput": {
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "register": {
+            "$ref": "#/components/schemas/CharityRegister"
+          },
+          "registerNumber": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 20
+          },
+          "hmrcRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 20,
+            "description": "What HMRC calls the charity. Null when it has no Gift Aid."
+          },
+          "providerAccount": {
+            "type": "string",
+            "pattern": "^acct_[A-Za-z0-9]{8,64}$"
+          },
+          "bankEnding": {
+            "type": "string",
+            "pattern": "^\\d{4}$"
+          },
+          "authority": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "description": "Where the trustees’ decision is written."
+          }
+        },
+        "required": [
+          "legalName",
+          "register",
+          "registerNumber",
+          "hmrcRef",
+          "providerAccount",
+          "bankEnding",
+          "authority"
+        ],
+        "additionalProperties": false
+      },
+      "CharityRegister": {
+        "type": "string",
+        "enum": [
+          "england_wales",
+          "scotland",
+          "northern_ireland",
+          "hmrc_only"
+        ]
+      },
       "CaseEntry": {
         "type": "object",
         "properties": {
@@ -1562,6 +1842,45 @@
           "detail"
         ],
         "additionalProperties": false
+      },
+      "StatementEntry": {
+        "type": "object",
+        "properties": {
+          "journalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Its purpose, or the payment company’s own number."
+          },
+          "bookedOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "explanation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "journalId",
+          "kind",
+          "label",
+          "bookedOn",
+          "pence",
+          "explanation"
+        ],
+        "additionalProperties": false,
+        "description": "In the book, and not on the statement."
       },
       "ImportInput": {
         "type": "object",
@@ -2172,6 +2491,84 @@
         ],
         "additionalProperties": false
       },
+      "MoneyDecision": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "approved"
+                ]
+              },
+              "what": {
+                "type": "string",
+                "enum": [
+                  "charity",
+                  "fund",
+                  "campaign",
+                  "entry",
+                  "claim",
+                  "statement"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "independent": {
+                "type": "boolean",
+                "default": false,
+                "description": "For a payment out: you and your family gain nothing from it."
+              }
+            },
+            "required": [
+              "result",
+              "what",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "refused"
+                ]
+              },
+              "what": {
+                "type": "string",
+                "enum": [
+                  "charity",
+                  "fund",
+                  "campaign",
+                  "entry",
+                  "claim"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "result",
+              "what",
+              "id",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "NoticeInput": {
         "type": "object",
         "properties": {
@@ -2334,6 +2731,121 @@
           "endsAt"
         ],
         "additionalProperties": false
+      },
+      "GiftInput": {
+        "type": "object",
+        "properties": {
+          "campaignId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pence": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000000
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "giftAid": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GiftAidInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "campaignId",
+          "pence",
+          "language",
+          "giftAid"
+        ],
+        "additionalProperties": false,
+        "description": "It has no place for a card, an email address or a message."
+      },
+      "PaymentProblem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "happenedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "unreadable",
+              "currency",
+              "amount",
+              "no_gift",
+              "other_account",
+              "other_page",
+              "paid_twice",
+              "nothing_to_match",
+              "answered",
+              "by_hand",
+              "not_accepted"
+            ]
+          },
+          "pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Whole pence in pounds sterling."
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The payment company’s own numbers."
+          },
+          "explanation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "explainedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "account",
+          "happenedAt",
+          "problem",
+          "pence",
+          "currency",
+          "refs",
+          "explanation",
+          "explainedBy"
+        ],
+        "additionalProperties": false,
+        "description": "A signed message that did not fit. Nothing was posted."
       },
       "CaseReview": {
         "type": "object",
@@ -2569,6 +3081,93 @@
         ],
         "additionalProperties": false
       },
+      "Deposit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "arrivesOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "posted",
+              "failed"
+            ]
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "currency",
+              "sum",
+              "item_amount",
+              null
+            ]
+          },
+          "items": {
+            "type": "integer"
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "pence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                },
+                "feePence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                },
+                "needsPerson": {
+                  "type": "boolean"
+                },
+                "prepared": {
+                  "type": "boolean",
+                  "description": "An entry for it waits for the reviewer."
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "pence",
+                "feePence",
+                "needsPerson",
+                "prepared"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Not in the book yet, at most 100."
+          }
+        },
+        "required": [
+          "id",
+          "pence",
+          "arrivesOn",
+          "status",
+          "problem",
+          "items",
+          "unknown"
+        ],
+        "additionalProperties": false
+      },
       "TaughtChild": {
         "type": "object",
         "properties": {
@@ -2636,6 +3235,77 @@
           "pickup",
           "guardians",
           "marks"
+        ],
+        "additionalProperties": false
+      },
+      "CampaignInput": {
+        "type": "object",
+        "properties": {
+          "fundId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 80
+          },
+          "about": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          },
+          "leastPence": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000000
+          },
+          "mostPence": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000000
+          },
+          "opens": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "time": {
+                "$ref": "#/components/schemas/TimeInput"
+              }
+            },
+            "required": [
+              "date",
+              "time"
+            ],
+            "additionalProperties": false
+          },
+          "closes": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "time": {
+                "$ref": "#/components/schemas/TimeInput"
+              }
+            },
+            "required": [
+              "date",
+              "time"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "fundId",
+          "title",
+          "about",
+          "leastPence",
+          "mostPence",
+          "opens",
+          "closes"
         ],
         "additionalProperties": false
       },
@@ -2783,6 +3453,94 @@
           "loan"
         ],
         "additionalProperties": false
+      },
+      "FundInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 80
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FundKind"
+          },
+          "rules": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 600,
+            "description": "What it may be spent on. Shown to everyone who gives."
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "The qualified person who decided the rules. Shown to everyone who gives."
+          },
+          "decision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 300,
+            "description": "Where that decision is written."
+          },
+          "feesFrom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "itself"
+                ]
+              },
+              {
+                "type": "string",
+                "format": "uuid"
+              }
+            ],
+            "description": "The fund that carries the card fees."
+          },
+          "giftAidTo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "itself"
+                ]
+              },
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fund that receives the Gift Aid. Null when none is claimed."
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "rules",
+          "decidedBy",
+          "decision",
+          "feesFrom",
+          "giftAidTo"
+        ],
+        "additionalProperties": false
+      },
+      "FundKind": {
+        "type": "string",
+        "enum": [
+          "general",
+          "restricted",
+          "zakat"
+        ]
       },
       "StaffNote": {
         "type": "object",
@@ -3121,6 +3879,95 @@
           "closedAt"
         ],
         "additionalProperties": false
+      },
+      "JournalEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "The one thing that this entry is about."
+          },
+          "bookedOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "receiptNo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fund": {
+                  "type": "string"
+                },
+                "account": {
+                  "$ref": "#/components/schemas/BookAccount"
+                },
+                "pence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                }
+              },
+              "required": [
+                "fund",
+                "account",
+                "pence"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "corrected": {
+            "type": "boolean"
+          },
+          "correctable": {
+            "type": "boolean",
+            "description": "People wrote it, and it was not corrected yet."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "bookedOn",
+          "receiptNo",
+          "purpose",
+          "lines",
+          "corrected",
+          "correctable"
+        ],
+        "additionalProperties": false,
+        "description": "A debit is above zero and a credit is below it."
+      },
+      "BookAccount": {
+        "type": "string",
+        "enum": [
+          "provider",
+          "bank",
+          "donations",
+          "fees",
+          "refunds",
+          "disputes",
+          "gift_aid",
+          "spending"
+        ],
+        "description": "`provider` is what the payment company holds for the mosque."
       },
       "ImportResult": {
         "type": "object",
@@ -3529,6 +4376,100 @@
         ],
         "additionalProperties": false
       },
+      "StatementLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "onDay": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "text": {
+            "type": "string"
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "match": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "journalId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "description": "Its purpose, or the payment company’s own number."
+              },
+              "bookedOn": {
+                "$ref": "#/components/schemas/LocalDate"
+              }
+            },
+            "required": [
+              "journalId",
+              "kind",
+              "label",
+              "bookedOn"
+            ],
+            "additionalProperties": false
+          },
+          "explanation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "could": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "journalId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Its purpose, or the payment company’s own number."
+                },
+                "bookedOn": {
+                  "$ref": "#/components/schemas/LocalDate"
+                }
+              },
+              "required": [
+                "journalId",
+                "kind",
+                "label",
+                "bookedOn"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Entries of the same amount without a line, nearest day first. A person chooses."
+          }
+        },
+        "required": [
+          "id",
+          "onDay",
+          "text",
+          "pence",
+          "match",
+          "explanation",
+          "could"
+        ],
+        "additionalProperties": false
+      },
       "StaffTime": {
         "type": "object",
         "properties": {
@@ -3808,6 +4749,79 @@
           "inUse",
           "closures",
           "clashes"
+        ],
+        "additionalProperties": false
+      },
+      "GiftRecord": {
+        "type": "object",
+        "properties": {
+          "receiptNo": {
+            "type": "integer"
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "returnedPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentRef": {
+            "type": "string"
+          },
+          "campaign": {
+            "type": "string"
+          },
+          "fund": {
+            "type": "string"
+          },
+          "giftAid": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "givenAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "withdrawnAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "claimed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "givenAt",
+              "withdrawnAt",
+              "claimed"
+            ],
+            "additionalProperties": false,
+            "description": "Opening it is written in the record of the mosque."
+          }
+        },
+        "required": [
+          "receiptNo",
+          "pence",
+          "returnedPence",
+          "paidAt",
+          "paymentRef",
+          "campaign",
+          "fund",
+          "giftAid"
         ],
         "additionalProperties": false
       },
@@ -4570,6 +5584,420 @@
         ],
         "additionalProperties": false
       },
+      "Giving": {
+        "type": "object",
+        "properties": {
+          "test": {
+            "type": "boolean",
+            "description": "No real money moves here."
+          },
+          "charity": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "register": {
+                "$ref": "#/components/schemas/CharityRegister"
+              },
+              "registerNumber": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "register",
+              "registerNumber"
+            ],
+            "additionalProperties": false,
+            "description": "Who receives the money. Null when nothing can be given now."
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "about": {
+                  "type": "string"
+                },
+                "closesAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "leastPence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                },
+                "mostPence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                },
+                "fund": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "$ref": "#/components/schemas/FundKind"
+                    },
+                    "rules": {
+                      "type": "string"
+                    },
+                    "decidedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "kind",
+                    "rules",
+                    "decidedBy"
+                  ],
+                  "additionalProperties": false
+                },
+                "feesFrom": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The fund that carries the card fee. Null when it is this one."
+                },
+                "giftAidTo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The fund that receives the Gift Aid. Null when none is claimed."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "about",
+                "closesAt",
+                "leastPence",
+                "mostPence",
+                "fund",
+                "feesFrom",
+                "giftAidTo"
+              ],
+              "additionalProperties": false
+            },
+            "description": "What can be given to at this moment, at most 50."
+          }
+        },
+        "required": [
+          "test",
+          "charity",
+          "campaigns"
+        ],
+        "additionalProperties": false
+      },
+      "BankStatement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "toOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "openingPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "closingPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "matching",
+              "ready",
+              "approved",
+              "dropped"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the reviewer sent it back."
+          },
+          "gap": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What still keeps it from being closed."
+          },
+          "lines": {
+            "type": "integer"
+          },
+          "openLines": {
+            "type": "integer"
+          },
+          "openEntries": {
+            "type": "integer"
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "fromOn",
+          "toOn",
+          "openingPence",
+          "closingPence",
+          "state",
+          "note",
+          "gap",
+          "lines",
+          "openLines",
+          "openEntries",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "MoneyEntryInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "payment_out"
+                ]
+              },
+              "payee": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 120
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 500
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "fundId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "pence": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000000000
+                    }
+                  },
+                  "required": [
+                    "fundId",
+                    "pence"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "kind",
+              "payee",
+              "purpose",
+              "parts"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "provider_item"
+                ]
+              },
+              "itemId": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "account": {
+                "type": "string",
+                "enum": [
+                  "donations",
+                  "fees",
+                  "refunds",
+                  "disputes"
+                ]
+              },
+              "fundId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "kind",
+              "itemId",
+              "account",
+              "fundId",
+              "purpose"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "gift_aid"
+                ]
+              },
+              "claimId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 500
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "fundId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "pence": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000000000
+                    }
+                  },
+                  "required": [
+                    "fundId",
+                    "pence"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "kind",
+              "claimId",
+              "purpose",
+              "parts"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "correction"
+                ]
+              },
+              "corrects": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "kind",
+              "corrects",
+              "purpose"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "EventInput": {
         "type": "object",
         "properties": {
@@ -4811,6 +6239,123 @@
           "finance:review"
         ]
       },
+      "Charity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "register": {
+            "$ref": "#/components/schemas/CharityRegister"
+          },
+          "registerNumber": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 20
+          },
+          "hmrcRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 20,
+            "description": "What HMRC calls the charity. Null when it has no Gift Aid."
+          },
+          "providerAccount": {
+            "type": "string",
+            "pattern": "^acct_[A-Za-z0-9]{8,64}$"
+          },
+          "bankEnding": {
+            "type": "string",
+            "pattern": "^\\d{4}$"
+          },
+          "authority": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "description": "Where the trustees’ decision is written."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Whether the server has a key for this payment account."
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "legalName",
+          "register",
+          "registerNumber",
+          "hmrcRef",
+          "providerAccount",
+          "bankEnding",
+          "authority",
+          "connected",
+          "endedAt",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
       "EventDate": {
         "type": "object",
         "properties": {
@@ -4972,6 +6517,119 @@
           }
         ]
       },
+      "Gift": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "started",
+              "paid",
+              "expired",
+              "failed"
+            ],
+            "description": "`started` until the payment company tells us. Coming back from its page proves nothing."
+          },
+          "test": {
+            "type": "boolean",
+            "description": "No real money moves here."
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "returnedPence": {
+            "type": "integer",
+            "description": "Refunded, or held back for a dispute."
+          },
+          "campaign": {
+            "type": "string"
+          },
+          "fund": {
+            "type": "string"
+          },
+          "charity": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "register": {
+                "$ref": "#/components/schemas/CharityRegister"
+              },
+              "registerNumber": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "register",
+              "registerNumber"
+            ],
+            "additionalProperties": false
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "receiptNo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "giftAid": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "wording": {
+                "type": "string"
+              },
+              "givenAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "withdrawnAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "wording",
+              "givenAt",
+              "withdrawnAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "state",
+          "test",
+          "pence",
+          "returnedPence",
+          "campaign",
+          "fund",
+          "charity",
+          "startedAt",
+          "paidAt",
+          "receiptNo",
+          "giftAid"
+        ],
+        "additionalProperties": false,
+        "description": "One gift, without who gave it."
+      },
       "DirectoryItem": {
         "type": "object",
         "properties": {
@@ -5011,6 +6669,146 @@
           "facilities",
           "localDate",
           "congregation"
+        ],
+        "additionalProperties": false
+      },
+      "GiftAidClaim": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hmrcRef": {
+            "type": "string"
+          },
+          "gifts": {
+            "type": "integer"
+          },
+          "giftPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "backPence": {
+            "type": "integer",
+            "description": "Of gifts claimed before that came back or were withdrawn."
+          },
+          "asksPence": {
+            "type": "integer",
+            "description": "The Gift Aid that this claim asks for."
+          },
+          "paidPence": {
+            "type": "integer",
+            "description": "What HMRC has paid for it, by approved entries."
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fund": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "pence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                }
+              },
+              "required": [
+                "fund",
+                "pence"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sentOn": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held": {
+            "type": "boolean",
+            "description": "HMRC is asking about it, so nothing is cleared."
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "hmrcRef",
+          "gifts",
+          "giftPence",
+          "backPence",
+          "asksPence",
+          "paidPence",
+          "shares",
+          "sentOn",
+          "held",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
         ],
         "additionalProperties": false
       },
@@ -5088,6 +6886,179 @@
         ],
         "additionalProperties": false
       },
+      "MoneyEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "payment_out",
+              "provider_item",
+              "gift_aid",
+              "correction"
+            ]
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "payee": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fund": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "pence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                }
+              },
+              "required": [
+                "fund",
+                "pence"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "item": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "pence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              },
+              "account": {
+                "type": "string",
+                "enum": [
+                  "donations",
+                  "fees",
+                  "refunds",
+                  "disputes"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "pence",
+              "account"
+            ],
+            "additionalProperties": false
+          },
+          "claimId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "corrects": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "pence",
+          "payee",
+          "purpose",
+          "parts",
+          "item",
+          "claimId",
+          "corrects",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
       "PublicDay": {
         "type": "object",
         "properties": {
@@ -5140,6 +7111,301 @@
           "publishedAt",
           "sourceExpiresAt",
           "day"
+        ],
+        "additionalProperties": false
+      },
+      "Campaign": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fund": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 80
+          },
+          "about": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          },
+          "leastPence": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000000
+          },
+          "mostPence": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000000
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "refused",
+              "not_open",
+              "open",
+              "over",
+              "stopped"
+            ]
+          },
+          "stoppedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "stoppedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "fund",
+          "title",
+          "about",
+          "leastPence",
+          "mostPence",
+          "opensAt",
+          "closesAt",
+          "state",
+          "stoppedAt",
+          "stoppedBy",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "Fund": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 80
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FundKind"
+          },
+          "rules": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 600,
+            "description": "What it may be spent on. Shown to everyone who gives."
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "The qualified person who decided the rules. Shown to everyone who gives."
+          },
+          "decision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 300,
+            "description": "Where that decision is written."
+          },
+          "feesFrom": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "giftAidTo": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "bankPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "providerPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "rules",
+          "decidedBy",
+          "decision",
+          "feesFrom",
+          "giftAidTo",
+          "bankPence",
+          "providerPence",
+          "closedAt",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
         ],
         "additionalProperties": false
       },
@@ -5879,6 +8145,102 @@
           "offerEndsAt",
           "site",
           "event"
+        ],
+        "additionalProperties": false
+      },
+      "FinanceOverview": {
+        "type": "object",
+        "properties": {
+          "test": {
+            "type": "boolean",
+            "description": "No real money moves here."
+          },
+          "charity": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Charity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "funds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "bankPence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                },
+                "providerPence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "bankPence",
+                "providerPence"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "toCheck": {
+            "type": "object",
+            "properties": {
+              "charity": {
+                "type": "integer"
+              },
+              "fund": {
+                "type": "integer"
+              },
+              "campaign": {
+                "type": "integer"
+              },
+              "entry": {
+                "type": "integer"
+              },
+              "claim": {
+                "type": "integer"
+              },
+              "statement": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "charity",
+              "fund",
+              "campaign",
+              "entry",
+              "claim",
+              "statement"
+            ],
+            "additionalProperties": false
+          },
+          "problems": {
+            "type": "integer"
+          },
+          "openDeposits": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "test",
+          "charity",
+          "funds",
+          "toCheck",
+          "problems",
+          "openDeposits"
         ],
         "additionalProperties": false
       },
@@ -6789,6 +9151,77 @@
         },
         "required": [
           "over"
+        ],
+        "additionalProperties": false
+      },
+      "ProblemExplanation": {
+        "type": "object",
+        "properties": {
+          "explanation": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "explanation"
+        ],
+        "additionalProperties": false
+      },
+      "ClaimMark": {
+        "type": "object",
+        "properties": {
+          "sentOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "held": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EntryExplanation": {
+        "type": "object",
+        "properties": {
+          "explanation": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "explanation"
+        ],
+        "additionalProperties": false
+      },
+      "StatementMove": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "matching",
+              "dropped"
+            ]
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "StatementReturn": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "note"
         ],
         "additionalProperties": false
       }
@@ -17651,6 +20084,2444 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/mosques/{slug}/giving": {
+      "get": {
+        "tags": [
+          "Giving"
+        ],
+        "summary": "What can be given to now, who receives it and what it is spent on",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Giving"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/mosques/{slug}/gifts": {
+      "post": {
+        "tags": [
+          "Giving"
+        ],
+        "summary": "Open a payment page. The same key and details always open the same one.",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiftPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/mosques/{slug}/gifts/status": {
+      "post": {
+        "tags": [
+          "Giving"
+        ],
+        "summary": "One gift, for whoever holds its reference",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftReference"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gift"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/payments/{account}/events": {
+      "post": {
+        "tags": [
+          "Giving"
+        ],
+        "summary": "Signed messages from the payment company. Nobody else can call it.",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^acct_[A-Za-z0-9]{8,64}$"
+            },
+            "required": true,
+            "name": "account",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "required": true,
+            "name": "stripe-signature",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "What each fund holds, and what waits for somebody",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceOverview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/decisions": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Check what somebody else prepared",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/charities": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "The charity and its accounts, newest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Charity"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Enter the charity, or a new payment or bank account of the same charity",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharityInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Charity"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/funds": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Funds with their rules, newest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Fund"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Prepare a fund. Its rules never change later.",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FundInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fund"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/funds/{fundId}/closure": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Close a fund at once. Its campaigns take nothing any more, and it stays in the book.",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "fundId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fund"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/campaigns": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Campaigns, newest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Campaign"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Prepare a campaign for one fund, with limits and an end",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/campaigns/{campaignId}/stop": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Stop a campaign at once. It cannot be started again.",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/entries": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Entries that people prepared, newest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "waiting",
+                "all"
+              ],
+              "default": "all"
+            },
+            "required": false,
+            "name": "view",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MoneyEntry"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Prepare a payment out, Gift Aid received, an explanation or a correction",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/journal": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "The book, newest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "fundId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/JournalEntry"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/deposits": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "What the payment company sent to the bank, newest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Deposit"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/payment-problems": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Signed messages that did not fit, open ones first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PaymentProblem"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/payment-problems/{eventId}/explanation": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Say what it was. Nothing is posted.",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemExplanation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/gifts/{receiptNo}": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "One gift by the number on its receipt. There is no list and no search by name.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000000000
+            },
+            "required": true,
+            "name": "receiptNo",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiftRecord"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/gifts/{receiptNo}/gift-aid-withdrawal": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "The donor withdrew their declaration. What was claimed is given back.",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000000000
+            },
+            "required": true,
+            "name": "receiptNo",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiftRecord"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/claims": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Gift Aid claims, newest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GiftAidClaim"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Prepare a claim of every gift that may be claimed now",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiftAidClaim"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/claims/{claimId}/schedule": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "The rows for HMRC, with names. Opening it is written in the record of the mosque.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "claimId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimSchedule"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/claims/{claimId}": {
+      "patch": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Say when it was sent to HMRC, or that HMRC is asking about it",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "claimId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimMark"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiftAidClaim"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/statements": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Bank statements, newest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BankStatement"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Enter a bank statement with all its lines",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatement"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "One statement, and what is still open",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatement"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/lines": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Its lines in the order they were entered",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "all"
+              ],
+              "default": "all"
+            },
+            "required": false,
+            "name": "view",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StatementLine"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/lines/{lineId}": {
+      "put": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Match a line with an entry, or say why the book has none",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "lineId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatement"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/entries": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Entries in the book that are not on this statement",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StatementEntry"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/entries/{journalId}": {
+      "put": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Say why the bank does not show it yet",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "journalId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryExplanation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatement"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/state": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Mark a statement ready to check, take it back, or drop it",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatementMove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatement"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mosques/{mosqueId}/finance/statements/{statementId}/return": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "The reviewer sends it back with a note",
+        "security": [
+          {
+            "staffSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mosqueId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "statementId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatementReturn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatement"
                 }
               }
             }
