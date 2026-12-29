@@ -31,6 +31,12 @@ const PAGES = [
   `${SITE}/help`,
   `${SITE}/cases`,
   `${SITE}/reviews`,
+  `${SITE}/money`,
+  `${SITE}/money/giving`,
+  `${SITE}/money/entries`,
+  `${SITE}/money/bank`,
+  `${SITE}/money/gift-aid`,
+  `${SITE}/money/book`,
   `${SITE}/record`,
   `/operators/${IDS.orgA}`,
   '/network',
@@ -69,6 +75,8 @@ async function everything(world: World, browser: Browser, options = {}) {
     { role: 'care_lead', at: 'a1' },
     { role: 'caseworker', at: 'a1' },
     { role: 'care_reviewer', at: 'a1' },
+    { role: 'treasurer', at: 'a1' },
+    { role: 'finance_reviewer', at: 'a1' },
   ]);
   const school = await world.school('a1', {
     teacher: 'Hafsa Everything',
@@ -76,6 +84,7 @@ async function everything(world: World, browser: Browser, options = {}) {
   });
   const teaching = `${SITE}/teaching/${school.course}`;
   const care = await world.cases('a1', 'Hafsa Everything');
+  const money = await world.finance('a1');
   const classes = [
     `${SITE}/classes/${school.course}`,
     `${SITE}/children/${school.child}`,
@@ -83,6 +92,7 @@ async function everything(world: World, browser: Browser, options = {}) {
     `${teaching}/lessons/${school.lesson}`,
     `${teaching}/children/${school.child}`,
     `${SITE}/cases/${care.open}`,
+    `${SITE}/money/bank/${money.statement}`,
   ];
   const page = await colleague(world, browser, token, AT_TWO, options);
   const faults = watch(page);

@@ -655,6 +655,12 @@ importers:
       '@mosque/domain':
         specifier: workspace:*
         version: link:../packages/domain
+      '@mosque/payments':
+        specifier: workspace:*
+        version: link:../packages/payments
+      '@mosque/worker':
+        specifier: workspace:*
+        version: link:../apps/worker
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1

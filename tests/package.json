@@ -12,6 +12,8 @@
     "@mosque/api": "workspace:*",
     "@mosque/db": "workspace:*",
     "@mosque/domain": "workspace:*",
+    "@mosque/payments": "workspace:*",
+    "@mosque/worker": "workspace:*",
     "@playwright/test": "1.66.1",
     "@types/pg": "catalog:",
     "pg": "catalog:"

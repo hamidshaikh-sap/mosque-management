@@ -142,7 +142,9 @@ export async function startStandIn(options: StandInOptions) {
     };
     Object.assign(event, { object: 'event', api_version: null, pending_webhooks: 1 });
     a.events.push(event);
-    if (!quiet) await send(a.id, event);
+    const status = quiet ? 0 : await send(a.id, event);
+    // The company tries again for days. Here nobody would notice, so it stops at once.
+    if (status >= 300) throw new Error(`The platform answered ${String(status)} to ${type}`);
     return event;
   }
 

@@ -363,3 +363,80 @@ test('screenshots of the staff workspace', async ({ world, browser }) => {
   await expect(m.getByRole('heading', { name: 'Approve' })).toBeVisible();
   await shoot(m, 'staff-phone-review');
 });
+
+test('screenshots of giving and money', async ({ world, browser, page }) => {
+  test.setTimeout(120_000);
+  const at = '2027-07-05T09:30:00Z';
+  await sameClock(world, page, at);
+  const { statement } = await world.finance('a1');
+  const phone = { width: 390, height: 844 };
+  const desk = { width: 1280, height: 800 };
+  const shoot = async (p: Page, name: string, path?: string) => {
+    if (path) await p.goto(path);
+    await expect(p.getByText('Loading…')).toHaveCount(0);
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  };
+  const give = '/m/example-north/give';
+  const language = (value: string) =>
+    page.context().addCookies([{ name: 'lang', value, url: world.publicOrigin }]);
+  for (const [size, viewport] of Object.entries({ phone, desk })) {
+    await page.setViewportSize(viewport);
+    await page.goto(give);
+    await page.getByLabel('Amount in pounds').fill('25');
+    await page.getByLabel('Add Gift Aid to this gift').check();
+    await shoot(page, `give-${size}`);
+  }
+  await page.setViewportSize(phone);
+  for (const lang of ['ar', 'ur', 'bn']) {
+    await language(lang);
+    await shoot(page, `give-${lang}`, give);
+  }
+  await language('en');
+  await page.goto(give);
+  await page.getByLabel('Amount in pounds').fill('25');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('link', { name: 'Go to the payment page' })).toBeVisible();
+  await shoot(page, 'give-reference');
+  await page.getByRole('link', { name: 'Go to the payment page' }).click();
+  await page.getByRole('button', { name: 'Pay' }).click();
+  await expect(page).toHaveURL(/thanks$/);
+  await world.settle('a1');
+  await shoot(page, 'give-receipt', `${give}/thanks`);
+  world.company.adjust('acct_Examplea1', -100);
+  await world.company.deposit('acct_Examplea1');
+  await world.settle('a1');
+
+  const token = await world.person('Hafsa Everything', [
+    { role: 'treasurer', at: 'a1' },
+    { role: 'finance_reviewer', at: 'a1' },
+  ]);
+  const site = `/sites/${IDS.a1}/money`;
+  for (const [size, viewport] of Object.entries({ phone, desk })) {
+    const staff = await colleague(world, browser, token, at, { viewport, deviceScaleFactor: 2 });
+    await staff.goto('/');
+    await staff.getByRole('link', { name: 'Sign in' }).click();
+    await expect(staff.getByText('Hafsa Everything').first()).toBeVisible();
+    for (const [name, path] of [
+      ['overview', ''],
+      ['giving', '/giving'],
+      ['entries', '/entries'],
+      ['bank', '/bank'],
+      ['statement', `/bank/${statement}`],
+      ['gift-aid', '/gift-aid'],
+      ['book', '/book'],
+    ] as const)
+      await shoot(staff, `money-${name}-${size}`, `${site}${path}`);
+    await staff.goto(`${site}/entries`);
+    await staff.getByRole('button', { name: 'Prepare a payment out' }).click();
+    await staff.getByRole('button', { name: 'Add another fund' }).click();
+    await shoot(staff, `money-payment-${size}`);
+    await staff.goto(`${site}/gift-aid`);
+    await staff
+      .getByRole('button', { name: /^Show the names/ })
+      .first()
+      .click();
+    await expect(staff.getByRole('button', { name: 'Copy the rows' })).toBeVisible();
+    await shoot(staff, `money-names-${size}`);
+  }
+});
