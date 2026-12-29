@@ -15,6 +15,20 @@
       "when": 1798519597427,
       "tag": "0001_network_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798520698088,
+      "tag": "0002_site_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798520698656,
+      "tag": "0003_site_visibility_rules",
+      "breakpoints": true
     }
   ]
 }

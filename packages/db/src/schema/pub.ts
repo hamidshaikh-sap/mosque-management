@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   integer,
   jsonb,
@@ -32,6 +33,8 @@ export const site = pub.table('site', {
   languages: text('languages').array().notNull(),
   facilities: jsonb('facilities').$type<Facilities>().notNull(),
   visit: jsonb('visit').$type<VisitInfo>().notNull(),
+  /** False while the site or its operator is suspended. Visitors then see nothing. */
+  visible: boolean('visible').notNull().default(true),
   updatedAt: at('updated_at').notNull(),
 });
 

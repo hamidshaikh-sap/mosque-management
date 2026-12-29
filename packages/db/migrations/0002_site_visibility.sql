@@ -1,0 +1,1 @@
+ALTER TABLE "pub"."site" ADD COLUMN "visible" boolean DEFAULT true NOT NULL;
