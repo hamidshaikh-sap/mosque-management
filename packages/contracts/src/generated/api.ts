@@ -11390,49 +11390,6 @@ export interface components {
             reviewedAt: string | null;
             reason: string | null;
         };
-        BankStatement: {
-            /** Format: uuid */
-            id: string;
-            fromOn: components["schemas"]["LocalDate"];
-            toOn: components["schemas"]["LocalDate"];
-            /** @description Whole pence in pounds sterling. */
-            openingPence: number;
-            /** @description Whole pence in pounds sterling. */
-            closingPence: number;
-            /** @enum {string} */
-            state: "matching" | "ready" | "approved" | "dropped";
-            /** @description Why the reviewer sent it back. */
-            note: string | null;
-            /** @description What still keeps it from being closed. */
-            gap: string | null;
-            lines: number;
-            openLines: number;
-            openEntries: number;
-            /** @description What has an explanation in place of a match. */
-            explained: {
-                lines: number;
-                /** @description Whole pence in pounds sterling. */
-                linesPence: number;
-                entries: number;
-                /** @description Whole pence in pounds sterling. */
-                entriesPence: number;
-            };
-            /** @description At the bank on the last day, as the book has it. */
-            bookPence: number;
-            /** @description Who entered, matched, explained or finished it. None of them can approve it. */
-            workedBy: string[];
-            preparedBy: string;
-            /** Format: date-time */
-            preparedAt: string;
-            /** @description You prepared it or worked on it, so somebody else has to check it. */
-            mine: boolean;
-            /** @enum {string|null} */
-            result: "approved" | "refused" | null;
-            reviewedBy: string | null;
-            /** Format: date-time */
-            reviewedAt: string | null;
-            reason: string | null;
-        };
         Fund: {
             /** Format: uuid */
             id: string;
@@ -11476,6 +11433,53 @@ export interface components {
         AccessList: {
             grants: components["schemas"]["GrantView"][];
             invitations: components["schemas"]["InvitationView"][];
+        };
+        BankStatement: {
+            /** Format: uuid */
+            id: string;
+            fromOn: components["schemas"]["LocalDate"];
+            toOn: components["schemas"]["LocalDate"];
+            /** @description Whole pence in pounds sterling. */
+            openingPence: number;
+            /** @description Whole pence in pounds sterling. */
+            closingPence: number;
+            /** @enum {string} */
+            state: "matching" | "ready" | "approved" | "dropped";
+            /** @description Why the reviewer sent it back. */
+            note: string | null;
+            /** @description What still keeps it from being closed. */
+            gap: string | null;
+            lines: number;
+            openLines: number;
+            openEntries: number;
+            /** @description What has an explanation in place of a match. Money in less money out, and the money out by itself. */
+            explained: {
+                lines: number;
+                /** @description Whole pence in pounds sterling. */
+                linesPence: number;
+                /** @description Whole pence in pounds sterling. */
+                linesOutPence: number;
+                entries: number;
+                /** @description Whole pence in pounds sterling. */
+                entriesPence: number;
+                /** @description Whole pence in pounds sterling. */
+                entriesOutPence: number;
+            };
+            /** @description At the bank on the last day, as the book has it. */
+            bookPence: number;
+            /** @description Who entered, matched, explained or finished it. None of them can approve it. */
+            workedBy: string[];
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it or worked on it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
         };
         MonthlyReport: {
             month: components["schemas"]["Month"];

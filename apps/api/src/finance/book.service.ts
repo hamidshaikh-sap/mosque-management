@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, exists, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNull, lt, sql, type SQLWrapper } from 'drizzle-orm';
 import type { routes } from '@mosque/contracts';
 import { Database, once, type Credential, type SiteTx } from '@mosque/db';
 import { SIGNED_WAIT_DAYS, type PaymentProblem } from '@mosque/domain';
@@ -30,7 +30,16 @@ import {
   type Paging,
 } from '../registry/shared.js';
 import { claimViews } from './claims.service.js';
-import { checked, DONE, eitherOfThem, explain, peopleOf, preparedNow, sameMode } from './shared.js';
+import {
+  checked,
+  DONE,
+  eitherOfThem,
+  explain,
+  peopleOf,
+  preparedNow,
+  RETURNED_FIRST,
+  sameMode,
+} from './shared.js';
 
 type EntryInput = InputOf<typeof routes.prepareMoneyEntry>['body'];
 type EntryRow = typeof entry.$inferSelect;
@@ -319,7 +328,11 @@ async function factsOf(
       if (!item) throw notFound('This item');
       if (item.journalId)
         throw new ApiProblem(409, 'item_explained', 'This item is in the book already.');
-      const [inside] = await tx.db.select().from(deposit).where(eq(deposit.id, item.depositId));
+      const [inside] = await tx.db
+        .select({ seenAt: deposit.seenAt, waits: returnedWaits(item.source) })
+        .from(deposit)
+        .where(eq(deposit.id, item.depositId));
+      if (inside?.waits) throw new ApiProblem(409, 'item_will_come', RETURNED_FIRST);
       if (!isForPerson(tx, item.source, inside?.seenAt))
         throw new ApiProblem(
           409,
@@ -355,6 +368,11 @@ async function factsOf(
   }
 }
 
+/** A deposit that came back, while our book still waits for something that was inside it. */
+const returnedWaits = (source: SQLWrapper | string) =>
+  sql`exists (select from finance.deposit d where d.status = 'open' and 'deposit_failed:' || d.id = ${source})`.mapWith(
+    Boolean,
+  );
 /**
  * A refund or a dispute gets its entry from a signed message. A person writes about what the
  * company did by itself, and about a movement whose message never came.
@@ -430,6 +448,7 @@ async function unknownItems(tx: SiteTx, deposits: { id: string; seenAt: Date }[]
     const rows = await tx.db
       .select({
         row: depositItem,
+        waits: returnedWaits(depositItem.source),
         prepared: exists(
           tx.db
             .select({ one: sql`1` })
@@ -443,7 +462,7 @@ async function unknownItems(tx: SiteTx, deposits: { id: string; seenAt: Date }[]
       .limit(100);
     found.set(
       id,
-      rows.map((r) => itemView(r, isForPerson(tx, r.row.source, seenAt))),
+      rows.map((r) => itemView(r, !r.waits && isForPerson(tx, r.row.source, seenAt))),
     );
   }
   return found;

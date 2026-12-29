@@ -419,6 +419,10 @@ const stop = (campaignId = at.a1.campaign, as = prepares) =>
       .set({ stoppedAt: tx.now, stoppedBy: tx.actor.personId })
       .where(eq(campaign.id, campaignId)),
   ).then((r) => r.rowCount);
+const anotherCampaign = async () => {
+  at.a1.campaign = await newCampaign({});
+  await decide('campaign', at.a1.campaign);
+};
 const close = (fundId: string) =>
   prepares((tx) => tx.db.update(fund).set({ closedAt: tx.now }).where(eq(fund.id, fundId))).then(
     (r) => r.rowCount,
@@ -538,10 +542,16 @@ describe('the charity behind the money', () => {
   });
 
   it('goes from test to real money only while its book is empty', async () => {
-    await decide('recipient', await charity({ ...next, test: false }));
+    // A campaign that was only practised would take real money at once.
+    const first = await charity({ ...next, test: false });
+    expect(await refusal(decide('recipient', first))).toBe('recipient_other_mode');
+    await stop();
+    await decide('recipient', first);
     await decide('recipient', await charity({ providerAccount: 'acct_ExampleNew2', test: true }));
     // One gift that somebody only started is enough: test and real gifts never share a book.
+    await anotherCampaign();
     await start({ aid: false });
+    await stop();
     const real = await charity({ providerAccount: 'acct_ExampleNew3', test: false });
     expect(await refusal(decide('recipient', real))).toBe('recipient_other_mode');
     await decide('recipient', real, { no: 'This mosque was the rehearsal' });
@@ -550,9 +560,12 @@ describe('the charity behind the money', () => {
 
   it('asks the mode of the account in use, not of the first one', async () => {
     // The book opened in test mode and went to real money while it was empty.
+    await stop();
     await decide('recipient', await charity({ ...next, test: false }));
+    await anotherCampaign();
     await start({ aid: false });
     await decide('recipient', await charity({ providerAccount: 'acct_ExampleNew2', test: false }));
+    await stop();
     const test = await charity({ providerAccount: 'acct_ExampleNew3' });
     expect(await refusal(decide('recipient', test))).toBe('recipient_other_mode');
   });
@@ -587,9 +600,19 @@ describe('the charity behind the money', () => {
         ),
     ],
   ])('keeps its mode once the book holds only %s', async (_what, arrives) => {
+    await stop();
     await arrives();
     const real = await charity({ ...next, test: false });
     expect(await refusal(decide('recipient', real))).toBe('recipient_other_mode');
+  });
+
+  it('keeps its mode while an entry waits, and may change it once that is refused', async () => {
+    await stop();
+    const waits = await spend(100);
+    const real = await charity({ ...next, test: false });
+    expect(await refusal(decide('recipient', real))).toBe('recipient_other_mode');
+    await decide('entry', waits, { no: 'Only practice' });
+    await decide('recipient', real);
   });
 
   it('ends the account before it, and one waits at a time', async () => {
@@ -973,7 +996,7 @@ describe('a Gift Aid declaration', () => {
         }),
       );
     for (const field of ['firstName', 'lastName', 'house'] as const) {
-      for (const bad of ['=1+1', '+44', '-1', '@x'])
+      for (const bad of ['=1+1', '+44', '-1', '@x', '"1', '"=1+1"', '＝1', '＂1'])
         expect(await add({ [field]: bad }), `${field} ${bad}`).toBe('declaration_plain');
       // Each of these starts another cell or row where the schedule is pasted, or is a card number.
       for (const bad of [
@@ -984,6 +1007,8 @@ describe('a Gift Aid declaration', () => {
         'a\u2028b',
         'a\u2029b',
         '4242 4242-42424242',
+        '4242.4242.4242.4242',
+        '4242  4242  4242  4242',
       ])
         expect(await add({ [field]: bad }), `${field} ${bad}`).toBe('declaration_one_cell');
     }
@@ -993,7 +1018,7 @@ describe('a Gift Aid declaration', () => {
     expect(await add({ title: '=1' })).toBe('declaration_plain');
     expect(await add({ postcode: 'ZZ11ZZ' })).toBe('declaration_text');
     expect(await add({ lastName: 'x'.repeat(36) })).toBe('declaration_text');
-    expect(await add({ firstName: 'Anne-Marie' })).toBe('allowed');
+    expect(await add({ firstName: 'Anne-Marie', lastName: "'t Hooft" })).toBe('allowed');
   });
 
   it('is withdrawn once, by the treasurer', async () => {
@@ -1126,7 +1151,16 @@ describe('F03: what the payment company signed', () => {
       ).then((r) => r.rowCount);
     expect(await explain('evt_1')).toBe(0);
     expect(await settle('evt_1', 'set_aside')).toBe('allowed');
-    for (const nothing of ['...', 'Fine', '12 34', '?? !!', 'a b', '“” ‘’'])
+    for (const nothing of [
+      '...',
+      'Fine',
+      '12 34',
+      '?? !!',
+      'a b',
+      '“” ‘’',
+      '\u200b\u200b \u200b\u200b',
+      '\u00ad\u00ad \ufeff\ufeff',
+    ])
       expect(await refusal(explain('evt_1', { explanation: nothing })), nothing).toBe('event_says');
     expect(await settle('evt_1', 'done')).toBe('23001');
     expect(await settle('evt_1', 'explained'), 'a program').toBe('event_explained');
@@ -2015,6 +2049,52 @@ describe('F06: bank statements', () => {
     );
     const { rows } = await t.admin.query('select answered_by from finance.statement_line');
     expect(rows).toEqual([{ answered_by: null }]);
+  });
+
+  it('are not approved while nobody knows who worked on them', async () => {
+    // As the first version of these rules left them: it wrote no names down.
+    const d = await bank([await paid()]);
+    const forget = async (text: string) => {
+      const c = await t.admin.connect();
+      try {
+        await c.query(`begin; set local session_replication_role = replica; ${text}; commit`);
+      } finally {
+        c.release();
+      }
+    };
+    for (const [what, text] of [
+      ['who finished it', 'update finance.statement set ready_by = null'],
+      ['who answered a line', 'update finance.statement_line set answered_by = null'],
+      ['who explained an entry', 'update finance.open_item set explained_by = null'],
+    ] as const) {
+      const s = await enter({}, [['2027-07-05', 10]]);
+      await match(s.lines[0] ?? '', { explanation: 'Interest from the bank' });
+      expect(await leave(s.id, d.journal)).toBe('allowed');
+      expect(await ready(s.id)).toBe('allowed');
+      await forget(text);
+      expect(await refusal(decide('statement', s.id)), what).toBe('statement_worked_on');
+      // The way out: it goes back, and somebody answers again.
+      await move(s.id, { readyAt: null, note: 'Look again' }, reviews);
+      await match(s.lines[0] ?? '', { explanation: 'Interest for July' });
+      await prepares((tx) =>
+        tx.db
+          .update(openItem)
+          .set({ explanation: 'It arrives next week' })
+          .where(eq(openItem.statementId, s.id)),
+      );
+      expect(await ready(s.id)).toBe('allowed');
+      if (what === 'who explained an entry') await decide('statement', s.id);
+      else await move(s.id, { droppedAt: now });
+    }
+  });
+
+  it('keep a practised book from becoming a real one, until they are dropped', async () => {
+    await stop();
+    const s = await enter({}, []);
+    const real = await charity({ providerAccount: 'acct_ExampleNew1', test: false });
+    expect(await refusal(decide('recipient', real))).toBe('recipient_other_mode');
+    await move(s.id, { droppedAt: now });
+    await decide('recipient', real);
   });
 
   it('forget who finished them when they go back', async () => {

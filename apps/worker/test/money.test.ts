@@ -574,6 +574,60 @@ describe('a deposit', () => {
     expect((await states())[event.id]).toBe('answered');
     expect(await book(`j.kind = 'gift' and ${NEW}`)).toEqual([]);
   });
+
+  /** What the book says that the payment company still holds. */
+  const held = async () =>
+    Number(
+      (
+        await as<{ n: string }>(
+          `select sum(pence) as n from finance.line where account = 'provider'`,
+        )
+      )[0]?.n,
+    );
+  const cameBack = async () =>
+    (
+      await as<{ id: string; pence: string }>(
+        `select id, pence from finance.deposit_item where source like 'deposit_failed:%'`,
+      )
+    )[0];
+
+  it('that failed is not taken back twice when its message comes after an explanation', async () => {
+    const { page } = await gift(10_000);
+    await company.pay(page, { quiet: true });
+    const first = await company.deposit(ACCOUNT, { quiet: true });
+    await all();
+    await post();
+    const late = await company.failDeposit(ACCOUNT, first, { quiet: true });
+    await company.deposit(ACCOUNT, { quiet: true });
+    await arrive(...company.events(ACCOUNT).filter((e) => e.id !== late.id));
+    await post();
+    const item = await cameBack();
+    await explain(item?.id ?? '', Math.abs(Number(item?.pence)), 'donations');
+    await post();
+    expect(await held()).toBe(0);
+    await arrive(late);
+    await post();
+    expect((await states())[late.id]).toBe('answered');
+    expect(await held()).toBe(0);
+  });
+
+  it('that failed is not explained while it still waits itself, and then comes by itself', async () => {
+    const { page } = await gift(10_000);
+    await company.pay(page, { quiet: true });
+    const fee = company.adjust(ACCOUNT, -700);
+    const first = await company.deposit(ACCOUNT, { quiet: true });
+    await company.failDeposit(ACCOUNT, first, { quiet: true });
+    await company.deposit(ACCOUNT, { quiet: true });
+    await all();
+    await post();
+    const item = await cameBack();
+    const amount = Math.abs(Number(item?.pence));
+    await expect(explain(item?.id ?? '', amount, 'donations')).rejects.toThrow('entry_item');
+    await explain(fee.id, 700, 'fees');
+    await post();
+    expect((await deposits()).map((d) => d.status)).toEqual(['failed', 'posted']);
+    expect(await held()).toBe(0);
+  });
 });
 
 describe('when a message or the company is missing', () => {

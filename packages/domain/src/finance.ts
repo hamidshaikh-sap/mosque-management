@@ -133,11 +133,20 @@ export const declarationText = (pence: number, charity: string): string =>
 const NOT_ONE_CELL = /[\p{Cc}\u2028\u2029]+/gu;
 /** Text for one cell of the schedule. A number as long as the one on a card has no place there. */
 export const isOneCell = (v: string): boolean =>
-  v.search(NOT_ONE_CELL) < 0 && !/(?:\d[ -]?){13}/.test(v);
+  v.search(NOT_ONE_CELL) < 0 && (v.match(/\p{Nd}/gu) ?? []).length < 13;
+/**
+ * A spreadsheet runs a cell that starts with some signs. After a quotation mark it reads on to the
+ * next one, over the end of the cell and the row. A name may start with an apostrophe.
+ */
+const NOT_PLAIN = /^[^\p{L}\p{N}'’‘ʻ]+/u;
+export const startsPlain = (v: string): boolean => !NOT_PLAIN.test(v);
 
-/** An explanation has at least two words. Three dots, or a number, tell the reviewer nothing. */
+/**
+ * An explanation has at least two words. Three dots, a number, or signs that nobody can see tell
+ * the reviewer nothing.
+ */
 export const saysSomething = (v: string): boolean =>
-  /[^\s\d\p{P}\p{S}]{2}.*[ \t\r\n].*[^\s\d\p{P}\p{S}]{2}/su.test(v);
+  /[\p{L}\p{M}]{2}.*[ \t\r\n].*[\p{L}\p{M}]{2}/su.test(v);
 
 export interface Donor {
   title: string | null;
@@ -149,7 +158,7 @@ export interface Donor {
 /** One row of HMRC's schedule, in its order of columns. Two of them never apply here. */
 export function scheduleRow(donor: Donor, giftDate: string, pence: number): string[] {
   const [year = '', month = '', day = ''] = giftDate.split('-');
-  const cell = (v: string) => v.replaceAll(NOT_ONE_CELL, ' ');
+  const cell = (v: string) => v.replaceAll(NOT_ONE_CELL, ' ').replace(NOT_PLAIN, '');
   return [
     cell(donor.title ?? ''),
     cell(donor.firstName),

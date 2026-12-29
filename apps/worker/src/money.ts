@@ -459,8 +459,9 @@ async function depositFailed(tx: JobTx, row: Stored, facts: Payout): Promise<Out
     .from(line)
     .innerJoin(journal, eq(journal.id, line.journalId))
     .where(eq(journal.source, `deposit:${known.id}`));
-  await tx.db.update(deposit).set({ status: 'failed' }).where(eq(deposit.id, known.id));
   const source = `deposit_failed:${known.id}`;
+  if (await answered(tx, source)) return { problem: 'answered' };
+  await tx.db.update(deposit).set({ status: 'failed' }).where(eq(deposit.id, known.id));
   await write(tx, 'deposit_failed', source, null, dayOf(row), returnedDeposit(lines));
   return 'done';
 }

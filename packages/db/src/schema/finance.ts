@@ -42,8 +42,9 @@ const scope = { orgId: uuid('org_id').notNull(), mosqueId: uuid('mosque_id').not
 const by = (name: string) => uuid(name).references(() => person.id);
 const oneOf = (column: AnyPgColumn, values: readonly string[]) =>
   sql`${column} in (${sql.raw(values.map((v) => `'${v}'`).join(','))})`;
-// Neither a space, a digit nor a sign, twice. Vowel signs of Bengali and Urdu count as letters.
-const WORD = '[^[:space:]!-@\\u005b-\\u0060{-~\\u2010-\\u206f]{2}';
+// Neither a space, a digit, a sign nor something that nobody can see, twice. Vowel signs of Bengali
+// and Urdu count as letters.
+const WORD = '[^[:space:]!-@\\u005b-\\u0060{-~\\u00ad\\u061c\\u2000-\\u206f\\ufeff]{2}';
 /** At least two words, because three dots explain nothing. */
 const saysSomething = (column: AnyPgColumn) =>
   sql`${column} ~ ${sql.raw(`'${WORD}.*[[:space:]].*${WORD}'`)}`;
@@ -292,15 +293,17 @@ export const declaration = finance.table(
         and char_length(${t.lastName}) between 1 and 35 and char_length(${t.house}) between 1 and 40
         and ${t.postcode} ~ '^[A-Z]{1,2}[0-9][A-Z0-9]? [0-9][A-Z]{2}$'`,
     ),
-    // A spreadsheet runs a cell that starts with one of these.
+    // A spreadsheet runs a cell that starts with some signs, and reads on after a quotation mark.
+    // Only the apostrophe may come first. An older record can always be withdrawn.
     check(
       'declaration_plain',
-      sql`concat_ws(E'\n', ${t.title}, ${t.firstName}, ${t.lastName}, ${t.house}) !~ '(^|\n)[-=+@\t\r]'`,
+      sql`${t.cancelledAt} is not null or concat_ws(E'\n', ${t.title}, ${t.firstName}, ${t.lastName}, ${t.house}) !~ '(^|\n)[!-&(-/:-@\\u005b-\\u0060{-~\\uff01-\\uff0f\\uff1a-\\uff20]'`,
     ),
     // A tab or a new line would start another cell, and a long number may be a card.
     check(
       'declaration_one_cell',
-      sql`concat_ws(' / ', ${t.title}, ${t.firstName}, ${t.lastName}, ${t.house}) !~ '[\\u0001-\\u001f\\u007f-\\u009f\\u2028\\u2029]|([0-9][ -]?){13}'`,
+      sql`${t.cancelledAt} is not null or concat_ws(' / ', ${t.title}, ${t.firstName}, ${t.lastName}, ${t.house}) !~ '[\\u0001-\\u001f\\u007f-\\u009f\\u2028\\u2029]'
+        and greatest(regexp_count(${t.title}, '[0-9]'), regexp_count(${t.firstName}, '[0-9]'), regexp_count(${t.lastName}, '[0-9]'), regexp_count(${t.house}, '[0-9]')) < 13`,
     ),
   ],
 );
