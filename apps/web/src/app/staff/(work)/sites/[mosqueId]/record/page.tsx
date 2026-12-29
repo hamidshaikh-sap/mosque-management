@@ -30,6 +30,7 @@ const ACTIONS: Record<AuditAction, string> = {
   'site.listed': 'Listed this mosque',
   'site.suspended': 'Suspended this mosque',
   'site.profile_changed': 'Changed the mosque’s details',
+  'site.restored': 'Brought lost records back from a backup',
   'module.enabled': 'Switched a service on',
   'module.disabled': 'Switched a service off',
 };

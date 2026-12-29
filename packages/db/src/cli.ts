@@ -1,49 +1,40 @@
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import pg from 'pg';
+import { bootstrapDatabase, isVerifiedConnection } from './bootstrap.js';
 import { migrateDatabase } from './migrate.js';
+import { restoreSite, settleAfterRestore } from './restore.js';
 import { seedNetwork } from './seed.js';
 
 /**
- * bootstrap: create the four roles (administrator connection, local use).
+ * bootstrap: create the four roles (administrator connection, once per server).
  * migrate:   apply reviewed migrations (owner connection).
  * seed:      add the fictional network. Refuses a database that already has one.
+ * restore-site <mosque> [--apply]: bring one mosque's lost records back from RESTORE_COPY_URL.
+ * after-restore: settle a whole database that came back from a backup, before the worker starts.
  */
 function need(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Set ${name}. See .env.example.`);
+  if (process.env.NODE_ENV === 'production' && !isVerifiedConnection(value))
+    throw new Error(`${name} must end with ?sslmode=verify-full in production.`);
   return value;
+}
+
+/** The administrator's way into the application's own database. */
+function adminUrl(): string {
+  const url = new URL(need('DATABASE_ADMIN_URL'));
+  url.pathname = new URL(need('DATABASE_OWNER_URL')).pathname;
+  return url.toString();
 }
 
 const command = process.argv[2];
 switch (command) {
   case 'bootstrap': {
-    const admin = new pg.Client({ connectionString: need('DATABASE_ADMIN_URL') });
-    await admin.connect();
-    try {
-      await admin.query(
-        await readFile(fileURLToPath(new URL('../sql/roles.sql', import.meta.url)), 'utf8'),
-      );
-      const urls = {
-        mosque_owner: 'DATABASE_OWNER_URL',
-        mosque_api: 'DATABASE_API_URL',
-        mosque_worker: 'DATABASE_WORKER_URL',
-        mosque_public: 'DATABASE_PUBLIC_URL',
-      };
-      for (const [role, name] of Object.entries(urls)) {
-        const password = decodeURIComponent(new URL(need(name)).password);
-        await admin.query(`alter role ${role} password ${admin.escapeLiteral(password)}`);
-      }
-      const database = new URL(need('DATABASE_OWNER_URL')).pathname.slice(1);
-      const { rowCount } = await admin.query('select 1 from pg_database where datname = $1', [
-        database,
-      ]);
-      if (!rowCount)
-        await admin.query(`create database ${admin.escapeIdentifier(database)} owner mosque_owner`);
-      console.log(`Roles and database "${database}" are ready.`);
-    } finally {
-      await admin.end();
-    }
+    const database = await bootstrapDatabase(need('DATABASE_ADMIN_URL'), {
+      owner: need('DATABASE_OWNER_URL'),
+      api: need('DATABASE_API_URL'),
+      worker: need('DATABASE_WORKER_URL'),
+      public: need('DATABASE_PUBLIC_URL'),
+    });
+    console.log(`Roles and database "${database}" are ready.`);
     break;
   }
   case 'migrate':
@@ -59,6 +50,26 @@ switch (command) {
     );
     console.log('Fictional network added.');
     break;
+  case 'restore-site': {
+    const slug = process.argv[3];
+    if (!slug || slug.startsWith('-')) throw new Error('Name the mosque, as in its web address.');
+    const report = await restoreSite({
+      copyUrl: need('RESTORE_COPY_URL'),
+      liveUrl: adminUrl(),
+      slug,
+      apply: process.argv.includes('--apply'),
+    });
+    console.table(report.tables);
+    console.log(
+      report.applied
+        ? 'Restored. Open the public page and the staff record to confirm.'
+        : 'Nothing was changed. Check the counts, then run it again with --apply.',
+    );
+    break;
+  }
+  case 'after-restore':
+    console.log(JSON.stringify(await settleAfterRestore(adminUrl()), null, 2));
+    break;
   default:
-    throw new Error('Use: bootstrap | migrate | seed');
+    throw new Error('Use: bootstrap | migrate | seed | restore-site | after-restore');
 }

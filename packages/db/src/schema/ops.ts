@@ -115,3 +115,28 @@ export const idempotencyKey = ops.table(
     }),
   ],
 );
+
+/**
+ * What was erased on purpose, by record number only. A restore reads this list, so a record that a
+ * person asked to have erased does not come back from a backup.
+ */
+export const erased = ops.table(
+  'erased',
+  {
+    orgId: uuid('org_id').notNull(),
+    mosqueId: uuid('mosque_id').notNull(),
+    /** Such as "content.notice/<number>". Never a name. */
+    record: text('record').notNull(),
+    reason: text('reason').notNull(),
+    erasedBy: uuid('erased_by'),
+    erasedAt: at('erased_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.mosqueId, t.record] }),
+    foreignKey({
+      name: 'erased_site',
+      columns: [t.orgId, t.mosqueId],
+      foreignColumns: [mosque.orgId, mosque.id],
+    }),
+  ],
+);

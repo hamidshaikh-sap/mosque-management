@@ -23,6 +23,7 @@ export const AUDIT_ACTIONS = [
   'site.created',
   'site.listed',
   'site.profile_changed',
+  'site.restored',
   'site.suspended',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -1,0 +1,48 @@
+# Bring lost records back
+
+**Targets:** at most 15 minutes of lost work, and service again within four hours. Practise every three months on an isolated copy, and note the times in the [rehearsal record](../templates/rehearsal-record.md).
+
+Two people do this together. First tell the affected offices to use the paper board and the [fallback card](../templates/fallback-card.md).
+
+## Which kind is it?
+
+| What happened                                   | Do this                                          |
+| ----------------------------------------------- | ------------------------------------------------ |
+| Staff approved a wrong time                     | Not a restore. Correct it in the staff workspace |
+| Records of one mosque are missing or damaged    | [One mosque](#one-mosque). Others keep working   |
+| The whole database is lost or cannot be trusted | [Everything](#everything)                        |
+
+Never turn the whole database back to repair one mosque. The others would lose their work.
+
+## One mosque
+
+1. Find the last moment when the records were right. Ask the host to restore that moment **to a new, separate server** in the same private network.
+2. Put its administrator address in `RESTORE_COPY_URL` and the live one in `DATABASE_ADMIN_URL`.
+3. If the copy is older than the last release, run the migrations on the copy first. The tool refuses a difference.
+4. Look first. This changes nothing: `node dist/cli.js restore-site example-north`
+5. Read the counts together.
+
+   | Column          | Meaning                                                                  |
+   | --------------- | ------------------------------------------------------------------------ |
+   | `restored`      | Missing records that come back                                           |
+   | `repaired`      | History or public copies that had been altered and are put right         |
+   | `changedSince`  | Different from the backup because staff worked on. They stay as they are |
+   | `replacedSince` | Left out because a newer record has taken their place                    |
+   | `keptErased`    | Left out because somebody asked for them to be erased                    |
+
+6. If the numbers make sense, run it again with `--apply`. It works in one step: either all of it happens or nothing does, and it stops if another mosque would change.
+7. Compare the public page, the staff record and the paper timetable.
+8. Set both addresses back to `none` and delete the copy.
+
+People's access never comes back this way. Invite them again.
+
+## Everything
+
+1. Stop the worker and the API: set both to zero copies.
+2. Restore the latest good moment to a new server. Point the database secrets at it.
+3. **Before anything starts**, run `node dist/cli.js after-restore`. It signs everyone out and holds back messages that were waiting, because they may have been sent already.
+4. **Check access.** The output lists how many people each place has. A removal made after the backup is lost with it. Compare with each site administrator's own list, and remove who should not be there.
+5. **Check erasures.** Repeat every erasure in the privacy request log since the backup.
+6. Start the API, then the worker. Run the smoke check.
+7. Each custodian compares today and the next seven days with the signed source. Corrections made after the backup must be entered again.
+8. Tell the mosques what was lost, from when to when.

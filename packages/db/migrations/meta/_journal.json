@@ -99,6 +99,13 @@
       "when": 1798528094812,
       "tag": "0013_worker_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798530183412,
+      "tag": "0014_erased_records",
+      "breakpoints": true
     }
   ]
 }

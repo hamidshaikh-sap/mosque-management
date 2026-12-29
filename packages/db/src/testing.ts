@@ -44,11 +44,15 @@ export interface TestDatabase {
   url(role: TestRole): string;
   /** Superuser queries for arranging and inspecting. Never used by the application. */
   admin: pg.Pool;
+  adminUrl: string;
+  /** A second database with the same contents, as a restored backup would be. */
+  copy(): Promise<TestDatabase>;
   drop(): Promise<void>;
 }
 
 export async function createTestDatabase(
   adminUrl = process.env.TEST_DATABASE_ADMIN_URL,
+  template = TEMPLATE,
 ): Promise<TestDatabase> {
   if (!adminUrl)
     throw new Error('TEST_DATABASE_ADMIN_URL is not set. Run through the shared Vitest set-up.');
@@ -57,13 +61,19 @@ export async function createTestDatabase(
   await root.connect();
   // Copies of one template must be made one at a time.
   await root.query('select pg_advisory_lock(727002)');
-  await root.query(`create database ${name} template ${TEMPLATE} owner mosque_owner`);
+  if (template !== TEMPLATE)
+    await root.query('select pg_terminate_backend(pid) from pg_stat_activity where datname = $1', [
+      template,
+    ]);
+  await root.query(`create database ${name} template ${template} owner mosque_owner`);
   await root.end();
   const admin = new pg.Pool({ connectionString: urlFor(adminUrl, name), max: 4 });
   admin.on('error', () => undefined);
   return {
     name,
     admin,
+    adminUrl: urlFor(adminUrl, name),
+    copy: () => createTestDatabase(adminUrl, name),
     url: (role) => urlFor(adminUrl, name, role),
     drop: async () => {
       await admin.end();

@@ -8,6 +8,11 @@ begin
       execute format('create role %I login nosuperuser nocreatedb nocreaterole nobypassrls noinherit', r);
     end if;
   end loop;
+  -- A hosted administrator is not a superuser. It must be able to act for the owner, to create the
+  -- database in the owner's name and to restore records later.
+  if not (select rolsuper from pg_roles where rolname = current_user) then
+    execute format('grant mosque_owner to %I with inherit true, set true', current_user);
+  end if;
 end $$;
 alter role mosque_public set default_transaction_read_only = on;
 alter role mosque_public set statement_timeout = '3s';
