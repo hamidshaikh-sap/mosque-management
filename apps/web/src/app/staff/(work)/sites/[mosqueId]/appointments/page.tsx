@@ -123,7 +123,9 @@ function OneTime({ time }: { time: Time }) {
               {v.phone ? (
                 <>
                   {' · '}
-                  <a href={`tel:${v.phone.replace(/[^\d+]/g, '')}`}>{v.phone}</a>
+                  <a href={`tel:${v.phone.replace(/[^\d+]/g, '')}`} className="whitespace-nowrap">
+                    {v.phone}
+                  </a>
                 </>
               ) : (
                 <span className="text-quiet"> · no phone number</span>

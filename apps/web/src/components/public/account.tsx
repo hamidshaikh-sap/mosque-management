@@ -20,6 +20,7 @@ import { api, ask, useWrite, type Me } from '@/lib/staff-api';
 import { OwnAppointment } from './appointment-board';
 import { OwnBooking } from './booking-panel';
 import { Fresh, Loading, ShowMore, SignedIn, Trouble } from './member';
+import { MyChildren } from './my-child';
 import { OneShift } from './shift-board';
 
 /** Everything a member arranged with any mosque. The slug is the mosque they came from. */
@@ -55,6 +56,7 @@ function Page({ me, slug }: { me: Me; slug: string | null }) {
       <Trouble error={leave.error} />
       <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
         <div className="grid content-start gap-10">
+          <MyChildren />
           <Bookings />
           <Appointments />
           <Shifts />

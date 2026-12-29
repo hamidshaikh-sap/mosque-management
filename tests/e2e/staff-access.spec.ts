@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { FRIDAY, fridayInput } from '@mosque/domain/testing';
-import type { Browser } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 import { colleague, expect, IDS, test, watch, type World } from './world.js';
 
 const AT_TWO = `${FRIDAY}T13:00:00Z`;
@@ -26,6 +26,8 @@ const PAGES = [
   `${SITE}/repairs`,
   `${SITE}/appointments`,
   `${SITE}/report`,
+  `${SITE}/classes`,
+  `${SITE}/teaching`,
   `${SITE}/record`,
   `/operators/${IDS.orgA}`,
   '/network',
@@ -41,6 +43,7 @@ async function everything(world: World, browser: Browser, options = {}) {
   await world.notice('a1', { title: 'Book sale', body: 'After Asr in the side hall.' });
   await world.community('a1');
   await world.operations('a1');
+  await world.education('a1');
   await world.facilities('a1');
   await world.event('a1', {
     startDate: '2027-07-14',
@@ -57,18 +60,32 @@ async function everything(world: World, browser: Browser, options = {}) {
     { role: 'content_approver', at: 'a1' },
     { role: 'coordinator', at: 'a1' },
     { role: 'caretaker', at: 'a1' },
+    { role: 'safeguarding_lead', at: 'a1' },
+    { role: 'teacher', at: 'a1' },
   ]);
+  const school = await world.school('a1', {
+    teacher: 'Hafsa Everything',
+    guardian: 'Fixture Approver',
+  });
+  const teaching = `${SITE}/teaching/${school.course}`;
+  const classes = [
+    `${SITE}/classes/${school.course}`,
+    `${SITE}/children/${school.child}`,
+    teaching,
+    `${teaching}/lessons/${school.lesson}`,
+    `${teaching}/children/${school.child}`,
+  ];
   const page = await colleague(world, browser, token, AT_TWO, options);
   const faults = watch(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
-  return { page, faults };
+  return { page, faults, classes };
 }
 
-test('every staff page passes the automatic accessibility rules', async ({ world, browser }) => {
-  test.setTimeout(90_000);
-  const { page, faults } = await everything(world, browser);
-  const check = async (where: string) => {
+/** The automatic accessibility rules, on what the page shows now. */
+const checker =
+  (page: Page) =>
+  async (where: string): Promise<void> => {
     await expect(page.locator('h1'), where).toHaveCount(1);
     await expect(page.getByText('Loading…')).toHaveCount(0);
     const { violations } = await new AxeBuilder({ page })
@@ -77,13 +94,27 @@ test('every staff page passes the automatic accessibility rules', async ({ world
     const found = violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`);
     expect.soft(found, where).toEqual([]);
   };
+
+test('every staff page passes the automatic accessibility rules', async ({ world, browser }) => {
+  test.setTimeout(90_000);
+  const { page, faults, classes } = await everything(world, browser);
+  const check = checker(page);
   await check('signed out');
   await page.getByRole('link', { name: 'Sign in' }).click();
   await expect(page.getByText('Hafsa Everything').first()).toBeVisible();
-  for (const path of PAGES) {
+  for (const path of [...PAGES, ...classes]) {
     await page.goto(path);
     await check(path);
   }
+  expect(faults).toEqual([]);
+});
+
+test('so does every open form, also with mistakes in it', async ({ world, browser }) => {
+  test.setTimeout(90_000);
+  const { page, faults, classes } = await everything(world, browser);
+  const check = checker(page);
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page.getByText('Hafsa Everything').first()).toBeVisible();
   await page.goto(`${SITE}/timetable/${FRIDAY}/edit`);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByText('Correct these before you send the day:')).toBeVisible();
@@ -109,6 +140,20 @@ test('every staff page passes the automatic accessibility rules', async ({ world
   await page.goto(`${SITE}/appointments`);
   await page.getByRole('button', { name: 'Offer times' }).click();
   await check('offering times');
+  await page.goto(`${SITE}/classes`);
+  await page.getByRole('button', { name: 'Start a class' }).click();
+  await page.getByRole('button', { name: 'Start the class' }).click();
+  await expect(page.getByText('Fill this in.').first()).toBeVisible();
+  await check('a class with problems');
+  await page.goto(classes[1] ?? '');
+  await page.getByRole('button', { name: 'Check again : Fixture Approver' }).click();
+  await page.getByRole('button', { name: 'Link a parent or guardian' }).click();
+  await check('checking a guardian');
+  await page.goto(classes[4] ?? '');
+  await page.getByRole('button', { name: 'Write a note' }).click();
+  await page.getByRole('button', { name: 'Save the note' }).click();
+  await expect(page.getByText('Fill this in.').first()).toBeVisible();
+  await check('a note with problems');
   await page.goto(`${SITE}/events`);
   await page.getByRole('button', { name: 'Prepare an event' }).click();
   await page.getByLabel('Every week').check();
@@ -124,12 +169,12 @@ test('every staff page passes the automatic accessibility rules', async ({ world
 });
 
 test('nothing runs off a narrow screen', async ({ world, browser }) => {
-  const { page, faults } = await everything(world, browser, {
+  const { page, faults, classes } = await everything(world, browser, {
     viewport: { width: 320, height: 640 },
   });
   await page.getByRole('link', { name: 'Sign in' }).click();
   await expect(page.getByText('Hafsa Everything').first()).toBeVisible();
-  for (const path of PAGES) {
+  for (const path of [...PAGES, ...classes]) {
     await page.goto(path);
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.getByText('Loading…')).toHaveCount(0);

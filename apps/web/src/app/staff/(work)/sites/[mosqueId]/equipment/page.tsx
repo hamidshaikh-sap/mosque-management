@@ -100,7 +100,12 @@ function OneItem({ item, manage }: { item: Item; manage: boolean }) {
               {loan.phone && (
                 <>
                   {' · '}
-                  <a href={`tel:${loan.phone.replace(/[^\d+]/g, '')}`}>{loan.phone}</a>
+                  <a
+                    href={`tel:${loan.phone.replace(/[^\d+]/g, '')}`}
+                    className="whitespace-nowrap"
+                  >
+                    {loan.phone}
+                  </a>
                 </>
               )}
             </p>

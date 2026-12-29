@@ -19,6 +19,7 @@ import {
   createTestDatabase,
   enableModule,
   IDS,
+  insertEducation,
   insertEvent,
   insertFacilities,
   insertGrant,
@@ -89,6 +90,7 @@ export async function startWeb(port: number, apiPort: number, drafts: boolean) {
 async function startWorld() {
   const t = await createTestDatabase();
   let offset = 0;
+  const devices: BrowserContext[] = [];
   const now = () => new Date(Date.now() + offset);
   const [webPort, apiPort] = [await freePort(), await freePort()];
   const publicOrigin = `http://localhost:${webPort}`;
@@ -184,6 +186,24 @@ async function startWorld() {
     /** The same for rooms, equipment, repairs and appointments. */
     operations: (site: SiteKey) => enableModule(t.admin, site, 'operations', approver),
     facilities: (site: SiteKey) => insertFacilities(t.admin, site, author),
+    /** The same for classes. */
+    education: (site: SiteKey) => enableModule(t.admin, site, 'education', approver),
+    /** One class with one child, for people who are here already. */
+    async school(site: SiteKey, who: { teacher?: string; guardian: string }) {
+      const find = async (name: string) =>
+        (
+          await t.admin.query<{ id: string }>(
+            'select id from identity.person where display_name = $1',
+            [name],
+          )
+        ).rows[0]?.id ?? '';
+      const teacher = who.teacher ? await find(who.teacher) : approver;
+      return insertEducation(t.admin, site, {
+        lead: author,
+        teacher,
+        guardian: await find(who.guardian),
+      });
+    },
     slot: (site: SiteKey, slot: Parameters<typeof insertSlot>[2]) =>
       insertSlot(t.admin, site, slot, author),
     event: (site: SiteKey, event: EventFixture) =>
@@ -208,7 +228,10 @@ async function startWorld() {
       ]);
       return id;
     },
+    /** Closed with this world, so a failure never shows the page of another test. */
+    devices,
     async stop() {
+      await Promise.all(devices.map((d) => d.close()));
       await web.stop();
       await app.close();
       await t.drop();
@@ -278,6 +301,7 @@ export async function pass(world: World, pages: Page[], seconds: number) {
 /** Another device: its own clock, storage and connection. */
 export async function device(world: World, browser: Browser, iso: string, options = {}) {
   const context = await browser.newContext({ baseURL: world.publicOrigin, ...options });
+  world.devices.push(context);
   const page = await context.newPage();
   await sameClock(world, page, iso);
   return page;
@@ -312,6 +336,7 @@ export async function colleague(
   options: BrowserContextOptions = {},
 ) {
   const context = await browser.newContext({ baseURL: world.staffOrigin, ...options });
+  world.devices.push(context);
   await context.route('**/v1/auth/login*', (route) => {
     const to = new URL(route.request().url()).searchParams.get('returnTo') ?? '/';
     return route.fulfill({

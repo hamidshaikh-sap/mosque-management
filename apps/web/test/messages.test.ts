@@ -54,6 +54,8 @@ describe.each(
       confirmed: 1,
       people: 2,
       place: 'z',
+      days: 'Mon',
+      names: 'n',
     };
     for (const [key] of source) expect(t(key, values), key).not.toMatch(/[{}]/);
   });

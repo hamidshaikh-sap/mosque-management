@@ -133,11 +133,15 @@ const PAGES = [
   ['repairs', 'Repairs', 'facilities:use', 'operations'],
   ['appointments', 'Appointments', 'appointments:manage', 'operations'],
   ['report', 'Monthly review', 'reports:read', 'operations'],
+  ['classes', 'Classes', 'education:safeguard', 'education'],
+  ['teaching', 'Your classes', 'education:teach', 'education'],
   ['details', 'Mosque details', 'site:profile'],
   ['people', 'People', 'site:grants'],
   ['services', 'Services', 'site:modules'],
   ['record', 'Record', 'site:audit'],
 ] as const;
+/** Pages that belong to another one in the list. */
+const UNDER: Record<string, string> = { drafts: 'timetable', children: 'classes' };
 
 export function SiteFrame({ children }: { children: ReactNode }) {
   const { mosqueId } = useParams<{ mosqueId: string }>();
@@ -174,7 +178,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
               ([, , p, service]) =>
                 site.permissions.includes(p) && (!service || site.services.includes(service)),
             ).map(([path, name]) => {
-              const here = open === path || (path === 'timetable' && open === 'drafts');
+              const here = open === path || UNDER[open] === path;
               return (
                 <li key={path}>
                   <Link

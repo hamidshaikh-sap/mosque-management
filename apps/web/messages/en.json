@@ -175,7 +175,8 @@
       "map": "Open in a map",
       "operator": "Run by {name}",
       "hours": "Office hours",
-      "appointments": "Choose a time to see the imam or the office"
+      "appointments": "Choose a time to see the imam or the office",
+      "classes": "Classes for children"
     },
     "saved": {
       "title": "Saved on this device",
@@ -377,6 +378,45 @@
         "signed_out": "You are signed out."
       }
     },
+    "classes": {
+      "title": "Classes for children",
+      "intro": "Parents and guardians can see the lessons, the attendance and what the teachers write for them.",
+      "how": "How to see your child here",
+      "step1": "Get your code on this page.",
+      "step2": "Come to the mosque with your phone and a paper about your child, such as a birth certificate.",
+      "step3": "The safeguarding lead looks at it with you. No copy is kept.",
+      "signIn": "Sign in to get your code",
+      "get": "Show my code",
+      "code": "Your code",
+      "until": "It works until {time}, {date}.",
+      "codeHelp": "Show it only to the safeguarding lead at the mosque. By itself it opens nothing.",
+      "yours": "See your page",
+      "private": "Who sees what",
+      "privateText": "Only the teachers of the class and the safeguarding lead see your child’s records. Children have no account here, nobody can send them a message, and no photographs are kept.",
+      "call": "Questions? Call the office"
+    },
+    "children": {
+      "title": "Your children",
+      "back": "Back to your page",
+      "until": "You can see this until {date}. Before that day, ask the mosque to check your paper again.",
+      "classes": "Classes",
+      "noClass": "In no class now.",
+      "meets": "{days}, {time}, {place}",
+      "next": "Next lessons",
+      "cancelled": "Cancelled",
+      "noLesson": "No lesson is left.",
+      "before": "Earlier classes: {names}",
+      "attendance": "Attendance",
+      "noMarks": "Nothing is marked yet.",
+      "mark": {
+        "present": "Present",
+        "late": "Late",
+        "absent": "Absent",
+        "excused": "Away with a reason"
+      },
+      "notes": "From the teachers",
+      "noNotes": "The teachers have not written to you yet."
+    },
     "problem": {
       "unreachable": "No answer came back. Check the connection and try again.",
       "full": "Someone else took the last places. You can join the waiting list.",
@@ -394,6 +434,7 @@
       "time_gone": "This time is no longer offered.",
       "time_taken": "Someone else took this time. Choose another one.",
       "one_each": "You already have a time for this. Give it back first if you need another one.",
+      "module_disabled": "This mosque does not offer this now.",
       "other": "That did not work and nothing was changed. Try again, or call the mosque office."
     }
   }

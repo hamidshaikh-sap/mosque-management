@@ -32,11 +32,18 @@ export default async function ContactPage({ params }: Props) {
               <bdi>{site.visit.officeHours}</bdi>
             </p>
           )}
-          {site.services.includes('operations') && (
-            <a className="button mt-3" href={`/m/${site.slug}/appointments`}>
-              {t('appointments')}
-            </a>
-          )}
+          <p className="mt-3 flex flex-wrap gap-3 empty:hidden">
+            {site.services.includes('operations') && (
+              <a className="button" href={`/m/${site.slug}/appointments`}>
+                {t('appointments')}
+              </a>
+            )}
+            {site.services.includes('education') && (
+              <a className="button" href={`/m/${site.slug}/classes`}>
+                {t('classes')}
+              </a>
+            )}
+          </p>
         </section>
         <section>
           <h2 className="text-xl">{t('address')}</h2>

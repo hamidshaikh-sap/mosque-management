@@ -176,6 +176,69 @@ test('screenshots of rooms and appointments', async ({ world, page, browser }) =
   }
 });
 
+test('screenshots of classes and children', async ({ world, browser, page }) => {
+  const at = '2027-07-05T15:30:00Z';
+  await sameClock(world, page, at);
+  await world.education('a1');
+  const token = await world.person('Hafsa Everything', [
+    { role: 'safeguarding_lead', at: 'a1' },
+    { role: 'teacher', at: 'a1' },
+  ]);
+  await world.member(page.context(), 'Maryam Member');
+  const school = await world.school('a1', {
+    teacher: 'Hafsa Everything',
+    guardian: 'Maryam Member',
+  });
+  const shoot = async (p: Page, name: string, path?: string) => {
+    if (path) await p.goto(path);
+    await expect(p.getByText('Loading…')).toHaveCount(0);
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  };
+  for (const [size, viewport, lang] of [
+    ['phone', { width: 390, height: 844 }, 'en'],
+    ['ur', { width: 390, height: 844 }, 'ur'],
+    ['desk', { width: 1280, height: 800 }, 'en'],
+  ] as const) {
+    await page.setViewportSize(viewport);
+    await page.context().addCookies([{ name: 'lang', value: lang, url: world.publicOrigin }]);
+    await page.goto('/m/example-north/classes');
+    await page.locator('main button').first().click();
+    await expect(page.locator('p.clock')).toBeVisible();
+    await shoot(page, `classes-${size}`);
+    await shoot(page, `child-${size}`, `/account/children/${school.child}`);
+  }
+  await shoot(page, 'account-child-desk', '/account');
+  const site = `/sites/${IDS.a1}`;
+  const teaching = `teaching/${school.course}`;
+  for (const [size, viewport] of [
+    ['desk', { width: 1280, height: 800 }],
+    ['phone', { width: 390, height: 844 }],
+  ] as const) {
+    const staff = await colleague(world, browser, token, at, { viewport, deviceScaleFactor: 2 });
+    await staff.goto(site);
+    await staff.getByRole('link', { name: 'Sign in' }).click();
+    await expect(staff.getByText('Hafsa Everything').first()).toBeVisible();
+    for (const [name, path] of [
+      ['classes', 'classes'],
+      ['class', `classes/${school.course}`],
+      ['child', `children/${school.child}`],
+      ['teaching', 'teaching'],
+      ['register', `${teaching}/lessons/${school.lesson}`],
+      ['taught-child', `${teaching}/children/${school.child}`],
+    ] as const)
+      await shoot(staff, `staff-${name}-${size}`, `${site}/${path}`);
+    await staff.getByRole('button', { name: 'Write a note' }).click();
+    await shoot(staff, `staff-note-${size}`);
+    await staff.goto(`${site}/classes`);
+    await staff.getByRole('button', { name: 'Start a class' }).click();
+    await staff.getByLabel('First day').fill('2027-07-05');
+    await staff.getByLabel('Last day').fill('2027-09-27');
+    await staff.getByLabel('Monday').check();
+    await shoot(staff, `staff-class-start-${size}`);
+  }
+});
+
 test('screenshots of the staff workspace', async ({ world, browser }) => {
   const noon = '2027-07-09T11:00:00Z';
   world.setNow(noon);
