@@ -370,6 +370,8 @@ describe('the hourly round', () => {
     expect(await w.worker.database.cleanUp()).toEqual({
       bookings: 0,
       helpers: 0,
+      appointments: 0,
+      loans: 0,
       sessions: 1,
       signIns: 1,
       invitations: 1,

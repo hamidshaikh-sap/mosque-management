@@ -7,7 +7,7 @@ import {
 } from '@mosque/db';
 import { occurrence, site } from '@mosque/db/schema/pub';
 import { registration, shift } from '@mosque/db/schema/participation';
-import { device, mosque } from '@mosque/db/schema/registry';
+import { device, moduleState, mosque } from '@mosque/db/schema/registry';
 import {
   addDays,
   endOfLocalDay,
@@ -30,6 +30,14 @@ const placeOf = async (tx: JobTx) =>
       .from(site)
       .where(eq(site.mosqueId, tx.mosqueId))
   )[0];
+
+const hasEvents = async (tx: JobTx) =>
+  (
+    await tx.db
+      .select({ on: moduleState.enabled })
+      .from(moduleState)
+      .where(and(eq(moduleState.mosqueId, tx.mosqueId), eq(moduleState.module, 'community')))
+  )[0]?.on ?? false;
 
 /** Offers that nobody took in time. Their places go to the next person in the same round. */
 export async function lapseOffers(tx: JobTx): Promise<number> {
@@ -125,38 +133,44 @@ async function due(
     until: string;
   }>(sql`
     with found as (
-      select 'offer' as kind, 'bookings' as topic, r.person_id, r.id::text as id, o.starts_at as at, r.offer_ends_at as until
+      select 'offer' as kind, 'community' as service, 'bookings' as topic, r.person_id, r.id::text as id, o.starts_at as at, r.offer_ends_at as until
       from participation.registration r join pub.occurrence o on o.occurrence_id = r.occurrence_id
       where o.mosque_id = ${mosqueId} and o.ends_at > ${now} and not o.cancelled and r.status = 'offered'
       union all
-      select 'cancelled', 'bookings', r.person_id, r.id::text, o.starts_at, o.starts_at
+      select 'cancelled', 'community', 'bookings', r.person_id, r.id::text, o.starts_at, o.starts_at
       from participation.registration r join pub.occurrence o on o.occurrence_id = r.occurrence_id
       where o.mosque_id = ${mosqueId} and o.ends_at > ${now} and o.cancelled and r.status in ('waiting','offered','booked')
       union all
       -- Whoever booked within the last day still remembers.
-      select 'reminder', 'bookings', r.person_id, r.id::text, o.starts_at, o.starts_at
+      select 'reminder', 'community', 'bookings', r.person_id, r.id::text, o.starts_at, o.starts_at
       from participation.registration r join pub.occurrence o on o.occurrence_id = r.occurrence_id
       where o.mosque_id = ${mosqueId} and o.ends_at > ${now} and not o.cancelled and r.status = 'booked'
         and o.starts_at <= ${inOneDay} and r.joined_at < o.starts_at - interval '1 day'
       union all
-      select 'shift_' || h.status, 'shifts', h.person_id, h.id::text, s.starts_at, s.starts_at
+      select 'shift_' || h.status, 'community', 'shifts', h.person_id, h.id::text, s.starts_at, s.starts_at
       from participation.helper h join participation.shift s on s.id = h.shift_id
       where s.mosque_id = ${mosqueId} and s.starts_at > ${now} and h.status in ('confirmed','declined','released')
         and h.decided_at > ${oneDayAgo}
       union all
-      select 'shift_reminder', 'shifts', h.person_id, h.id::text, s.starts_at, s.starts_at
+      select 'shift_reminder', 'community', 'shifts', h.person_id, h.id::text, s.starts_at, s.starts_at
       from participation.helper h join participation.shift s on s.id = h.shift_id
       where s.mosque_id = ${mosqueId} and s.starts_at > ${now} and s.starts_at <= ${inOneDay}
         and s.cancelled_at is null and h.status = 'confirmed' and h.decided_at < s.starts_at - interval '1 day'
       union all
-      select 'cover', 'cover', c.person_id, s.id::text || ':' || s.calls, s.starts_at, s.starts_at
+      select 'cover', 'community', 'cover', c.person_id, s.id::text || ':' || s.calls, s.starts_at, s.starts_at
       from participation.shift s join registry.consent c on c.topic = 'cover' and c.wanted
       where s.mosque_id = ${mosqueId} and s.starts_at > ${now} and s.cancelled_at is null
         and s.called_at > ${oneDayAgo} and s.confirmed < s.people
         and not exists (select from participation.helper h where h.person_id = c.person_id
           and h.status in ('asked','confirmed') and h.during && tstzrange(s.starts_at, s.ends_at))
       union all
-      select 'correction', 'corrections', c.person_id, d.local_date || ':' || d.revision,
+      select case a.status when 'released' then 'appointment_released' else 'appointment_reminder' end,
+        'operations', 'bookings', a.person_id, a.id::text, s.starts_at, s.starts_at
+      from facilities.appointment a join facilities.slot s on s.id = a.slot_id
+      where s.mosque_id = ${mosqueId} and s.starts_at > ${now} and (a.status = 'released'
+        or (a.status = 'booked' and s.starts_at <= ${inOneDay} and a.booked_at < s.starts_at - interval '1 day'))
+      union all
+      select 'correction', 'community', 'corrections', c.person_id, d.local_date || ':' || d.revision,
         ${now}::timestamptz, ${new Date(endOfLocalDay(tomorrow, zone))}::timestamptz
       from pub.day d join registry.consent c on c.topic = 'corrections' and c.wanted
       where d.mosque_id = ${mosqueId} and d.local_date in (${today}, ${tomorrow}) and d.revision > 1
@@ -165,6 +179,7 @@ async function due(
       select distinct f.kind || ':' || f.id || ':' || c.channel || ':' || f.person_id as key,
         f.kind, f.topic, c.channel, f.person_id, p.email, c.stop_token, f.at, f.until
       from found f
+      join registry.module_state m on m.mosque_id = ${mosqueId} and m.module = f.service and m.enabled
       join registry.consent c on c.person_id = f.person_id and c.topic = f.topic and c.wanted
         and c.org_id = ${tx.orgId}
       left join identity.person p on p.id = f.person_id and p.disabled_at is null
@@ -208,9 +223,10 @@ export async function communityRound(
 ): Promise<Record<string, number>> {
   const { database, mailer, pusher, publicOrigin } = parts;
   const door = <T>(fn: (tx: JobTx) => Promise<T>) => database.withRound(at, fn);
-  const lapsed = await door(lapseOffers);
+  const events = await door(hasEvents);
+  const lapsed = events ? await door(lapseOffers) : 0;
   let offered = 0;
-  while (offered < BATCH && (await door(offerNext))) offered += 1;
+  while (events && offered < BATCH && (await door(offerNext))) offered += 1;
 
   const channels: Due['channel'][] = pusher ? ['email', 'push'] : ['email'];
   const waiting = await door(async (tx) => {

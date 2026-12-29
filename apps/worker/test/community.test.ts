@@ -5,6 +5,7 @@ import {
   insertEvent,
   insertPublishedDay,
   insertShift,
+  insertSlot,
   siteOf,
   type EventFixture,
 } from '@mosque/db/testing';
@@ -40,6 +41,7 @@ beforeEach(async () => {
   await q('delete from participation.registration');
   await q('delete from participation.helper');
   await q('delete from participation.shift');
+  await q('delete from facilities.appointment');
 });
 
 const round = () => w.worker.communityRounds();
@@ -491,5 +493,103 @@ describe('a corrected timetable', () => {
     await round();
     expect(told()).toEqual(['ada']);
     expect(w.outgoing[0]?.text).toContain('http://localhost:3000/m/example-north');
+  });
+});
+
+describe('an appointment', () => {
+  const service = (name: string, enabled: boolean) =>
+    atSite(w.t.admin, 'a1', (c) =>
+      c.query('update registry.module_state set enabled = $2 where module = $1', [name, enabled]),
+    );
+  beforeAll(() => enableModule(w.t.admin, 'a1', 'operations', id('checker')));
+  afterAll(() => service('operations', false));
+
+  const slotAt = (startsAt: string) =>
+    insertSlot(
+      w.t.admin,
+      'a1',
+      { startsAt, endsAt: new Date(Date.parse(startsAt) + 1_200_000).toISOString() },
+      id('coordinator'),
+    );
+  const take = (slotId: string, name: string | null) =>
+    atSite(w.t.admin, 'a1', async (c) => {
+      const { orgId, mosqueId } = siteOf('a1');
+      await c.query(
+        `insert into facilities.appointment (org_id, mosque_id, slot_id, person_id, guest_name, phone, people, status, booked_at, until)
+         values ($1,$2,$3,$4,$5,'01632 960005',1,'booked',$6,$6)`,
+        [orgId, mosqueId, slotId, name && id(name), name ? null : 'Walk-in Guest', w.now()],
+      );
+    });
+  const withdraw = (slotId: string) =>
+    atSite(w.t.admin, 'a1', async (c) => {
+      await c.query(
+        `update facilities.appointment set status = 'released', closed_at = $2 where slot_id = $1`,
+        [slotId, w.now()],
+      );
+      await c.query(
+        'update facilities.slot set cancelled_at = $2, cancelled_by = $3 where id = $1',
+        [slotId, w.now(), id('coordinator')],
+      );
+    });
+
+  it('that the office withdrew is told once to whoever chose it, and says nothing private', async () => {
+    const slot = await slotAt('2027-07-08T14:00:00+01:00');
+    const other = await slotAt('2027-07-08T15:00:00+01:00');
+    const guest = await slotAt('2027-07-08T16:00:00+01:00');
+    await take(slot, 'ada');
+    await take(other, 'bilal');
+    await take(guest, null);
+    await wants('bookings', ['ada']);
+    for (const s of [slot, other, guest]) await withdraw(s);
+    await round();
+    await round();
+    expect(told()).toEqual(['ada']);
+    const [message] = w.outgoing;
+    expect(message?.subject).toBe('A time you booked was withdrawn');
+    expect(message?.text).toContain('When: Thursday 8 July 2027, 14:00');
+    for (const word of ['imam', 'nikah', 'visit', '01632', 'Example office', 'Person ada'])
+      expect(`${message?.subject ?? ''}${message?.text ?? ''}`).not.toContain(word);
+  });
+
+  it('is remembered the day before, and not once it was cancelled', async () => {
+    const slot = await slotAt('2027-07-08T14:00:00+01:00');
+    const other = await slotAt('2027-07-08T15:00:00+01:00');
+    await take(slot, 'ada');
+    await take(other, 'bilal');
+    await wants('bookings', ['ada', 'bilal']);
+    await atSite(w.t.admin, 'a1', (c) =>
+      c.query(
+        `update facilities.appointment set status = 'cancelled', closed_at = now() where slot_id = $1`,
+        [other],
+      ),
+    );
+    w.setNow(new Date('2027-07-07T13:59:00+01:00'));
+    await round();
+    expect(told()).toEqual([]);
+    w.setNow(new Date('2027-07-07T15:00:00+01:00'));
+    await round();
+    await round();
+    expect(w.outgoing.map((m) => m.subject)).toEqual(['A reminder about your appointment']);
+  });
+
+  it('and an event each stay silent while their own service is off', async () => {
+    const slot = await slotAt('2027-07-08T14:00:00+01:00');
+    await take(slot, 'ada');
+    await withdraw(slot);
+    const d = await date();
+    const first = await book('bilal', d);
+    await book('cala', d);
+    await cancel(first);
+    await wants('bookings', ['ada', 'bilal', 'cala']);
+
+    await service('community', false);
+    expect(await round()).toMatchObject({ offered: 0, sent: 1 });
+    expect(told()).toEqual(['ada']);
+    await service('community', true);
+    await service('operations', false);
+    await take(await slotAt('2027-07-08T17:00:00+01:00'), 'ada');
+    expect(await round()).toMatchObject({ offered: 1, sent: 1 });
+    expect(told()).toEqual(['ada', 'cala']);
+    await service('operations', true);
   });
 });

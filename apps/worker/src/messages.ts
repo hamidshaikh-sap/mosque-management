@@ -117,6 +117,8 @@ export type PersonalKind =
   | 'shift_released'
   | 'shift_reminder'
   | 'cover'
+  | 'appointment_released'
+  | 'appointment_reminder'
   | 'correction';
 
 /**
@@ -163,6 +165,16 @@ const PERSONAL: Record<PersonalKind, [subject: string, first: string, next: stri
     'Can you help?',
     'A shift needs someone.',
     'If you can come, offer on this page. If not, there is nothing to do.',
+  ],
+  appointment_released: [
+    'A time you booked was withdrawn',
+    'The mosque can no longer keep an appointment time that you had.',
+    'Choose another time on this page, or call the office.',
+  ],
+  appointment_reminder: [
+    'A reminder about your appointment',
+    'You have an appointment within the next day.',
+    'If you cannot come, cancel it on this page so that someone else can have the time.',
   ],
   correction: [
     'Some times were changed',

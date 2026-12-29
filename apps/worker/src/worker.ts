@@ -205,7 +205,7 @@ export class Worker {
   /** Every minute: free places go to the next person, and messages that are due go out. */
   async communityRounds(): Promise<Record<string, number>> {
     const total: Record<string, number> = { failed: 0 };
-    for (const site of await this.database.sites('community')) {
+    for (const site of await this.database.sites('community', 'operations')) {
       if (this.stopping) break;
       try {
         const result = await communityRound(
