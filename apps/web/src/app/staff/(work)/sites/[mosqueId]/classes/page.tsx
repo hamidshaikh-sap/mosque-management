@@ -7,6 +7,7 @@ import { isLocalDate, lessonDates } from '@mosque/domain';
 import { ClockField } from '@/components/staff/clock-field';
 import {
   Buttons,
+  ChoiceField,
   DateField,
   Empty,
   Loaded,
@@ -183,30 +184,14 @@ function Start({ onDone }: { onDone: () => void }) {
             error={errors.lastDate?.message}
           />
         </div>
-        <fieldset
-          className="mb-4"
-          aria-describedby={errors.weekdays ? 'weekdays-error' : undefined}
-        >
-          <legend className="mb-1 font-semibold">Days</legend>
-          <div className="flex flex-wrap gap-x-5">
-            {DAY_NAMES.map((name, i) => (
-              <label key={name} className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  value={String(i + 1)}
-                  className="size-5 accent-leaf"
-                  {...form.register('weekdays')}
-                />
-                {name}
-              </label>
-            ))}
-          </div>
-          {errors.weekdays && (
-            <p id="weekdays-error" className="font-medium text-alert">
-              {errors.weekdays.message ?? 'Choose at least one day.'}
-            </p>
-          )}
-        </fieldset>
+        <ChoiceField
+          type="checkbox"
+          legend="Days"
+          options={DAY_NAMES.map((name, i) => [String(i + 1), name] as const)}
+          inline
+          {...form.register('weekdays')}
+          error={errors.weekdays && (errors.weekdays.message ?? 'Choose at least one day.')}
+        />
         <div className="flex flex-wrap gap-x-6">
           <ClockField
             form={form}

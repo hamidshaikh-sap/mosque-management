@@ -56,6 +56,10 @@
     font-family: var(--font-body);
     line-height: 1.5;
   }
+  /* A field reached with the keyboard must not hide behind the bar with the way out. */
+  html:has(.leave-bar) {
+    scroll-padding-top: 5rem;
+  }
   h1,
   h2,
   h3 {

@@ -5,6 +5,7 @@ import type { routes } from '@mosque/contracts';
 import { Database, sha256, type Credential, type HelpTx, type SiteTx } from '@mosque/db';
 import { assignment, contact, request, review, service } from '@mosque/db/schema/care';
 import { person, roleGrant } from '@mosque/db/schema/registry';
+import { callTimesProblem } from '@mosque/domain';
 import { ApiProblem, notFound } from '../http/problem.js';
 import { decodeCursor, pageOf, ruleOf, siteBySlug, UUID, type Paging } from '../registry/shared.js';
 import {
@@ -130,9 +131,11 @@ export class HelpService {
   }
 
   save(credential: Credential, mosqueId: string, input: ServiceInput) {
-    if (input.closes <= input.opens)
+    const whole = { days: input.weekdays, from: input.opens, to: input.closes };
+    // Nobody could choose a time of their own within less than this.
+    if (callTimesProblem(whole, whole))
       throw new ApiProblem(422, 'invalid_hours', 'Check the hours.', [
-        { path: 'closes', message: 'Choose a time after the start.' },
+        { path: 'closes', message: 'Choose a time at least one hour after the start.' },
       ]);
     return this.lead(credential, mosqueId, async (tx) => {
       const row = {

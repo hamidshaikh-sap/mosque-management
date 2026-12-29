@@ -38,9 +38,12 @@ export const DAY_NAMES = [
 ] as const;
 
 type Times = Pick<StaffClass, 'weekdays' | 'time' | 'minutes' | 'firstDate' | 'lastDate' | 'place'>;
+/** Mon and Wed */
+export const daysText = (weekdays: readonly number[]) =>
+  new Intl.ListFormat('en-GB').format(weekdays.map((d) => DAYS[d - 1] ?? ''));
 /** Mon and Wed at 17:00, 90 minutes, Room 1 */
 export const timesText = (c: Times) =>
-  `${new Intl.ListFormat('en-GB').format(c.weekdays.map((d) => DAYS[d - 1] ?? ''))} at ${c.time}, ${c.minutes} minutes, ${c.place}`;
+  `${daysText(c.weekdays)} at ${c.time}, ${c.minutes} minutes, ${c.place}`;
 export const termText = (c: Times) => `${shortDate(c.firstDate)} to ${shortDate(c.lastDate)}`;
 export const lastDayText = (until: string) => shortDate(lastDateBefore(until));
 export const dayOf = (instant: string) => shortDate(localDateAt(Date.parse(instant), UK_ZONE));

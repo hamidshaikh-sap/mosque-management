@@ -272,6 +272,44 @@ export function CheckField({ label, hint, error, ...rest }: Named & ComponentPro
   );
 }
 
+/** One or several of a few choices, each with its own words. */
+export function ChoiceField({
+  legend,
+  options,
+  error,
+  inline = false,
+  ...input
+}: {
+  legend: string;
+  options: readonly (readonly [value: string, name: string, help?: string])[];
+  error?: string | undefined;
+  /** Short names next to each other, such as days. */
+  inline?: boolean;
+} & Omit<ComponentProps<'input'>, 'type'> & { type: 'radio' | 'checkbox' }) {
+  const id = useId();
+  return (
+    <fieldset className="mb-4" aria-describedby={error ? `${id}-error` : undefined}>
+      <legend className="mb-1 font-semibold">{legend}</legend>
+      <div className={inline ? 'flex flex-wrap gap-x-5' : 'grid max-w-2xl'}>
+        {options.map(([value, name, help]) => (
+          <label key={value} className="flex min-h-11 items-start gap-3 py-1.5">
+            <input {...input} value={value} className="mt-0.5 size-5 shrink-0 accent-leaf" />
+            <span>
+              {name}
+              {help && <span className="block text-[0.93em] text-quiet">{help}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+      {error && (
+        <p id={`${id}-error`} className="font-medium text-alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 export function Submit({ busy, children, ...rest }: { busy: boolean } & ComponentProps<'button'>) {
   return (
     // Still focusable while it works, so a keyboard user does not lose their place.

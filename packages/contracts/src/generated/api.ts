@@ -7909,8 +7909,23 @@ export interface components {
     schemas: {
         /** @enum {string} */
         Language: "en" | "ar" | "ur" | "bn";
+        Month: string;
+        /** @enum {string} */
+        MessageChannel: "email" | "push";
+        /** @enum {string} */
+        AppointmentKind: "nikah" | "imam" | "visit";
         /** @enum {string} */
         Occasion: "ramadan" | "eid_al_fitr" | "eid_al_adha";
+        /** @enum {string} */
+        EventKind: "class" | "lecture" | "iftar" | "gathering";
+        /** @enum {string} */
+        AttendanceMark: "present" | "late" | "absent" | "excused";
+        /** @enum {string} */
+        MessageTopic: "bookings" | "shifts" | "cover" | "corrections";
+        /** @enum {string} */
+        Audience: "everyone" | "women" | "men" | "families" | "young_people";
+        /** @enum {string} */
+        BookingStatus: "waiting" | "offered" | "booked" | "cancelled" | "lapsed";
         /** @enum {string} */
         SlotKind: "fajr" | "dhuhr" | "asr" | "maghrib" | "isha" | "jumuah" | "eid" | "taraweeh";
         Ok: {
@@ -7922,11 +7937,45 @@ export interface components {
          * @description Civil date at the mosque (Europe/London).
          */
         LocalDate: string;
+        RepairAssignment: {
+            to: string;
+        };
+        RepairClosure: {
+            outcome: string;
+        };
         /**
          * @description `unknown` means nobody has confirmed it. Show it as "not confirmed", never as "no".
          * @enum {string}
          */
         Confirmed: "yes" | "no" | "unknown";
+        /**
+         * @description Teachers: only the teachers of this class and the safeguarding lead can read it. It never changes.
+         * @enum {string}
+         */
+        NoteAudience: "guardians" | "teachers";
+        HelpReference: {
+            reference: string;
+        };
+        ItemInput: {
+            name: string;
+            keptAt: string;
+        };
+        ClassUpdate: {
+            name: string;
+            place: string;
+        };
+        /** @description Counts people or families. Null means fewer than 10, who could be recognised. */
+        People: 0 | number | null;
+        CaseReviewResult: {
+            /** @enum {string} */
+            result: "stands" | "again";
+            reason: string;
+        };
+        ItemUpdate: {
+            name: string;
+            keptAt: string;
+            inUse: boolean;
+        };
         DayIssue: {
             /** @enum {string} */
             severity: "error" | "warning";
@@ -7946,9 +7995,31 @@ export interface components {
             /** @description Required only when the clocks go back and the time happens twice. */
             offset?: string;
         };
+        CaseEntryInput: {
+            kind: components["schemas"]["CareEntryKind"];
+            body: string | null;
+        };
+        /** @enum {string} */
+        CareEntryKind: "spoke" | "no_answer" | "note";
+        ChildInput: {
+            /** @description What the class calls the child. */
+            name: string;
+            /** @description Who may collect the child, for the teacher. */
+            pickup: string;
+        };
         PublishInput: {
             /** Format: uuid */
             draftId: string;
+        };
+        CounterAppointment: {
+            name: string;
+            phone: string | null;
+            /** @description How many people come. */
+            people: number;
+        };
+        NoteInput: {
+            audience: components["schemas"]["NoteAudience"];
+            body: string;
         };
         TranslationInput: {
             title: string;
@@ -7956,6 +8027,39 @@ export interface components {
             /** @description The version you started from. 0 when this language has no text yet. */
             from: number;
         };
+        RoomInput: {
+            name: string;
+            /** @description How many people it holds. Null when nobody has checked. */
+            holds: number | null;
+            notes: string | null;
+        };
+        Caseworker: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            cases: number;
+        };
+        LoanInput: {
+            borrower: string;
+            phone: string | null;
+            dueOn: components["schemas"]["LocalDate"];
+        };
+        RoomUpdate: {
+            name: string;
+            /** @description How many people it holds. Null when nobody has checked. */
+            holds: number | null;
+            notes: string | null;
+            inUse: boolean;
+        };
+        CaseDecisionInput: {
+            outcome: components["schemas"]["CareOutcome"];
+            /** @description For a reviewer. The person who asked cannot read it. */
+            reason: string;
+            /** @description Whether the person has heard the answer. */
+            told: boolean;
+        };
+        /** @enum {string} */
+        CareOutcome: "helped" | "referred" | "not_possible" | "not_reached";
         SiteInput: {
             slug: string;
             name: string;
@@ -7964,11 +8068,52 @@ export interface components {
             address: string;
             phone: string;
         };
+        /** @description When a call is safe and somebody is there to make it. */
+        CallTimes: {
+            /** @description 1 is Monday, 7 is Sunday. */
+            days: number[];
+            /** @description The clock at the mosque. */
+            from: string;
+            /** @description The clock at the mosque. */
+            to: string;
+        };
+        /** @description English is always needed. It is shown where no other language exists. */
+        EventWords: {
+            en: components["schemas"]["EventText"];
+            ar?: components["schemas"]["EventText"];
+            ur?: components["schemas"]["EventText"];
+            bn?: components["schemas"]["EventText"];
+        };
+        EventText: {
+            title: string;
+            about: string;
+        };
         ResolvedTime: {
             /** Format: date-time */
             instant: string;
             local: string;
             offset: string;
+        };
+        HelpReceipt: {
+            /** @description Shown once. Nobody can look it up later. */
+            reference: string;
+            /** Format: date-time */
+            callBy: string;
+        };
+        /** @description It opens nothing. It only helps the lead find you. */
+        Introduction: {
+            code: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        TeacherAssignment: {
+            /** Format: uuid */
+            personId: string;
+            /**
+             * Format: date
+             * @description The last day, at most a year from now.
+             */
+            until: string;
         };
         /** @description Error body (RFC 9457). `code` is stable; `detail` is safe to show. */
         Problem: {
@@ -8011,6 +8156,81 @@ export interface components {
             parking: components["schemas"]["Confirmed"];
             wudu: components["schemas"]["Confirmed"];
         };
+        RegisterInput: {
+            marks: {
+                /** Format: uuid */
+                childId: string;
+                mark: components["schemas"]["AttendanceMark"];
+            }[];
+        };
+        MessageChoice: {
+            /** Format: uuid */
+            orgId: string;
+            operator: string;
+            topic: components["schemas"]["MessageTopic"];
+            channel: components["schemas"]["MessageChannel"];
+            wanted: boolean;
+        };
+        ChildPlacement: {
+            /**
+             * Format: uuid
+             * @description The place that ends now.
+             */
+            from: string | null;
+            /**
+             * Format: uuid
+             * @description The class to join now.
+             */
+            to: string | null;
+        };
+        GuardianRenewal: {
+            proof: components["schemas"]["GuardianProof"];
+            /** @description For the teacher, if something happens. */
+            phone: string | null;
+            /**
+             * Format: date
+             * @description The last day, at most a year from now.
+             */
+            until: string;
+        };
+        /**
+         * @description What was seen in person. Never send the paper or its number.
+         * @enum {string}
+         */
+        GuardianProof: "birth_record" | "court_order" | "council_letter" | "other";
+        HelpServiceInput: {
+            phone: string;
+            /** @description 1 is Monday, 7 is Sunday. */
+            weekdays: number[];
+            /** @description The clock at the mosque. */
+            opens: string;
+            /** @description The clock at the mosque. */
+            closes: string;
+            /** @description Counted in days when somebody is there. */
+            replyDays: number;
+            accepting: boolean;
+        };
+        MyChildNote: {
+            /** Format: uuid */
+            id: string;
+            className: string;
+            body: string;
+            /** Format: date-time */
+            writtenAt: string;
+        };
+        HelpService: {
+            phone: string;
+            /** @description 1 is Monday, 7 is Sunday. */
+            weekdays: number[];
+            /** @description The clock at the mosque. */
+            opens: string;
+            /** @description The clock at the mosque. */
+            closes: string;
+            /** @description Counted in days when somebody is there. */
+            replyDays: number;
+            /** @description False when the mosque cannot answer now. The number still works. */
+            accepting: boolean;
+        };
         /** @description The link is shown once. Share it privately with the named person. */
         InvitationCreated: {
             /** Format: uuid */
@@ -8039,6 +8259,27 @@ export interface components {
             /** Format: date-time */
             publishedAt: string;
         };
+        CaseEntry: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["CareEntryKind"];
+            body: string | null;
+            by: string;
+            /** Format: date-time */
+            writtenAt: string;
+        };
+        ClassInput: {
+            name: string;
+            place: string;
+            firstDate: components["schemas"]["LocalDate"];
+            lastDate: components["schemas"]["LocalDate"];
+            /** @description 1 is Monday, 7 is Sunday. */
+            weekdays: number[];
+            time: string;
+            minutes: number;
+            /** @description Holidays, when nobody meets. */
+            except: components["schemas"]["LocalDate"][];
+        };
         AuditEntry: {
             /** Format: uuid */
             id: string;
@@ -8063,6 +8304,20 @@ export interface components {
             /** @enum {boolean} */
             enabled: false;
         };
+        GuardianInput: {
+            code: string;
+            relation: components["schemas"]["GuardianRelation"];
+            proof: components["schemas"]["GuardianProof"];
+            /** @description For the teacher, if something happens. */
+            phone: string | null;
+            /**
+             * Format: date
+             * @description The last day, at most a year from now.
+             */
+            until: string;
+        };
+        /** @enum {string} */
+        GuardianRelation: "parent" | "legal_guardian" | "carer";
         ImportInput: {
             csv: string;
             source: components["schemas"]["Source"];
@@ -8077,6 +8332,45 @@ export interface components {
              */
             expiresAt?: string;
         };
+        RepairInput: {
+            title: string;
+            detail: string | null;
+            /** @description Somebody could be hurt. */
+            danger: boolean;
+            /** @description It keeps someone from getting in or taking part. */
+            barrier: boolean;
+            /** Format: uuid */
+            roomId: string | null;
+            /** Format: uuid */
+            itemId: string | null;
+        };
+        RoomBookingInput: {
+            /** Format: uuid */
+            roomId: string;
+            purpose: string;
+            date: components["schemas"]["LocalDate"];
+            time: components["schemas"]["TimeInput"];
+            minutes: number;
+        };
+        AppointmentTimesInput: {
+            kind: components["schemas"]["AppointmentKind"];
+            place: string;
+            date: components["schemas"]["LocalDate"];
+            time: components["schemas"]["TimeInput"];
+            minutes: number;
+            /** @description How many times to offer, one after the other. */
+            count: number;
+        };
+        ShiftInput: {
+            role: string;
+            /** @description What a helper must have or be able to do. */
+            needs: string | null;
+            meet: string;
+            date: components["schemas"]["LocalDate"];
+            time: components["schemas"]["TimeInput"];
+            minutes: number;
+            people: number;
+        };
         StaffDaySummary: {
             date: components["schemas"]["LocalDate"];
             revision: number;
@@ -8086,6 +8380,18 @@ export interface components {
             sourceExpiresAt: string | null;
             /** @description Drafts waiting for a second person. */
             waiting: number;
+        };
+        ClosureInput: {
+            from: {
+                date: components["schemas"]["LocalDate"];
+                time: components["schemas"]["TimeInput"];
+            };
+            /** @description Null while nobody knows. */
+            until: {
+                date: components["schemas"]["LocalDate"];
+                time: components["schemas"]["TimeInput"];
+            } | null;
+            reason: string;
         };
         /** @description An operator’s own mosques. No site records. */
         OperatorSites: {
@@ -8114,6 +8420,15 @@ export interface components {
         };
         /** @enum {string} */
         Role: "network_admin" | "network_support" | "operator_admin" | "site_admin" | "timetable_editor" | "timetable_approver" | "content_editor" | "content_approver" | "coordinator" | "caretaker" | "teacher" | "safeguarding_lead" | "care_lead" | "caseworker" | "care_reviewer" | "treasurer" | "finance_reviewer";
+        Lesson: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            cancelled: boolean;
+        };
         SlotInput: {
             kind: components["schemas"]["SlotKind"];
             seq: number;
@@ -8129,6 +8444,19 @@ export interface components {
             venue?: string;
             priorServiceDate?: components["schemas"]["LocalDate"];
         };
+        /** @description It has no place for a reason, and refuses one. */
+        HelpInput: {
+            name: string;
+            phone: string;
+            language: components["schemas"]["Language"];
+            voice: components["schemas"]["CareVoice"];
+            safe: components["schemas"]["CallTimes"];
+        };
+        /**
+         * @description Who should call.
+         * @enum {string}
+         */
+        CareVoice: "either" | "woman" | "man";
         NoticeInput: {
             title: string;
             body: string;
@@ -8139,6 +8467,51 @@ export interface components {
             validUntil: string;
             /** @description Who is responsible for this notice. */
             owner: string;
+        };
+        MyChild: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            relation: components["schemas"]["GuardianRelation"];
+            /**
+             * Format: date-time
+             * @description Ask the mosque to check again before this day.
+             */
+            until: string;
+            /** @description Null while the mosque is not listed. */
+            site: {
+                slug: string;
+                name: string;
+            } | null;
+        };
+        OpenTime: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["AppointmentKind"];
+            place: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        HelpSettings: {
+            service: components["schemas"]["HelpServiceInput"] | null;
+            caseworkers: number;
+            reviewers: number;
+            /** @description A lead, a volunteer and a different person to review. Without them no form opens. */
+            ready: boolean;
+        };
+        /** @description Whose it is appears only after taking it. */
+        CaseReview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            askedAt: string;
+            byPhone: boolean;
+            takenBy: string | null;
+            /** Format: date-time */
+            takenAt: string | null;
+            mine: boolean;
         };
         PublicNotice: {
             /** Format: uuid */
@@ -8167,6 +8540,54 @@ export interface components {
             createdAt: string;
             warnings: number;
         };
+        TaughtClass: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            place: string;
+            firstDate: components["schemas"]["LocalDate"];
+            lastDate: components["schemas"]["LocalDate"];
+            /** @description 1 is Monday, 7 is Sunday. */
+            weekdays: number[];
+            time: string;
+            minutes: number;
+            /**
+             * Format: date-time
+             * @description When your assignment ends.
+             */
+            until: string;
+        };
+        ClassChild: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Verified links that are open now. */
+            guardians: number;
+            /**
+             * Format: date-time
+             * @description When the first of those links ends.
+             */
+            nextEnd: string | null;
+            /** Format: date-time */
+            leftClassAt: string | null;
+        };
+        TaughtChild: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            pickup: string;
+            guardians: {
+                name: string;
+                relation: components["schemas"]["GuardianRelation"];
+                phone: string | null;
+            }[];
+            /** @description The latest lessons, newest first. */
+            marks: {
+                /** Format: date-time */
+                startsAt: string;
+                mark: components["schemas"]["AttendanceMark"];
+            }[];
+        };
         InvitationView: {
             /** Format: uuid */
             id: string;
@@ -8178,6 +8599,36 @@ export interface components {
             invitedBy: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        StaffItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            keptAt: string;
+            inUse: boolean;
+            loan: {
+                /** Format: uuid */
+                id: string;
+                borrower: string;
+                phone: string | null;
+                dueOn: components["schemas"]["LocalDate"];
+                overdue: boolean;
+                /** Format: date-time */
+                lentAt: string;
+            } | null;
+        };
+        StaffNote: {
+            /** Format: uuid */
+            id: string;
+            className: string;
+            audience: components["schemas"]["NoteAudience"];
+            body: string;
+            /** Format: date-time */
+            writtenAt: string;
+            by: string;
+            mine: boolean;
+            /** Format: date-time */
+            withdrawnAt: string | null;
         };
         ResolvedSlot: {
             kind: components["schemas"]["SlotKind"];
@@ -8203,6 +8654,39 @@ export interface components {
             venue: string | null;
             priorServiceDate: components["schemas"]["LocalDate"] | null;
             date: components["schemas"]["LocalDate"];
+        };
+        StaffBooking: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["BookingStatus"];
+            seats: number;
+            /** Format: date-time */
+            joinedAt: string;
+            /** Format: date-time */
+            offerEndsAt: string | null;
+            name: string;
+            /** @description Only for a booking that the office made, and only when the person gave one. */
+            phone: string | null;
+            atCounter: boolean;
+        };
+        Repair: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            detail: string | null;
+            danger: boolean;
+            barrier: boolean;
+            /** @description The name of the room or item. */
+            about: string | null;
+            /** @enum {string} */
+            status: "open" | "assigned" | "closed";
+            /** Format: date-time */
+            reportedAt: string;
+            reportedBy: string;
+            assignedTo: string | null;
+            outcome: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
         };
         ImportResult: {
             committed: boolean;
@@ -8231,6 +8715,44 @@ export interface components {
             hijriLabel?: string;
             slots: components["schemas"]["SlotInput"][];
         };
+        /** @description How far it is. No name, no number and no answer. */
+        HelpStatus: {
+            stage: components["schemas"]["CareStage"];
+            /** Format: date-time */
+            callBy: string;
+            /** @description The time has passed and nobody has called yet. */
+            late: boolean;
+            /** Format: date-time */
+            lastCallAt: string | null;
+            canWithdraw: boolean;
+            /**
+             * Format: date-time
+             * @description Until then somebody else can be asked to look again. Null when nobody can.
+             */
+            reviewUntil: string | null;
+        };
+        /** @enum {string} */
+        CareStage: "waiting" | "working" | "closed" | "review" | "withdrawn";
+        RoomBooking: {
+            /** Format: uuid */
+            id: string;
+            room: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            purpose: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            status: "asked" | "approved" | "declined" | "cancelled";
+            askedBy: string;
+            mine: boolean;
+            /** @description Why the room is closed at that time. This booking needs another room or time. */
+            closed: string | null;
+        };
         SiteProfileUpdate: {
             name?: string;
             locality?: string;
@@ -8240,6 +8762,26 @@ export interface components {
             languages?: components["schemas"]["Language"][];
             facilities?: components["schemas"]["Facilities"];
             visit?: components["schemas"]["VisitInfo"];
+        };
+        OpenShift: {
+            /** Format: uuid */
+            id: string;
+            role: string;
+            needs: string | null;
+            meet: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            people: number;
+            confirmed: number;
+            cancelled: boolean;
+            mine: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "asked" | "confirmed" | "declined" | "withdrawn" | "released";
+            } | null;
         };
         Notice: {
             /** Format: uuid */
@@ -8266,11 +8808,79 @@ export interface components {
                 outdated: boolean;
             }[];
         };
+        StaffTime: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["AppointmentKind"];
+            place: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            withdrawn: boolean;
+            /** @description Who comes. After a withdrawal: who had the time and may need a call. */
+            visitors: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                phone: string | null;
+                people: number;
+                /** @enum {string} */
+                status: "booked" | "released";
+            }[];
+        };
+        StaffClass: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            place: string;
+            firstDate: components["schemas"]["LocalDate"];
+            lastDate: components["schemas"]["LocalDate"];
+            /** @description 1 is Monday, 7 is Sunday. */
+            weekdays: number[];
+            time: string;
+            minutes: number;
+            children: number;
+            lessonsLeft: number;
+            /** @description Each `id` is the assignment, not the person. */
+            teachers: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** Format: date-time */
+                until: string;
+            }[];
+        };
         NextCongregation: {
             next: components["schemas"]["SlotOnDate"] | null;
             unconfirmedBefore: components["schemas"]["SlotOnDate"][];
             /** @enum {string} */
             reason: "found" | "today_not_approved" | "tomorrow_not_approved" | "nothing_scheduled";
+        };
+        StaffRoom: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description How many people it holds. Null when nobody has checked. */
+            holds: number | null;
+            notes: string | null;
+            inUse: boolean;
+            /** @description Now and later. */
+            closures: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                from: string;
+                /**
+                 * Format: date-time
+                 * @description Null while nobody knows.
+                 */
+                until: string | null;
+                reason: string;
+                by: string;
+            }[];
+            /** @description Coming bookings that fall in a closure and need another room or time. */
+            clashes: number;
         };
         ResolvedDay: {
             date: components["schemas"]["LocalDate"];
@@ -8295,6 +8905,49 @@ export interface components {
             /** @description Optional services that this mosque has switched on. */
             services: components["schemas"]["ModuleName"][];
         };
+        MyShift: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "asked" | "confirmed" | "declined" | "withdrawn" | "released";
+            /** @description Null while the mosque is not listed. */
+            site: {
+                slug: string;
+                name: string;
+            } | null;
+            shift: {
+                /** Format: uuid */
+                id: string;
+                role: string;
+                needs: string | null;
+                meet: string;
+                /** Format: date-time */
+                startsAt: string;
+                /** Format: date-time */
+                endsAt: string;
+                people: number;
+                confirmed: number;
+                cancelled: boolean;
+            };
+        };
+        MyAppointment: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["AppointmentStatus"];
+            people: number;
+            phone: string | null;
+            /** @description Null while the mosque is not listed. */
+            site: {
+                slug: string;
+                name: string;
+            } | null;
+            time: components["schemas"]["OpenTime"];
+        };
+        /**
+         * @description Released: the office withdrew the time.
+         * @enum {string}
+         */
+        AppointmentStatus: "booked" | "cancelled" | "released";
         GrantView: {
             /** Format: uuid */
             id: string;
@@ -8344,6 +8997,45 @@ export interface components {
              */
             approvedThrough: string | null;
         };
+        Register: {
+            class: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            lesson: components["schemas"]["Lesson"];
+            /** @description From an hour before the lesson, unless cancelled. */
+            open: boolean;
+            children: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                mark: components["schemas"]["AttendanceMark"] | null;
+            }[];
+        };
+        StaffShift: {
+            /** Format: uuid */
+            id: string;
+            role: string;
+            needs: string | null;
+            meet: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            people: number;
+            confirmed: number;
+            cancelled: boolean;
+            /** Format: date-time */
+            calledAt: string | null;
+            helpers: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                status: "asked" | "confirmed" | "declined" | "released";
+            }[];
+        };
         SiteProfile: {
             /** Format: uuid */
             id: string;
@@ -8360,6 +9052,49 @@ export interface components {
             visit: components["schemas"]["VisitInfo"];
             /** @enum {string} */
             status: "pending" | "listed" | "suspended";
+        };
+        MyCase: {
+            /** Format: uuid */
+            id: string;
+            /** @description Null once they took the request back. */
+            name: string | null;
+            language: components["schemas"]["Language"];
+            voice: components["schemas"]["CareVoice"];
+            safe: components["schemas"]["CallTimes"];
+            byPhone: boolean;
+            /** Format: date-time */
+            askedAt: string;
+            /** Format: date-time */
+            callBy: string;
+            late: boolean;
+            /** Format: date-time */
+            lastCallAt: string | null;
+            safeNow: boolean;
+        };
+        EventInput: {
+            kind: components["schemas"]["EventKind"];
+            audience: components["schemas"]["Audience"];
+            words: components["schemas"]["EventWords"];
+            venue: string;
+            /** @description What a person needs to know before coming: steps, seating, hearing loop, interpreter. */
+            access: string;
+            startDate: components["schemas"]["LocalDate"];
+            time: components["schemas"]["TimeInput"];
+            minutes: number;
+            /**
+             * Format: date
+             * @description The last date of a weekly event, at most 370 days later. Null for a single event.
+             */
+            weeklyUntil: string | null;
+            except: components["schemas"]["LocalDate"][];
+            /** @description Null when nobody needs to book. */
+            booking: {
+                capacity: number;
+                /** @description The most places in one booking, for a family or a group. */
+                maxSeats: number;
+                /** @description How long a person on the waiting list has to accept a free place. Night hours do not count. */
+                offerMinutes: number;
+            } | null;
         };
         Me: {
             displayName: string;
@@ -8388,6 +9123,37 @@ export interface components {
         };
         /** @enum {string} */
         Permission: "registry:verify" | "registry:suspend" | "registry:status" | "operator:policy" | "operator:admins" | "site:read" | "site:profile" | "site:grants" | "site:audit" | "site:modules" | "timetable:read" | "timetable:draft" | "timetable:approve" | "content:read" | "content:draft" | "content:approve" | "content:withdraw" | "participation:manage" | "shifts:manage" | "facilities:use" | "facilities:manage" | "appointments:manage" | "reports:read" | "education:teach" | "education:safeguard" | "care:triage" | "care:work" | "care:review" | "finance:read" | "finance:prepare" | "finance:review";
+        EventDate: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: string;
+            kind: components["schemas"]["EventKind"];
+            audience: components["schemas"]["Audience"];
+            /**
+             * @description The language of these words.
+             * @enum {string}
+             */
+            language: "en" | "ar" | "ur" | "bn";
+            title: string;
+            about: string;
+            venue: string;
+            access: string;
+            date: components["schemas"]["LocalDate"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            cancelled: boolean;
+            booking: {
+                capacity: number;
+                /** @description Free places that anyone can book now. 0 while others wait. */
+                left: number;
+                waiting: number;
+                maxSeats: number;
+                offerMinutes: number;
+            } | null;
+        };
         DraftInput: {
             /** @enum {string} */
             action: "publish";
@@ -8428,567 +9194,6 @@ export interface components {
         AccessList: {
             grants: components["schemas"]["GrantView"][];
             invitations: components["schemas"]["InvitationView"][];
-        };
-        StaffDay: {
-            date: components["schemas"]["LocalDate"];
-            revision: number;
-            /** @enum {string} */
-            status: "empty" | "live" | "withdrawn";
-            day: components["schemas"]["ResolvedDay"] | null;
-            source: {
-                reference: string;
-                /** Format: date-time */
-                expiresAt: string | null;
-            } | null;
-            approvedBy: string | null;
-            /** Format: date-time */
-            publishedAt: string | null;
-            history: {
-                revision: number;
-                /** @enum {string} */
-                action: "publish" | "withdraw";
-                author: string;
-                approver: string;
-                /** Format: date-time */
-                publishedAt: string;
-                note: string | null;
-            }[];
-        };
-        Draft: {
-            /** Format: uuid */
-            id: string;
-            date: components["schemas"]["LocalDate"];
-            /** @enum {string} */
-            action: "publish" | "withdraw";
-            /** @enum {string} */
-            status: "submitted" | "published" | "rejected" | "superseded";
-            author: string;
-            mine: boolean;
-            baseRevision: number;
-            /** Format: date-time */
-            createdAt: string;
-            warnings: number;
-            day: components["schemas"]["ResolvedDay"] | null;
-            source: {
-                reference: string;
-                /** Format: date-time */
-                expiresAt: string | null;
-            } | null;
-            note: string | null;
-            rejection: string | null;
-            issues: components["schemas"]["DayIssue"][];
-            changes: components["schemas"]["FieldChange"][];
-            liveRevision: number;
-            upToDate: boolean;
-        };
-        OperatorStatusInput: {
-            /** @enum {string} */
-            status: "verified" | "suspended";
-            note: string;
-        };
-        SiteStatusInput: {
-            /** @enum {string} */
-            status: "listed" | "suspended";
-            note: string;
-        };
-        RejectionInput: {
-            reason: string;
-        };
-        NoticeApproval: {
-            /** @description The version you read. */
-            version: number;
-        };
-        EventDate: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            eventId: string;
-            kind: components["schemas"]["EventKind"];
-            audience: components["schemas"]["Audience"];
-            /**
-             * @description The language of these words.
-             * @enum {string}
-             */
-            language: "en" | "ar" | "ur" | "bn";
-            title: string;
-            about: string;
-            venue: string;
-            access: string;
-            date: components["schemas"]["LocalDate"];
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            cancelled: boolean;
-            booking: {
-                capacity: number;
-                /** @description Free places that anyone can book now. 0 while others wait. */
-                left: number;
-                waiting: number;
-                maxSeats: number;
-                offerMinutes: number;
-            } | null;
-        };
-        /** @enum {string} */
-        EventKind: "class" | "lecture" | "iftar" | "gathering";
-        /** @enum {string} */
-        Audience: "everyone" | "women" | "men" | "families" | "young_people";
-        MessageChoice: {
-            /** Format: uuid */
-            orgId: string;
-            operator: string;
-            topic: components["schemas"]["MessageTopic"];
-            channel: components["schemas"]["MessageChannel"];
-            wanted: boolean;
-        };
-        /** @enum {string} */
-        MessageTopic: "bookings" | "shifts" | "cover" | "corrections";
-        /** @enum {string} */
-        MessageChannel: "email" | "push";
-        Booking: {
-            /** Format: uuid */
-            id: string;
-            status: components["schemas"]["BookingStatus"];
-            seats: number;
-            /** Format: date-time */
-            joinedAt: string;
-            /** Format: date-time */
-            offerEndsAt: string | null;
-            /** @description Null while the mosque is not listed. */
-            site: {
-                slug: string;
-                name: string;
-            } | null;
-            event: components["schemas"]["EventDate"];
-        };
-        /** @enum {string} */
-        BookingStatus: "waiting" | "offered" | "booked" | "cancelled" | "lapsed";
-        BookingRequest: {
-            slug: string;
-            /** Format: uuid */
-            dateId: string;
-            seats: number;
-            /** @description Join the waiting list when no place is free. Without it, a full date is refused. */
-            queue: boolean;
-        };
-        OpenShift: {
-            /** Format: uuid */
-            id: string;
-            role: string;
-            needs: string | null;
-            meet: string;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            people: number;
-            confirmed: number;
-            cancelled: boolean;
-            mine: {
-                /** Format: uuid */
-                id: string;
-                /** @enum {string} */
-                status: "asked" | "confirmed" | "declined" | "withdrawn" | "released";
-            } | null;
-        };
-        MyShift: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "asked" | "confirmed" | "declined" | "withdrawn" | "released";
-            /** @description Null while the mosque is not listed. */
-            site: {
-                slug: string;
-                name: string;
-            } | null;
-            shift: {
-                /** Format: uuid */
-                id: string;
-                role: string;
-                needs: string | null;
-                meet: string;
-                /** Format: date-time */
-                startsAt: string;
-                /** Format: date-time */
-                endsAt: string;
-                people: number;
-                confirmed: number;
-                cancelled: boolean;
-            };
-        };
-        ShiftOffer: {
-            slug: string;
-            /** Format: uuid */
-            shiftId: string;
-        };
-        MessageChoiceUpdate: {
-            /** Format: uuid */
-            orgId: string;
-            topic: components["schemas"]["MessageTopic"];
-            channel: components["schemas"]["MessageChannel"];
-            wanted: boolean;
-        };
-        Device: {
-            endpoint: string;
-            keys: {
-                p256dh: string;
-                auth: string;
-            };
-        };
-        DeviceRemoval: {
-            endpoint: string;
-        };
-        StaffEvent: {
-            /** Format: uuid */
-            id: string;
-            version: number;
-            /** @enum {string} */
-            status: "draft" | "approved" | "dropped";
-            event: components["schemas"]["EventInput"];
-            author: string;
-            /** @description You wrote part of it, so another person approves it. */
-            mine: boolean;
-            dates: {
-                /**
-                 * Format: uuid
-                 * @description Null until the event is approved.
-                 */
-                id: string | null;
-                date: components["schemas"]["LocalDate"];
-                /** Format: date-time */
-                startsAt: string;
-                /** Format: date-time */
-                endsAt: string;
-                cancelled: boolean;
-            }[];
-        };
-        EventInput: {
-            kind: components["schemas"]["EventKind"];
-            audience: components["schemas"]["Audience"];
-            words: components["schemas"]["EventWords"];
-            venue: string;
-            /** @description What a person needs to know before coming: steps, seating, hearing loop, interpreter. */
-            access: string;
-            startDate: components["schemas"]["LocalDate"];
-            time: components["schemas"]["TimeInput"];
-            minutes: number;
-            /**
-             * Format: date
-             * @description The last date of a weekly event, at most 370 days later. Null for a single event.
-             */
-            weeklyUntil: string | null;
-            except: components["schemas"]["LocalDate"][];
-            /** @description Null when nobody needs to book. */
-            booking: {
-                capacity: number;
-                /** @description The most places in one booking, for a family or a group. */
-                maxSeats: number;
-                /** @description How long a person on the waiting list has to accept a free place. Night hours do not count. */
-                offerMinutes: number;
-            } | null;
-        };
-        /** @description English is always needed. It is shown where no other language exists. */
-        EventWords: {
-            en: components["schemas"]["EventText"];
-            ar?: components["schemas"]["EventText"];
-            ur?: components["schemas"]["EventText"];
-            bn?: components["schemas"]["EventText"];
-        };
-        EventText: {
-            title: string;
-            about: string;
-        };
-        EventUpdate: {
-            from: number;
-            event: components["schemas"]["EventInput"];
-        };
-        EventApproval: {
-            version: number;
-        };
-        DateCancellation: {
-            andLater: boolean;
-        };
-        StaffBooking: {
-            /** Format: uuid */
-            id: string;
-            status: components["schemas"]["BookingStatus"];
-            seats: number;
-            /** Format: date-time */
-            joinedAt: string;
-            /** Format: date-time */
-            offerEndsAt: string | null;
-            name: string;
-            /** @description Only for a booking that the office made, and only when the person gave one. */
-            phone: string | null;
-            atCounter: boolean;
-        };
-        CounterBooking: {
-            name: string;
-            phone: string | null;
-            seats: number;
-            /** @description Join the waiting list when no place is free. Without it, a full date is refused. */
-            queue: boolean;
-        };
-        StaffShift: {
-            /** Format: uuid */
-            id: string;
-            role: string;
-            needs: string | null;
-            meet: string;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            people: number;
-            confirmed: number;
-            cancelled: boolean;
-            /** Format: date-time */
-            calledAt: string | null;
-            helpers: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                /** @enum {string} */
-                status: "asked" | "confirmed" | "declined" | "released";
-            }[];
-        };
-        ShiftInput: {
-            role: string;
-            /** @description What a helper must have or be able to do. */
-            needs: string | null;
-            meet: string;
-            date: components["schemas"]["LocalDate"];
-            time: components["schemas"]["TimeInput"];
-            minutes: number;
-            people: number;
-        };
-        HelperDecision: {
-            /** @enum {string} */
-            decision: "confirm" | "decline" | "release";
-        };
-        OpenTime: {
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["AppointmentKind"];
-            place: string;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-        };
-        /** @enum {string} */
-        AppointmentKind: "nikah" | "imam" | "visit";
-        MyAppointment: {
-            /** Format: uuid */
-            id: string;
-            status: components["schemas"]["AppointmentStatus"];
-            people: number;
-            phone: string | null;
-            /** @description Null while the mosque is not listed. */
-            site: {
-                slug: string;
-                name: string;
-            } | null;
-            time: components["schemas"]["OpenTime"];
-        };
-        /**
-         * @description Released: the office withdrew the time.
-         * @enum {string}
-         */
-        AppointmentStatus: "booked" | "cancelled" | "released";
-        AppointmentRequest: {
-            slug: string;
-            /** Format: uuid */
-            timeId: string;
-            /** @description How many people come. */
-            people: number;
-            phone: string | null;
-        };
-        StaffTime: {
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["AppointmentKind"];
-            place: string;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            withdrawn: boolean;
-            /** @description Who comes. After a withdrawal: who had the time and may need a call. */
-            visitors: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                phone: string | null;
-                people: number;
-                /** @enum {string} */
-                status: "booked" | "released";
-            }[];
-        };
-        AppointmentTimesInput: {
-            kind: components["schemas"]["AppointmentKind"];
-            place: string;
-            date: components["schemas"]["LocalDate"];
-            time: components["schemas"]["TimeInput"];
-            minutes: number;
-            /** @description How many times to offer, one after the other. */
-            count: number;
-        };
-        CounterAppointment: {
-            name: string;
-            phone: string | null;
-            /** @description How many people come. */
-            people: number;
-        };
-        StaffRoom: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** @description How many people it holds. Null when nobody has checked. */
-            holds: number | null;
-            notes: string | null;
-            inUse: boolean;
-            /** @description Now and later. */
-            closures: {
-                /** Format: uuid */
-                id: string;
-                /** Format: date-time */
-                from: string;
-                /**
-                 * Format: date-time
-                 * @description Null while nobody knows.
-                 */
-                until: string | null;
-                reason: string;
-                by: string;
-            }[];
-            /** @description Coming bookings that fall in a closure and need another room or time. */
-            clashes: number;
-        };
-        RoomInput: {
-            name: string;
-            /** @description How many people it holds. Null when nobody has checked. */
-            holds: number | null;
-            notes: string | null;
-        };
-        RoomUpdate: {
-            name: string;
-            /** @description How many people it holds. Null when nobody has checked. */
-            holds: number | null;
-            notes: string | null;
-            inUse: boolean;
-        };
-        ClosureInput: {
-            from: {
-                date: components["schemas"]["LocalDate"];
-                time: components["schemas"]["TimeInput"];
-            };
-            /** @description Null while nobody knows. */
-            until: {
-                date: components["schemas"]["LocalDate"];
-                time: components["schemas"]["TimeInput"];
-            } | null;
-            reason: string;
-        };
-        RoomBooking: {
-            /** Format: uuid */
-            id: string;
-            room: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-            };
-            purpose: string;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            /** @enum {string} */
-            status: "asked" | "approved" | "declined" | "cancelled";
-            askedBy: string;
-            mine: boolean;
-            /** @description Why the room is closed at that time. This booking needs another room or time. */
-            closed: string | null;
-        };
-        RoomBookingInput: {
-            /** Format: uuid */
-            roomId: string;
-            purpose: string;
-            date: components["schemas"]["LocalDate"];
-            time: components["schemas"]["TimeInput"];
-            minutes: number;
-        };
-        RoomDecision: {
-            /** @enum {string} */
-            decision: "approve" | "decline" | "cancel";
-        };
-        StaffItem: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            keptAt: string;
-            inUse: boolean;
-            loan: {
-                /** Format: uuid */
-                id: string;
-                borrower: string;
-                phone: string | null;
-                dueOn: components["schemas"]["LocalDate"];
-                overdue: boolean;
-                /** Format: date-time */
-                lentAt: string;
-            } | null;
-        };
-        ItemInput: {
-            name: string;
-            keptAt: string;
-        };
-        ItemUpdate: {
-            name: string;
-            keptAt: string;
-            inUse: boolean;
-        };
-        LoanInput: {
-            borrower: string;
-            phone: string | null;
-            dueOn: components["schemas"]["LocalDate"];
-        };
-        Repair: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            detail: string | null;
-            danger: boolean;
-            barrier: boolean;
-            /** @description The name of the room or item. */
-            about: string | null;
-            /** @enum {string} */
-            status: "open" | "assigned" | "closed";
-            /** Format: date-time */
-            reportedAt: string;
-            reportedBy: string;
-            assignedTo: string | null;
-            outcome: string | null;
-            /** Format: date-time */
-            closedAt: string | null;
-        };
-        RepairInput: {
-            title: string;
-            detail: string | null;
-            /** @description Somebody could be hurt. */
-            danger: boolean;
-            /** @description It keeps someone from getting in or taking part. */
-            barrier: boolean;
-            /** Format: uuid */
-            roomId: string | null;
-            /** Format: uuid */
-            itemId: string | null;
-        };
-        RepairAssignment: {
-            to: string;
-        };
-        RepairClosure: {
-            outcome: string;
         };
         MonthlyReport: {
             month: components["schemas"]["Month"];
@@ -9051,33 +9256,36 @@ export interface components {
                 ended: number;
             };
         };
-        Month: string;
-        /** @description Counts people or families. Null means fewer than 10, who could be recognised. */
-        People: 0 | number | null;
-        /** @description It opens nothing. It only helps the lead find you. */
-        Introduction: {
-            code: string;
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        MyChild: {
+        /** @description For the lead: no number, note or answer. */
+        HelpRequest: {
             /** Format: uuid */
             id: string;
-            name: string;
-            relation: components["schemas"]["GuardianRelation"];
-            /**
-             * Format: date-time
-             * @description Ask the mosque to check again before this day.
-             */
-            until: string;
-            /** @description Null while the mosque is not listed. */
-            site: {
-                slug: string;
+            /** @description Null once they took the request back. */
+            name: string | null;
+            language: components["schemas"]["Language"];
+            voice: components["schemas"]["CareVoice"];
+            safe: components["schemas"]["CallTimes"];
+            byPhone: boolean;
+            /** Format: date-time */
+            askedAt: string;
+            /** Format: date-time */
+            callBy: string;
+            late: boolean;
+            /** Format: date-time */
+            lastCallAt: string | null;
+            stage: components["schemas"]["CareStage"];
+            /** @description The volunteer who has it. Without access they cannot open it any more. */
+            holder: {
+                /** Format: uuid */
+                id: string;
                 name: string;
+                hasAccess: boolean;
             } | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** Format: date-time */
+            reviewUntil: string | null;
         };
-        /** @enum {string} */
-        GuardianRelation: "parent" | "legal_guardian" | "carer";
         MyChildRecord: {
             /** Format: uuid */
             id: string;
@@ -9116,85 +9324,30 @@ export interface components {
                 mark: components["schemas"]["AttendanceMark"];
             }[];
         };
-        Lesson: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            cancelled: boolean;
-        };
-        /** @enum {string} */
-        AttendanceMark: "present" | "late" | "absent" | "excused";
-        MyChildNote: {
-            /** Format: uuid */
-            id: string;
-            className: string;
-            body: string;
-            /** Format: date-time */
-            writtenAt: string;
-        };
-        StaffClass: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            place: string;
-            firstDate: components["schemas"]["LocalDate"];
-            lastDate: components["schemas"]["LocalDate"];
-            /** @description 1 is Monday, 7 is Sunday. */
-            weekdays: number[];
-            time: string;
-            minutes: number;
-            children: number;
-            lessonsLeft: number;
-            /** @description Each `id` is the assignment, not the person. */
-            teachers: {
-                /** Format: uuid */
-                id: string;
-                name: string;
+        StaffDay: {
+            date: components["schemas"]["LocalDate"];
+            revision: number;
+            /** @enum {string} */
+            status: "empty" | "live" | "withdrawn";
+            day: components["schemas"]["ResolvedDay"] | null;
+            source: {
+                reference: string;
                 /** Format: date-time */
-                until: string;
-            }[];
-        };
-        ClassInput: {
-            name: string;
-            place: string;
-            firstDate: components["schemas"]["LocalDate"];
-            lastDate: components["schemas"]["LocalDate"];
-            /** @description 1 is Monday, 7 is Sunday. */
-            weekdays: number[];
-            time: string;
-            minutes: number;
-            /** @description Holidays, when nobody meets. */
-            except: components["schemas"]["LocalDate"][];
-        };
-        ClassUpdate: {
-            name: string;
-            place: string;
-        };
-        TeacherAssignment: {
-            /** Format: uuid */
-            personId: string;
-            /**
-             * Format: date
-             * @description The last day, at most a year from now.
-             */
-            until: string;
-        };
-        ClassChild: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** @description Verified links that are open now. */
-            guardians: number;
-            /**
-             * Format: date-time
-             * @description When the first of those links ends.
-             */
-            nextEnd: string | null;
+                expiresAt: string | null;
+            } | null;
+            approvedBy: string | null;
             /** Format: date-time */
-            leftClassAt: string | null;
+            publishedAt: string | null;
+            history: {
+                revision: number;
+                /** @enum {string} */
+                action: "publish" | "withdraw";
+                author: string;
+                approver: string;
+                /** Format: date-time */
+                publishedAt: string;
+                note: string | null;
+            }[];
         };
         StaffChild: {
             /** Format: uuid */
@@ -9234,271 +9387,72 @@ export interface components {
                 open: boolean;
             }[];
         };
-        /**
-         * @description What was seen in person. Never send the paper or its number.
-         * @enum {string}
-         */
-        GuardianProof: "birth_record" | "court_order" | "council_letter" | "other";
-        ChildInput: {
-            /** @description What the class calls the child. */
-            name: string;
-            /** @description Who may collect the child, for the teacher. */
-            pickup: string;
-        };
-        ChildPlacement: {
-            /**
-             * Format: uuid
-             * @description The place that ends now.
-             */
-            from: string | null;
-            /**
-             * Format: uuid
-             * @description The class to join now.
-             */
-            to: string | null;
-        };
-        IntroductionSearch: {
-            code: string;
-        };
-        GuardianInput: {
-            code: string;
-            relation: components["schemas"]["GuardianRelation"];
-            proof: components["schemas"]["GuardianProof"];
-            /** @description For the teacher, if something happens. */
-            phone: string | null;
-            /**
-             * Format: date
-             * @description The last day, at most a year from now.
-             */
-            until: string;
-        };
-        GuardianRenewal: {
-            proof: components["schemas"]["GuardianProof"];
-            /** @description For the teacher, if something happens. */
-            phone: string | null;
-            /**
-             * Format: date
-             * @description The last day, at most a year from now.
-             */
-            until: string;
-        };
-        StaffNote: {
+        Booking: {
             /** Format: uuid */
             id: string;
-            className: string;
-            audience: components["schemas"]["NoteAudience"];
-            body: string;
+            status: components["schemas"]["BookingStatus"];
+            seats: number;
             /** Format: date-time */
-            writtenAt: string;
-            by: string;
+            joinedAt: string;
+            /** Format: date-time */
+            offerEndsAt: string | null;
+            /** @description Null while the mosque is not listed. */
+            site: {
+                slug: string;
+                name: string;
+            } | null;
+            event: components["schemas"]["EventDate"];
+        };
+        StaffEvent: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "draft" | "approved" | "dropped";
+            event: components["schemas"]["EventInput"];
+            author: string;
+            /** @description You wrote part of it, so another person approves it. */
             mine: boolean;
-            /** Format: date-time */
-            withdrawnAt: string | null;
-        };
-        /**
-         * @description Teachers: only the teachers of this class and the safeguarding lead can read it. It never changes.
-         * @enum {string}
-         */
-        NoteAudience: "guardians" | "teachers";
-        TaughtClass: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            place: string;
-            firstDate: components["schemas"]["LocalDate"];
-            lastDate: components["schemas"]["LocalDate"];
-            /** @description 1 is Monday, 7 is Sunday. */
-            weekdays: number[];
-            time: string;
-            minutes: number;
-            /**
-             * Format: date-time
-             * @description When your assignment ends.
-             */
-            until: string;
-        };
-        Register: {
-            class: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-            };
-            lesson: components["schemas"]["Lesson"];
-            /** @description From an hour before the lesson, unless cancelled. */
-            open: boolean;
-            children: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                mark: components["schemas"]["AttendanceMark"] | null;
-            }[];
-        };
-        RegisterInput: {
-            marks: {
-                /** Format: uuid */
-                childId: string;
-                mark: components["schemas"]["AttendanceMark"];
-            }[];
-        };
-        TaughtChild: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            pickup: string;
-            guardians: {
-                name: string;
-                relation: components["schemas"]["GuardianRelation"];
-                phone: string | null;
-            }[];
-            /** @description The latest lessons, newest first. */
-            marks: {
+            dates: {
+                /**
+                 * Format: uuid
+                 * @description Null until the event is approved.
+                 */
+                id: string | null;
+                date: components["schemas"]["LocalDate"];
                 /** Format: date-time */
                 startsAt: string;
-                mark: components["schemas"]["AttendanceMark"];
+                /** Format: date-time */
+                endsAt: string;
+                cancelled: boolean;
             }[];
         };
-        NoteInput: {
-            audience: components["schemas"]["NoteAudience"];
-            body: string;
-        };
-        HelpService: {
-            phone: string;
-            /** @description 1 is Monday, 7 is Sunday. */
-            weekdays: number[];
-            /** @description The clock at the mosque. */
-            opens: string;
-            /** @description The clock at the mosque. */
-            closes: string;
-            /** @description Counted in days when somebody is there. */
-            replyDays: number;
-            /** @description False when the mosque cannot answer now. The number still works. */
-            accepting: boolean;
-        };
-        HelpReceipt: {
-            /** @description Shown once. Nobody can look it up later. */
-            reference: string;
-            /** Format: date-time */
-            callBy: string;
-        };
-        /** @description It has no place for a reason, and refuses one. */
-        HelpInput: {
-            name: string;
-            phone: string;
-            language: components["schemas"]["Language"];
-            voice: components["schemas"]["CareVoice"];
-            safe: components["schemas"]["CallTimes"];
-        };
-        /**
-         * @description Who should call.
-         * @enum {string}
-         */
-        CareVoice: "either" | "woman" | "man";
-        /** @description When a call is safe and somebody is there to make it. */
-        CallTimes: {
-            /** @description 1 is Monday, 7 is Sunday. */
-            days: number[];
-            /** @description The clock at the mosque. */
-            from: string;
-            /** @description The clock at the mosque. */
-            to: string;
-        };
-        /** @description How far it is. No name, no number and no answer. */
-        HelpStatus: {
-            stage: components["schemas"]["CareStage"];
-            /** Format: date-time */
-            callBy: string;
-            /** @description The time has passed and nobody has called yet. */
-            late: boolean;
-            /** Format: date-time */
-            lastCallAt: string | null;
-            canWithdraw: boolean;
-            /**
-             * Format: date-time
-             * @description Until then somebody else can be asked to look again. Null when nobody can.
-             */
-            reviewUntil: string | null;
-        };
-        /** @enum {string} */
-        CareStage: "waiting" | "working" | "closed" | "review" | "withdrawn";
-        HelpReference: {
-            reference: string;
-        };
-        HelpSettings: {
-            service: components["schemas"]["HelpServiceInput"];
-            caseworkers: number;
-            reviewers: number;
-            /** @description A lead, a volunteer and a different person to review. Without them no form opens. */
-            ready: boolean;
-        };
-        HelpServiceInput: {
-            phone: string;
-            /** @description 1 is Monday, 7 is Sunday. */
-            weekdays: number[];
-            /** @description The clock at the mosque. */
-            opens: string;
-            /** @description The clock at the mosque. */
-            closes: string;
-            /** @description Counted in days when somebody is there. */
-            replyDays: number;
-            accepting: boolean;
-        } | null;
-        /** @description For the lead: no number, note or answer. */
-        HelpRequest: {
+        Draft: {
             /** Format: uuid */
             id: string;
-            /** @description Null once they took the request back. */
-            name: string | null;
-            language: components["schemas"]["Language"];
-            voice: components["schemas"]["CareVoice"];
-            safe: components["schemas"]["CallTimes"];
-            byPhone: boolean;
+            date: components["schemas"]["LocalDate"];
+            /** @enum {string} */
+            action: "publish" | "withdraw";
+            /** @enum {string} */
+            status: "submitted" | "published" | "rejected" | "superseded";
+            author: string;
+            mine: boolean;
+            baseRevision: number;
             /** Format: date-time */
-            askedAt: string;
-            /** Format: date-time */
-            callBy: string;
-            late: boolean;
-            /** Format: date-time */
-            lastCallAt: string | null;
-            stage: components["schemas"]["CareStage"];
-            /** @description The volunteer who has it. Without access they cannot open it any more. */
-            holder: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                hasAccess: boolean;
+            createdAt: string;
+            warnings: number;
+            day: components["schemas"]["ResolvedDay"] | null;
+            source: {
+                reference: string;
+                /** Format: date-time */
+                expiresAt: string | null;
             } | null;
-            /** Format: date-time */
-            closedAt: string | null;
-            /** Format: date-time */
-            reviewUntil: string | null;
-        };
-        Caseworker: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            cases: number;
-        };
-        CaseAssignment: {
-            /** Format: uuid */
-            personId: string;
-        };
-        MyCase: {
-            /** Format: uuid */
-            id: string;
-            /** @description Null once they took the request back. */
-            name: string | null;
-            language: components["schemas"]["Language"];
-            voice: components["schemas"]["CareVoice"];
-            safe: components["schemas"]["CallTimes"];
-            byPhone: boolean;
-            /** Format: date-time */
-            askedAt: string;
-            /** Format: date-time */
-            callBy: string;
-            late: boolean;
-            /** Format: date-time */
-            lastCallAt: string | null;
-            safeNow: boolean;
+            note: string | null;
+            rejection: string | null;
+            issues: components["schemas"]["DayIssue"][];
+            changes: components["schemas"]["FieldChange"][];
+            liveRevision: number;
+            upToDate: boolean;
         };
         CaseFile: {
             /** Format: uuid */
@@ -9547,50 +9501,96 @@ export interface components {
                 } | null;
             }[];
         };
-        /** @enum {string} */
-        CareOutcome: "helped" | "referred" | "not_possible" | "not_reached";
-        CaseEntry: {
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["CareEntryKind"];
-            body: string | null;
-            by: string;
-            /** Format: date-time */
-            writtenAt: string;
+        OperatorStatusInput: {
+            /** @enum {string} */
+            status: "verified" | "suspended";
+            note: string;
         };
-        /** @enum {string} */
-        CareEntryKind: "spoke" | "no_answer" | "note";
-        CaseEntryInput: {
-            kind: components["schemas"]["CareEntryKind"];
-            body: string | null;
+        SiteStatusInput: {
+            /** @enum {string} */
+            status: "listed" | "suspended";
+            note: string;
         };
-        CaseDecisionInput: {
-            outcome: components["schemas"]["CareOutcome"];
-            /** @description For a reviewer. The person who asked cannot read it. */
+        RejectionInput: {
             reason: string;
-            /** @description Whether the person has heard the answer. */
-            told: boolean;
         };
-        /** @description Whose it is appears only after taking it. */
-        CaseReview: {
+        NoticeApproval: {
+            /** @description The version you read. */
+            version: number;
+        };
+        BookingRequest: {
+            slug: string;
             /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            askedAt: string;
-            byPhone: boolean;
-            takenBy: string | null;
-            /** Format: date-time */
-            takenAt: string | null;
-            mine: boolean;
+            dateId: string;
+            seats: number;
+            /** @description Join the waiting list when no place is free. Without it, a full date is refused. */
+            queue: boolean;
+        };
+        ShiftOffer: {
+            slug: string;
+            /** Format: uuid */
+            shiftId: string;
+        };
+        MessageChoiceUpdate: {
+            /** Format: uuid */
+            orgId: string;
+            topic: components["schemas"]["MessageTopic"];
+            channel: components["schemas"]["MessageChannel"];
+            wanted: boolean;
+        };
+        Device: {
+            endpoint: string;
+            keys: {
+                p256dh: string;
+                auth: string;
+            };
+        };
+        DeviceRemoval: {
+            endpoint: string;
+        };
+        EventUpdate: {
+            from: number;
+            event: components["schemas"]["EventInput"];
+        };
+        EventApproval: {
+            version: number;
+        };
+        DateCancellation: {
+            andLater: boolean;
+        };
+        CounterBooking: {
+            name: string;
+            phone: string | null;
+            seats: number;
+            /** @description Join the waiting list when no place is free. Without it, a full date is refused. */
+            queue: boolean;
+        };
+        HelperDecision: {
+            /** @enum {string} */
+            decision: "confirm" | "decline" | "release";
+        };
+        AppointmentRequest: {
+            slug: string;
+            /** Format: uuid */
+            timeId: string;
+            /** @description How many people come. */
+            people: number;
+            phone: string | null;
+        };
+        RoomDecision: {
+            /** @enum {string} */
+            decision: "approve" | "decline" | "cancel";
+        };
+        IntroductionSearch: {
+            code: string;
+        };
+        CaseAssignment: {
+            /** Format: uuid */
+            personId: string;
         };
         CaseReviewTake: {
             /** @description Take it over from the reviewer who has it now. */
             over: boolean;
-        };
-        CaseReviewResult: {
-            /** @enum {string} */
-            result: "stands" | "again";
-            reason: string;
         };
     };
     responses: never;

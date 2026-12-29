@@ -1,6 +1,7 @@
 /**
  * Keeps only what a visitor saved, or one hall screen, and shows the messages a person chose. It is
  * registered by those actions alone.
+ * The page for private help is never kept, whoever asks.
  * Pages come from the network first. Times are never kept here: /v1 always goes to the server.
  */
 const PAGES = 'pages-1';
@@ -43,6 +44,7 @@ async function keepAssets(urls) {
   const keys = await cache.keys();
   for (const key of keys.slice(0, Math.max(0, keys.length - ASSET_LIMIT))) await cache.delete(key);
 }
+const mayKeep = (path) => /^\/m\/[a-z0-9-]+(\/[a-z]+)?$/.test(path) && !path.endsWith('/help');
 const isPage = (response) =>
   response.ok &&
   !response.redirected &&
@@ -53,7 +55,7 @@ self.addEventListener('message', (event) => {
   const work = async () => {
     if (type === 'save') {
       await keepAssets(assets);
-      for (const url of urls) if (/^\/m\/[a-z0-9-]+(\/[a-z]+)?$/.test(url)) await keep(url);
+      for (const url of urls) if (mayKeep(url)) await keep(url);
     }
     if (type === 'forget') {
       const cache = await caches.open(PAGES);

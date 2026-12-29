@@ -40,12 +40,78 @@
           "bn"
         ]
       },
+      "Month": {
+        "type": "string",
+        "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+      },
+      "MessageChannel": {
+        "type": "string",
+        "enum": [
+          "email",
+          "push"
+        ]
+      },
+      "AppointmentKind": {
+        "type": "string",
+        "enum": [
+          "nikah",
+          "imam",
+          "visit"
+        ]
+      },
       "Occasion": {
         "type": "string",
         "enum": [
           "ramadan",
           "eid_al_fitr",
           "eid_al_adha"
+        ]
+      },
+      "EventKind": {
+        "type": "string",
+        "enum": [
+          "class",
+          "lecture",
+          "iftar",
+          "gathering"
+        ]
+      },
+      "AttendanceMark": {
+        "type": "string",
+        "enum": [
+          "present",
+          "late",
+          "absent",
+          "excused"
+        ]
+      },
+      "MessageTopic": {
+        "type": "string",
+        "enum": [
+          "bookings",
+          "shifts",
+          "cover",
+          "corrections"
+        ]
+      },
+      "Audience": {
+        "type": "string",
+        "enum": [
+          "everyone",
+          "women",
+          "men",
+          "families",
+          "young_people"
+        ]
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "offered",
+          "booked",
+          "cancelled",
+          "lapsed"
         ]
       },
       "SlotKind": {
@@ -82,6 +148,34 @@
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
         "description": "Civil date at the mosque (Europe/London)."
       },
+      "RepairAssignment": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "RepairClosure": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
       "Confirmed": {
         "type": "string",
         "enum": [
@@ -90,6 +184,131 @@
           "unknown"
         ],
         "description": "`unknown` means nobody has confirmed it. Show it as \"not confirmed\", never as \"no\"."
+      },
+      "NoteAudience": {
+        "type": "string",
+        "enum": [
+          "guardians",
+          "teachers"
+        ],
+        "description": "Teachers: only the teachers of this class and the safeguarding lead can read it. It never changes."
+      },
+      "HelpReference": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "pattern": "^([2-9A-HJ-NP-Z]{4}[- ]?){2}[2-9A-HJ-NP-Z]{4}$"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "ItemInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "keptAt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "name",
+          "keptAt"
+        ],
+        "additionalProperties": false
+      },
+      "ClassUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name",
+          "place"
+        ],
+        "additionalProperties": false
+      },
+      "People": {
+        "anyOf": [
+          {
+            "type": "number",
+            "enum": [
+              0
+            ]
+          },
+          {
+            "type": "integer",
+            "minimum": 10
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Counts people or families. Null means fewer than 10, who could be recognised."
+      },
+      "CaseReviewResult": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "stands",
+              "again"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "result",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "ItemUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "keptAt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "inUse": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "keptAt",
+          "inUse"
+        ],
+        "additionalProperties": false
       },
       "DayIssue": {
         "type": "object",
@@ -172,6 +391,57 @@
         ],
         "additionalProperties": false
       },
+      "CaseEntryInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CareEntryKind"
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "kind",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "CareEntryKind": {
+        "type": "string",
+        "enum": [
+          "spoke",
+          "no_answer",
+          "note"
+        ]
+      },
+      "ChildInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "What the class calls the child."
+          },
+          "pickup": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Who may collect the child, for the teacher."
+          }
+        },
+        "required": [
+          "name",
+          "pickup"
+        ],
+        "additionalProperties": false
+      },
       "PublishInput": {
         "type": "object",
         "properties": {
@@ -182,6 +452,53 @@
         },
         "required": [
           "draftId"
+        ],
+        "additionalProperties": false
+      },
+      "CounterAppointment": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
+          },
+          "people": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many people come."
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "people"
+        ],
+        "additionalProperties": false
+      },
+      "NoteInput": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/NoteAudience"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "audience",
+          "body"
         ],
         "additionalProperties": false
       },
@@ -210,6 +527,156 @@
           "from"
         ],
         "additionalProperties": false
+      },
+      "RoomInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "holds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 20000,
+            "description": "How many people it holds. Null when nobody has checked."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "name",
+          "holds",
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "Caseworker": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "cases": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cases"
+        ],
+        "additionalProperties": false
+      },
+      "LoanInput": {
+        "type": "object",
+        "properties": {
+          "borrower": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
+          },
+          "dueOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          }
+        },
+        "required": [
+          "borrower",
+          "phone",
+          "dueOn"
+        ],
+        "additionalProperties": false
+      },
+      "RoomUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "holds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 20000,
+            "description": "How many people it holds. Null when nobody has checked."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "inUse": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "holds",
+          "notes",
+          "inUse"
+        ],
+        "additionalProperties": false
+      },
+      "CaseDecisionInput": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/CareOutcome"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "For a reviewer. The person who asked cannot read it."
+          },
+          "told": {
+            "type": "boolean",
+            "description": "Whether the person has heard the answer."
+          }
+        },
+        "required": [
+          "outcome",
+          "reason",
+          "told"
+        ],
+        "additionalProperties": false
+      },
+      "CareOutcome": {
+        "type": "string",
+        "enum": [
+          "helped",
+          "referred",
+          "not_possible",
+          "not_reached"
+        ]
       },
       "SiteInput": {
         "type": "object",
@@ -254,6 +721,81 @@
         ],
         "additionalProperties": false
       },
+      "CallTimes": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "description": "1 is Monday, 7 is Sunday."
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "The clock at the mosque."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "The clock at the mosque."
+          }
+        },
+        "required": [
+          "days",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false,
+        "description": "When a call is safe and somebody is there to make it."
+      },
+      "EventWords": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "$ref": "#/components/schemas/EventText"
+          },
+          "ar": {
+            "$ref": "#/components/schemas/EventText"
+          },
+          "ur": {
+            "$ref": "#/components/schemas/EventText"
+          },
+          "bn": {
+            "$ref": "#/components/schemas/EventText"
+          }
+        },
+        "required": [
+          "en"
+        ],
+        "additionalProperties": false,
+        "description": "English is always needed. It is shown where no other language exists."
+      },
+      "EventText": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "about": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "title",
+          "about"
+        ],
+        "additionalProperties": false
+      },
       "ResolvedTime": {
         "type": "object",
         "properties": {
@@ -272,6 +814,62 @@
           "instant",
           "local",
           "offset"
+        ],
+        "additionalProperties": false
+      },
+      "HelpReceipt": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "Shown once. Nobody can look it up later."
+          },
+          "callBy": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "reference",
+          "callBy"
+        ],
+        "additionalProperties": false
+      },
+      "Introduction": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt"
+        ],
+        "additionalProperties": false,
+        "description": "It opens nothing. It only helps the lead find you."
+      },
+      "TeacherAssignment": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The last day, at most a year from now."
+          }
+        },
+        "required": [
+          "personId",
+          "until"
         ],
         "additionalProperties": false
       },
@@ -442,6 +1040,253 @@
         ],
         "additionalProperties": false
       },
+      "RegisterInput": {
+        "type": "object",
+        "properties": {
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "childId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "mark": {
+                  "$ref": "#/components/schemas/AttendanceMark"
+                }
+              },
+              "required": [
+                "childId",
+                "mark"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 60
+          }
+        },
+        "required": [
+          "marks"
+        ],
+        "additionalProperties": false
+      },
+      "MessageChoice": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/MessageTopic"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/MessageChannel"
+          },
+          "wanted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "orgId",
+          "operator",
+          "topic",
+          "channel",
+          "wanted"
+        ],
+        "additionalProperties": false
+      },
+      "ChildPlacement": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The place that ends now."
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The class to join now."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "GuardianRenewal": {
+        "type": "object",
+        "properties": {
+          "proof": {
+            "$ref": "#/components/schemas/GuardianProof"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[\\d ()-]{7,20}$",
+            "description": "For the teacher, if something happens."
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The last day, at most a year from now."
+          }
+        },
+        "required": [
+          "proof",
+          "phone",
+          "until"
+        ],
+        "additionalProperties": false
+      },
+      "GuardianProof": {
+        "type": "string",
+        "enum": [
+          "birth_record",
+          "court_order",
+          "council_letter",
+          "other"
+        ],
+        "description": "What was seen in person. Never send the paper or its number."
+      },
+      "HelpServiceInput": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "description": "1 is Monday, 7 is Sunday."
+          },
+          "opens": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "The clock at the mosque."
+          },
+          "closes": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "The clock at the mosque."
+          },
+          "replyDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Counted in days when somebody is there."
+          },
+          "accepting": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "phone",
+          "weekdays",
+          "opens",
+          "closes",
+          "replyDays",
+          "accepting"
+        ],
+        "additionalProperties": false
+      },
+      "MyChildNote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "className": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "writtenAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "className",
+          "body",
+          "writtenAt"
+        ],
+        "additionalProperties": false
+      },
+      "HelpService": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "description": "1 is Monday, 7 is Sunday."
+          },
+          "opens": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "The clock at the mosque."
+          },
+          "closes": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "The clock at the mosque."
+          },
+          "replyDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Counted in days when somebody is there."
+          },
+          "accepting": {
+            "type": "boolean",
+            "description": "False when the mosque cannot answer now. The number still works."
+          }
+        },
+        "required": [
+          "phone",
+          "weekdays",
+          "opens",
+          "closes",
+          "replyDays",
+          "accepting"
+        ],
+        "additionalProperties": false
+      },
       "InvitationCreated": {
         "type": "object",
         "properties": {
@@ -553,6 +1398,99 @@
         ],
         "additionalProperties": false
       },
+      "CaseEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CareEntryKind"
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "writtenAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "body",
+          "by",
+          "writtenAt"
+        ],
+        "additionalProperties": false
+      },
+      "ClassInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "firstDate": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "lastDate": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "description": "1 is Monday, 7 is Sunday."
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 480
+          },
+          "except": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalDate"
+            },
+            "maxItems": 60,
+            "description": "Holidays, when nobody meets."
+          }
+        },
+        "required": [
+          "name",
+          "place",
+          "firstDate",
+          "lastDate",
+          "weekdays",
+          "time",
+          "minutes",
+          "except"
+        ],
+        "additionalProperties": false
+      },
       "AuditEntry": {
         "type": "object",
         "properties": {
@@ -648,6 +1586,51 @@
           }
         ]
       },
+      "GuardianInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[2-9A-HJ-NP-Z]{6}$"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/GuardianRelation"
+          },
+          "proof": {
+            "$ref": "#/components/schemas/GuardianProof"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[\\d ()-]{7,20}$",
+            "description": "For the teacher, if something happens."
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The last day, at most a year from now."
+          }
+        },
+        "required": [
+          "code",
+          "relation",
+          "proof",
+          "phone",
+          "until"
+        ],
+        "additionalProperties": false
+      },
+      "GuardianRelation": {
+        "type": "string",
+        "enum": [
+          "parent",
+          "legal_guardian",
+          "carer"
+        ]
+      },
       "ImportInput": {
         "type": "object",
         "properties": {
@@ -690,6 +1673,177 @@
         ],
         "additionalProperties": false
       },
+      "RepairInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "danger": {
+            "type": "boolean",
+            "description": "Somebody could be hurt."
+          },
+          "barrier": {
+            "type": "boolean",
+            "description": "It keeps someone from getting in or taking part."
+          },
+          "roomId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "title",
+          "detail",
+          "danger",
+          "barrier",
+          "roomId",
+          "itemId"
+        ],
+        "additionalProperties": false
+      },
+      "RoomBookingInput": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "time": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "roomId",
+          "purpose",
+          "date",
+          "time",
+          "minutes"
+        ],
+        "additionalProperties": false
+      },
+      "AppointmentTimesInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AppointmentKind"
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "time": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 240
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24,
+            "description": "How many times to offer, one after the other."
+          }
+        },
+        "required": [
+          "kind",
+          "place",
+          "date",
+          "time",
+          "minutes",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "ShiftInput": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "needs": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 400,
+            "description": "What a helper must have or be able to do."
+          },
+          "meet": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "time": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 720
+          },
+          "people": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "role",
+          "needs",
+          "meet",
+          "date",
+          "time",
+          "minutes",
+          "people"
+        ],
+        "additionalProperties": false
+      },
       "StaffDaySummary": {
         "type": "object",
         "properties": {
@@ -725,6 +1879,58 @@
           "status",
           "sourceExpiresAt",
           "waiting"
+        ],
+        "additionalProperties": false
+      },
+      "ClosureInput": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "time": {
+                "$ref": "#/components/schemas/TimeInput"
+              }
+            },
+            "required": [
+              "date",
+              "time"
+            ],
+            "additionalProperties": false
+          },
+          "until": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "date": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "time": {
+                "$ref": "#/components/schemas/TimeInput"
+              }
+            },
+            "required": [
+              "date",
+              "time"
+            ],
+            "additionalProperties": false,
+            "description": "Null while nobody knows."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "from",
+          "until",
+          "reason"
         ],
         "additionalProperties": false
       },
@@ -846,6 +2052,33 @@
           "finance_reviewer"
         ]
       },
+      "Lesson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "startsAt",
+          "endsAt",
+          "cancelled"
+        ],
+        "additionalProperties": false
+      },
       "SlotInput": {
         "type": "object",
         "properties": {
@@ -900,6 +2133,46 @@
         ],
         "additionalProperties": false
       },
+      "HelpInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^\\p{L}[\\p{L}\\p{M} .'’-]{0,39}$/u"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/CareVoice"
+          },
+          "safe": {
+            "$ref": "#/components/schemas/CallTimes"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "language",
+          "voice",
+          "safe"
+        ],
+        "additionalProperties": false,
+        "description": "It has no place for a reason, and refuses one."
+      },
+      "CareVoice": {
+        "type": "string",
+        "enum": [
+          "either",
+          "woman",
+          "man"
+        ],
+        "description": "Who should call."
+      },
       "NoticeInput": {
         "type": "object",
         "properties": {
@@ -940,6 +2213,161 @@
           "owner"
         ],
         "additionalProperties": false
+      },
+      "MyChild": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/GuardianRelation"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Ask the mosque to check again before this day."
+          },
+          "site": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "slug": {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Null while the mosque is not listed."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "relation",
+          "until",
+          "site"
+        ],
+        "additionalProperties": false
+      },
+      "OpenTime": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AppointmentKind"
+          },
+          "place": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "place",
+          "startsAt",
+          "endsAt"
+        ],
+        "additionalProperties": false
+      },
+      "HelpSettings": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HelpServiceInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "caseworkers": {
+            "type": "integer"
+          },
+          "reviewers": {
+            "type": "integer"
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "A lead, a volunteer and a different person to review. Without them no form opens."
+          }
+        },
+        "required": [
+          "service",
+          "caseworkers",
+          "reviewers",
+          "ready"
+        ],
+        "additionalProperties": false
+      },
+      "CaseReview": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "byPhone": {
+            "type": "boolean"
+          },
+          "takenBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "takenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "askedAt",
+          "byPhone",
+          "takenBy",
+          "takenAt",
+          "mine"
+        ],
+        "additionalProperties": false,
+        "description": "Whose it is appears only after taking it."
       },
       "PublicNotice": {
         "type": "object",
@@ -1036,6 +2464,173 @@
         ],
         "additionalProperties": false
       },
+      "TaughtClass": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "place": {
+            "type": "string"
+          },
+          "firstDate": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "lastDate": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "description": "1 is Monday, 7 is Sunday."
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 480
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When your assignment ends."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "place",
+          "firstDate",
+          "lastDate",
+          "weekdays",
+          "time",
+          "minutes",
+          "until"
+        ],
+        "additionalProperties": false
+      },
+      "ClassChild": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "guardians": {
+            "type": "integer",
+            "description": "Verified links that are open now."
+          },
+          "nextEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the first of those links ends."
+          },
+          "leftClassAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "guardians",
+          "nextEnd",
+          "leftClassAt"
+        ],
+        "additionalProperties": false
+      },
+      "TaughtChild": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pickup": {
+            "type": "string"
+          },
+          "guardians": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "relation": {
+                  "$ref": "#/components/schemas/GuardianRelation"
+                },
+                "phone": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "relation",
+                "phone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "startsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "mark": {
+                  "$ref": "#/components/schemas/AttendanceMark"
+                }
+              },
+              "required": [
+                "startsAt",
+                "mark"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The latest lessons, newest first."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pickup",
+          "guardians",
+          "marks"
+        ],
+        "additionalProperties": false
+      },
       "InvitationView": {
         "type": "object",
         "properties": {
@@ -1075,6 +2670,118 @@
           "reason",
           "invitedBy",
           "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "StaffItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "keptAt": {
+            "type": "string"
+          },
+          "inUse": {
+            "type": "boolean"
+          },
+          "loan": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "borrower": {
+                "type": "string"
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dueOn": {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              "overdue": {
+                "type": "boolean"
+              },
+              "lentAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "borrower",
+              "phone",
+              "dueOn",
+              "overdue",
+              "lentAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "keptAt",
+          "inUse",
+          "loan"
+        ],
+        "additionalProperties": false
+      },
+      "StaffNote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "className": {
+            "type": "string"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/NoteAudience"
+          },
+          "body": {
+            "type": "string"
+          },
+          "writtenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "withdrawnAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "className",
+          "audience",
+          "body",
+          "writtenAt",
+          "by",
+          "mine",
+          "withdrawnAt"
         ],
         "additionalProperties": false
       },
@@ -1240,6 +2947,136 @@
         ],
         "additionalProperties": false
       },
+      "StaffBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "seats": {
+            "type": "integer"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "offerEndsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for a booking that the office made, and only when the person gave one."
+          },
+          "atCounter": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "seats",
+          "joinedAt",
+          "offerEndsAt",
+          "name",
+          "phone",
+          "atCounter"
+        ],
+        "additionalProperties": false
+      },
+      "Repair": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "danger": {
+            "type": "boolean"
+          },
+          "barrier": {
+            "type": "boolean"
+          },
+          "about": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the room or item."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "assigned",
+              "closed"
+            ]
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reportedBy": {
+            "type": "string"
+          },
+          "assignedTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "detail",
+          "danger",
+          "barrier",
+          "about",
+          "status",
+          "reportedAt",
+          "reportedBy",
+          "assignedTo",
+          "outcome",
+          "closedAt"
+        ],
+        "additionalProperties": false
+      },
       "ImportResult": {
         "type": "object",
         "properties": {
@@ -1362,6 +3199,131 @@
         ],
         "additionalProperties": false
       },
+      "HelpStatus": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/CareStage"
+          },
+          "callBy": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "late": {
+            "type": "boolean",
+            "description": "The time has passed and nobody has called yet."
+          },
+          "lastCallAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "reviewUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Until then somebody else can be asked to look again. Null when nobody can."
+          }
+        },
+        "required": [
+          "stage",
+          "callBy",
+          "late",
+          "lastCallAt",
+          "canWithdraw",
+          "reviewUntil"
+        ],
+        "additionalProperties": false,
+        "description": "How far it is. No name, no number and no answer."
+      },
+      "CareStage": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "working",
+          "closed",
+          "review",
+          "withdrawn"
+        ]
+      },
+      "RoomBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "room": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "approved",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "askedBy": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the room is closed at that time. This booking needs another room or time."
+          }
+        },
+        "required": [
+          "id",
+          "room",
+          "purpose",
+          "startsAt",
+          "endsAt",
+          "status",
+          "askedBy",
+          "mine",
+          "closed"
+        ],
+        "additionalProperties": false
+      },
       "SiteProfileUpdate": {
         "type": "object",
         "properties": {
@@ -1403,6 +3365,84 @@
             "$ref": "#/components/schemas/VisitInfo"
           }
         },
+        "additionalProperties": false
+      },
+      "OpenShift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "needs": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "meet": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "people": {
+            "type": "integer"
+          },
+          "confirmed": {
+            "type": "integer"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "mine": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "asked",
+                  "confirmed",
+                  "declined",
+                  "withdrawn",
+                  "released"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "needs",
+          "meet",
+          "startsAt",
+          "endsAt",
+          "people",
+          "confirmed",
+          "cancelled",
+          "mine"
+        ],
         "additionalProperties": false
       },
       "Notice": {
@@ -1498,6 +3538,169 @@
         ],
         "additionalProperties": false
       },
+      "StaffTime": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AppointmentKind"
+          },
+          "place": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withdrawn": {
+            "type": "boolean"
+          },
+          "visitors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "people": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "booked",
+                    "released"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "phone",
+                "people",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Who comes. After a withdrawal: who had the time and may need a call."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "place",
+          "startsAt",
+          "endsAt",
+          "withdrawn",
+          "visitors"
+        ],
+        "additionalProperties": false
+      },
+      "StaffClass": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "place": {
+            "type": "string"
+          },
+          "firstDate": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "lastDate": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "description": "1 is Monday, 7 is Sunday."
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 480
+          },
+          "children": {
+            "type": "integer"
+          },
+          "lessonsLeft": {
+            "type": "integer"
+          },
+          "teachers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "until": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "until"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Each `id` is the assignment, not the person."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "place",
+          "firstDate",
+          "lastDate",
+          "weekdays",
+          "time",
+          "minutes",
+          "children",
+          "lessonsLeft",
+          "teachers"
+        ],
+        "additionalProperties": false
+      },
       "NextCongregation": {
         "type": "object",
         "properties": {
@@ -1531,6 +3734,89 @@
           "next",
           "unconfirmedBefore",
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "StaffRoom": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "holds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 20000,
+            "description": "How many people it holds. Null when nobody has checked."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inUse": {
+            "type": "boolean"
+          },
+          "closures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "from": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "until": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "Null while nobody knows."
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "by": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "from",
+                "until",
+                "reason",
+                "by"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Now and later."
+          },
+          "clashes": {
+            "type": "integer",
+            "description": "Coming bookings that fall in a closure and need another room or time."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "holds",
+          "notes",
+          "inUse",
+          "closures",
+          "clashes"
         ],
         "additionalProperties": false
       },
@@ -1650,6 +3936,168 @@
           "services"
         ],
         "additionalProperties": false
+      },
+      "MyShift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "confirmed",
+              "declined",
+              "withdrawn",
+              "released"
+            ]
+          },
+          "site": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "slug": {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Null while the mosque is not listed."
+          },
+          "shift": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string"
+              },
+              "needs": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "meet": {
+                "type": "string"
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "endsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "people": {
+                "type": "integer"
+              },
+              "confirmed": {
+                "type": "integer"
+              },
+              "cancelled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "role",
+              "needs",
+              "meet",
+              "startsAt",
+              "endsAt",
+              "people",
+              "confirmed",
+              "cancelled"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "site",
+          "shift"
+        ],
+        "additionalProperties": false
+      },
+      "MyAppointment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AppointmentStatus"
+          },
+          "people": {
+            "type": "integer"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "slug": {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Null while the mosque is not listed."
+          },
+          "time": {
+            "$ref": "#/components/schemas/OpenTime"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "people",
+          "phone",
+          "site",
+          "time"
+        ],
+        "additionalProperties": false
+      },
+      "AppointmentStatus": {
+        "type": "string",
+        "enum": [
+          "booked",
+          "cancelled",
+          "released"
+        ],
+        "description": "Released: the office withdrew the time."
       },
       "GrantView": {
         "type": "object",
@@ -1836,6 +4284,163 @@
         ],
         "additionalProperties": false
       },
+      "Register": {
+        "type": "object",
+        "properties": {
+          "class": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "lesson": {
+            "$ref": "#/components/schemas/Lesson"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "From an hour before the lesson, unless cancelled."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "mark": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AttendanceMark"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "mark"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 60
+          }
+        },
+        "required": [
+          "class",
+          "lesson",
+          "open",
+          "children"
+        ],
+        "additionalProperties": false
+      },
+      "StaffShift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "needs": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "meet": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "people": {
+            "type": "integer"
+          },
+          "confirmed": {
+            "type": "integer"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "calledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "helpers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "asked",
+                    "confirmed",
+                    "declined",
+                    "released"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "needs",
+          "meet",
+          "startsAt",
+          "endsAt",
+          "people",
+          "confirmed",
+          "cancelled",
+          "calledAt",
+          "helpers"
+        ],
+        "additionalProperties": false
+      },
       "SiteProfile": {
         "type": "object",
         "properties": {
@@ -1901,6 +4506,167 @@
           "facilities",
           "visit",
           "status"
+        ],
+        "additionalProperties": false
+      },
+      "MyCase": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null once they took the request back."
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/CareVoice"
+          },
+          "safe": {
+            "$ref": "#/components/schemas/CallTimes"
+          },
+          "byPhone": {
+            "type": "boolean"
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "callBy": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "lastCallAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "safeNow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "language",
+          "voice",
+          "safe",
+          "byPhone",
+          "askedAt",
+          "callBy",
+          "late",
+          "lastCallAt",
+          "safeNow"
+        ],
+        "additionalProperties": false
+      },
+      "EventInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "words": {
+            "$ref": "#/components/schemas/EventWords"
+          },
+          "venue": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "access": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "description": "What a person needs to know before coming: steps, seating, hearing loop, interpreter."
+          },
+          "startDate": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "time": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440
+          },
+          "weeklyUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The last date of a weekly event, at most 370 days later. Null for a single event."
+          },
+          "except": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalDate"
+            },
+            "maxItems": 60
+          },
+          "booking": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "capacity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5000
+              },
+              "maxSeats": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "The most places in one booking, for a family or a group."
+              },
+              "offerMinutes": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 2880,
+                "description": "How long a person on the waiting list has to accept a free place. Night hours do not count."
+              }
+            },
+            "required": [
+              "capacity",
+              "maxSeats",
+              "offerMinutes"
+            ],
+            "additionalProperties": false,
+            "description": "Null when nobody needs to book."
+          }
+        },
+        "required": [
+          "kind",
+          "audience",
+          "words",
+          "venue",
+          "access",
+          "startDate",
+          "time",
+          "minutes",
+          "weeklyUntil",
+          "except",
+          "booking"
         ],
         "additionalProperties": false
       },
@@ -2046,6 +4812,110 @@
           "finance:prepare",
           "finance:review"
         ]
+      },
+      "EventDate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar",
+              "ur",
+              "bn"
+            ],
+            "description": "The language of these words."
+          },
+          "title": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "string"
+          },
+          "access": {
+            "type": "string"
+          },
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "booking": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "capacity": {
+                "type": "integer"
+              },
+              "left": {
+                "type": "integer",
+                "description": "Free places that anyone can book now. 0 while others wait."
+              },
+              "waiting": {
+                "type": "integer"
+              },
+              "maxSeats": {
+                "type": "integer"
+              },
+              "offerMinutes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "capacity",
+              "left",
+              "waiting",
+              "maxSeats",
+              "offerMinutes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "eventId",
+          "kind",
+          "audience",
+          "language",
+          "title",
+          "about",
+          "venue",
+          "access",
+          "date",
+          "startsAt",
+          "endsAt",
+          "cancelled",
+          "booking"
+        ],
+        "additionalProperties": false
       },
       "DraftInput": {
         "oneOf": [
@@ -2223,2257 +5093,6 @@
         ],
         "additionalProperties": false,
         "description": "Who has access, and links that are still unused."
-      },
-      "StaffDay": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "revision": {
-            "type": "integer"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "empty",
-              "live",
-              "withdrawn"
-            ]
-          },
-          "day": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ResolvedDay"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "source": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "reference": {
-                "type": "string"
-              },
-              "expiresAt": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "reference",
-              "expiresAt"
-            ],
-            "additionalProperties": false
-          },
-          "approvedBy": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "publishedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "history": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "revision": {
-                  "type": "integer"
-                },
-                "action": {
-                  "type": "string",
-                  "enum": [
-                    "publish",
-                    "withdraw"
-                  ]
-                },
-                "author": {
-                  "type": "string"
-                },
-                "approver": {
-                  "type": "string"
-                },
-                "publishedAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "note": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "revision",
-                "action",
-                "author",
-                "approver",
-                "publishedAt",
-                "note"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "date",
-          "revision",
-          "status",
-          "day",
-          "source",
-          "approvedBy",
-          "publishedAt",
-          "history"
-        ],
-        "additionalProperties": false
-      },
-      "Draft": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "publish",
-              "withdraw"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "submitted",
-              "published",
-              "rejected",
-              "superseded"
-            ]
-          },
-          "author": {
-            "type": "string"
-          },
-          "mine": {
-            "type": "boolean"
-          },
-          "baseRevision": {
-            "type": "integer"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "warnings": {
-            "type": "integer"
-          },
-          "day": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ResolvedDay"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "source": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "reference": {
-                "type": "string"
-              },
-              "expiresAt": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "reference",
-              "expiresAt"
-            ],
-            "additionalProperties": false
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "rejection": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "issues": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DayIssue"
-            }
-          },
-          "changes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldChange"
-            }
-          },
-          "liveRevision": {
-            "type": "integer"
-          },
-          "upToDate": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "date",
-          "action",
-          "status",
-          "author",
-          "mine",
-          "baseRevision",
-          "createdAt",
-          "warnings",
-          "day",
-          "source",
-          "note",
-          "rejection",
-          "issues",
-          "changes",
-          "liveRevision",
-          "upToDate"
-        ],
-        "additionalProperties": false
-      },
-      "OperatorStatusInput": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "verified",
-              "suspended"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "minLength": 10,
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "status",
-          "note"
-        ],
-        "additionalProperties": false
-      },
-      "SiteStatusInput": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "listed",
-              "suspended"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "minLength": 10,
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "status",
-          "note"
-        ],
-        "additionalProperties": false
-      },
-      "RejectionInput": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "reason"
-        ],
-        "additionalProperties": false
-      },
-      "NoticeApproval": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "The version you read."
-          }
-        },
-        "required": [
-          "version"
-        ],
-        "additionalProperties": false
-      },
-      "EventDate": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "eventId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/EventKind"
-          },
-          "audience": {
-            "$ref": "#/components/schemas/Audience"
-          },
-          "language": {
-            "type": "string",
-            "enum": [
-              "en",
-              "ar",
-              "ur",
-              "bn"
-            ],
-            "description": "The language of these words."
-          },
-          "title": {
-            "type": "string"
-          },
-          "about": {
-            "type": "string"
-          },
-          "venue": {
-            "type": "string"
-          },
-          "access": {
-            "type": "string"
-          },
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "cancelled": {
-            "type": "boolean"
-          },
-          "booking": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "capacity": {
-                "type": "integer"
-              },
-              "left": {
-                "type": "integer",
-                "description": "Free places that anyone can book now. 0 while others wait."
-              },
-              "waiting": {
-                "type": "integer"
-              },
-              "maxSeats": {
-                "type": "integer"
-              },
-              "offerMinutes": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "capacity",
-              "left",
-              "waiting",
-              "maxSeats",
-              "offerMinutes"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "id",
-          "eventId",
-          "kind",
-          "audience",
-          "language",
-          "title",
-          "about",
-          "venue",
-          "access",
-          "date",
-          "startsAt",
-          "endsAt",
-          "cancelled",
-          "booking"
-        ],
-        "additionalProperties": false
-      },
-      "EventKind": {
-        "type": "string",
-        "enum": [
-          "class",
-          "lecture",
-          "iftar",
-          "gathering"
-        ]
-      },
-      "Audience": {
-        "type": "string",
-        "enum": [
-          "everyone",
-          "women",
-          "men",
-          "families",
-          "young_people"
-        ]
-      },
-      "MessageChoice": {
-        "type": "object",
-        "properties": {
-          "orgId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "operator": {
-            "type": "string"
-          },
-          "topic": {
-            "$ref": "#/components/schemas/MessageTopic"
-          },
-          "channel": {
-            "$ref": "#/components/schemas/MessageChannel"
-          },
-          "wanted": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "orgId",
-          "operator",
-          "topic",
-          "channel",
-          "wanted"
-        ],
-        "additionalProperties": false
-      },
-      "MessageTopic": {
-        "type": "string",
-        "enum": [
-          "bookings",
-          "shifts",
-          "cover",
-          "corrections"
-        ]
-      },
-      "MessageChannel": {
-        "type": "string",
-        "enum": [
-          "email",
-          "push"
-        ]
-      },
-      "Booking": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "$ref": "#/components/schemas/BookingStatus"
-          },
-          "seats": {
-            "type": "integer"
-          },
-          "joinedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "offerEndsAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "site": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "slug": {
-                "type": "string",
-                "maxLength": 80,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "slug",
-              "name"
-            ],
-            "additionalProperties": false,
-            "description": "Null while the mosque is not listed."
-          },
-          "event": {
-            "$ref": "#/components/schemas/EventDate"
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "seats",
-          "joinedAt",
-          "offerEndsAt",
-          "site",
-          "event"
-        ],
-        "additionalProperties": false
-      },
-      "BookingStatus": {
-        "type": "string",
-        "enum": [
-          "waiting",
-          "offered",
-          "booked",
-          "cancelled",
-          "lapsed"
-        ]
-      },
-      "BookingRequest": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "dateId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "seats": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 20
-          },
-          "queue": {
-            "type": "boolean",
-            "description": "Join the waiting list when no place is free. Without it, a full date is refused."
-          }
-        },
-        "required": [
-          "slug",
-          "dateId",
-          "seats",
-          "queue"
-        ],
-        "additionalProperties": false
-      },
-      "OpenShift": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "role": {
-            "type": "string"
-          },
-          "needs": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "meet": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "people": {
-            "type": "integer"
-          },
-          "confirmed": {
-            "type": "integer"
-          },
-          "cancelled": {
-            "type": "boolean"
-          },
-          "mine": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "asked",
-                  "confirmed",
-                  "declined",
-                  "withdrawn",
-                  "released"
-                ]
-              }
-            },
-            "required": [
-              "id",
-              "status"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "id",
-          "role",
-          "needs",
-          "meet",
-          "startsAt",
-          "endsAt",
-          "people",
-          "confirmed",
-          "cancelled",
-          "mine"
-        ],
-        "additionalProperties": false
-      },
-      "MyShift": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "asked",
-              "confirmed",
-              "declined",
-              "withdrawn",
-              "released"
-            ]
-          },
-          "site": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "slug": {
-                "type": "string",
-                "maxLength": 80,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "slug",
-              "name"
-            ],
-            "additionalProperties": false,
-            "description": "Null while the mosque is not listed."
-          },
-          "shift": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "role": {
-                "type": "string"
-              },
-              "needs": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "meet": {
-                "type": "string"
-              },
-              "startsAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "endsAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "people": {
-                "type": "integer"
-              },
-              "confirmed": {
-                "type": "integer"
-              },
-              "cancelled": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "id",
-              "role",
-              "needs",
-              "meet",
-              "startsAt",
-              "endsAt",
-              "people",
-              "confirmed",
-              "cancelled"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "site",
-          "shift"
-        ],
-        "additionalProperties": false
-      },
-      "ShiftOffer": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "shiftId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "slug",
-          "shiftId"
-        ],
-        "additionalProperties": false
-      },
-      "MessageChoiceUpdate": {
-        "type": "object",
-        "properties": {
-          "orgId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "topic": {
-            "$ref": "#/components/schemas/MessageTopic"
-          },
-          "channel": {
-            "$ref": "#/components/schemas/MessageChannel"
-          },
-          "wanted": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "orgId",
-          "topic",
-          "channel",
-          "wanted"
-        ],
-        "additionalProperties": false
-      },
-      "Device": {
-        "type": "object",
-        "properties": {
-          "endpoint": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "keys": {
-            "type": "object",
-            "properties": {
-              "p256dh": {
-                "type": "string",
-                "pattern": "^[\\w-]{87}=?$"
-              },
-              "auth": {
-                "type": "string",
-                "pattern": "^[\\w-]{22}={0,2}$"
-              }
-            },
-            "required": [
-              "p256dh",
-              "auth"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "endpoint",
-          "keys"
-        ],
-        "additionalProperties": false
-      },
-      "DeviceRemoval": {
-        "type": "object",
-        "properties": {
-          "endpoint": {
-            "type": "string",
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "endpoint"
-        ],
-        "additionalProperties": false
-      },
-      "StaffEvent": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "version": {
-            "type": "integer"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "approved",
-              "dropped"
-            ]
-          },
-          "event": {
-            "$ref": "#/components/schemas/EventInput"
-          },
-          "author": {
-            "type": "string"
-          },
-          "mine": {
-            "type": "boolean",
-            "description": "You wrote part of it, so another person approves it."
-          },
-          "dates": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "uuid",
-                  "description": "Null until the event is approved."
-                },
-                "date": {
-                  "$ref": "#/components/schemas/LocalDate"
-                },
-                "startsAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "endsAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "cancelled": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "date",
-                "startsAt",
-                "endsAt",
-                "cancelled"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "id",
-          "version",
-          "status",
-          "event",
-          "author",
-          "mine",
-          "dates"
-        ],
-        "additionalProperties": false
-      },
-      "EventInput": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/EventKind"
-          },
-          "audience": {
-            "$ref": "#/components/schemas/Audience"
-          },
-          "words": {
-            "$ref": "#/components/schemas/EventWords"
-          },
-          "venue": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "access": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400,
-            "description": "What a person needs to know before coming: steps, seating, hearing loop, interpreter."
-          },
-          "startDate": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "time": {
-            "$ref": "#/components/schemas/TimeInput"
-          },
-          "minutes": {
-            "type": "integer",
-            "minimum": 5,
-            "maximum": 1440
-          },
-          "weeklyUntil": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "The last date of a weekly event, at most 370 days later. Null for a single event."
-          },
-          "except": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LocalDate"
-            },
-            "maxItems": 60
-          },
-          "booking": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "capacity": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5000
-              },
-              "maxSeats": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "description": "The most places in one booking, for a family or a group."
-              },
-              "offerMinutes": {
-                "type": "integer",
-                "minimum": 30,
-                "maximum": 2880,
-                "description": "How long a person on the waiting list has to accept a free place. Night hours do not count."
-              }
-            },
-            "required": [
-              "capacity",
-              "maxSeats",
-              "offerMinutes"
-            ],
-            "additionalProperties": false,
-            "description": "Null when nobody needs to book."
-          }
-        },
-        "required": [
-          "kind",
-          "audience",
-          "words",
-          "venue",
-          "access",
-          "startDate",
-          "time",
-          "minutes",
-          "weeklyUntil",
-          "except",
-          "booking"
-        ],
-        "additionalProperties": false
-      },
-      "EventWords": {
-        "type": "object",
-        "properties": {
-          "en": {
-            "$ref": "#/components/schemas/EventText"
-          },
-          "ar": {
-            "$ref": "#/components/schemas/EventText"
-          },
-          "ur": {
-            "$ref": "#/components/schemas/EventText"
-          },
-          "bn": {
-            "$ref": "#/components/schemas/EventText"
-          }
-        },
-        "required": [
-          "en"
-        ],
-        "additionalProperties": false,
-        "description": "English is always needed. It is shown where no other language exists."
-      },
-      "EventText": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "about": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "title",
-          "about"
-        ],
-        "additionalProperties": false
-      },
-      "EventUpdate": {
-        "type": "object",
-        "properties": {
-          "from": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "event": {
-            "$ref": "#/components/schemas/EventInput"
-          }
-        },
-        "required": [
-          "from",
-          "event"
-        ],
-        "additionalProperties": false
-      },
-      "EventApproval": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "version"
-        ],
-        "additionalProperties": false
-      },
-      "DateCancellation": {
-        "type": "object",
-        "properties": {
-          "andLater": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "andLater"
-        ],
-        "additionalProperties": false
-      },
-      "StaffBooking": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "$ref": "#/components/schemas/BookingStatus"
-          },
-          "seats": {
-            "type": "integer"
-          },
-          "joinedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "offerEndsAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "name": {
-            "type": "string"
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Only for a booking that the office made, and only when the person gave one."
-          },
-          "atCounter": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "seats",
-          "joinedAt",
-          "offerEndsAt",
-          "name",
-          "phone",
-          "atCounter"
-        ],
-        "additionalProperties": false
-      },
-      "CounterBooking": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          },
-          "seats": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 20
-          },
-          "queue": {
-            "type": "boolean",
-            "description": "Join the waiting list when no place is free. Without it, a full date is refused."
-          }
-        },
-        "required": [
-          "name",
-          "phone",
-          "seats",
-          "queue"
-        ],
-        "additionalProperties": false
-      },
-      "StaffShift": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "role": {
-            "type": "string"
-          },
-          "needs": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "meet": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "people": {
-            "type": "integer"
-          },
-          "confirmed": {
-            "type": "integer"
-          },
-          "cancelled": {
-            "type": "boolean"
-          },
-          "calledAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "helpers": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "asked",
-                    "confirmed",
-                    "declined",
-                    "released"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "status"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "id",
-          "role",
-          "needs",
-          "meet",
-          "startsAt",
-          "endsAt",
-          "people",
-          "confirmed",
-          "cancelled",
-          "calledAt",
-          "helpers"
-        ],
-        "additionalProperties": false
-      },
-      "ShiftInput": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "needs": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "minLength": 1,
-            "maxLength": 400,
-            "description": "What a helper must have or be able to do."
-          },
-          "meet": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "time": {
-            "$ref": "#/components/schemas/TimeInput"
-          },
-          "minutes": {
-            "type": "integer",
-            "minimum": 15,
-            "maximum": 720
-          },
-          "people": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100
-          }
-        },
-        "required": [
-          "role",
-          "needs",
-          "meet",
-          "date",
-          "time",
-          "minutes",
-          "people"
-        ],
-        "additionalProperties": false
-      },
-      "HelperDecision": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "confirm",
-              "decline",
-              "release"
-            ]
-          }
-        },
-        "required": [
-          "decision"
-        ],
-        "additionalProperties": false
-      },
-      "OpenTime": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/AppointmentKind"
-          },
-          "place": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "place",
-          "startsAt",
-          "endsAt"
-        ],
-        "additionalProperties": false
-      },
-      "AppointmentKind": {
-        "type": "string",
-        "enum": [
-          "nikah",
-          "imam",
-          "visit"
-        ]
-      },
-      "MyAppointment": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "$ref": "#/components/schemas/AppointmentStatus"
-          },
-          "people": {
-            "type": "integer"
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "site": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "slug": {
-                "type": "string",
-                "maxLength": 80,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "slug",
-              "name"
-            ],
-            "additionalProperties": false,
-            "description": "Null while the mosque is not listed."
-          },
-          "time": {
-            "$ref": "#/components/schemas/OpenTime"
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "people",
-          "phone",
-          "site",
-          "time"
-        ],
-        "additionalProperties": false
-      },
-      "AppointmentStatus": {
-        "type": "string",
-        "enum": [
-          "booked",
-          "cancelled",
-          "released"
-        ],
-        "description": "Released: the office withdrew the time."
-      },
-      "AppointmentRequest": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "timeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "people": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 200,
-            "description": "How many people come."
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          }
-        },
-        "required": [
-          "slug",
-          "timeId",
-          "people",
-          "phone"
-        ],
-        "additionalProperties": false
-      },
-      "StaffTime": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/AppointmentKind"
-          },
-          "place": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "withdrawn": {
-            "type": "boolean"
-          },
-          "visitors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "phone": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "people": {
-                  "type": "integer"
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "booked",
-                    "released"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "phone",
-                "people",
-                "status"
-              ],
-              "additionalProperties": false
-            },
-            "description": "Who comes. After a withdrawal: who had the time and may need a call."
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "place",
-          "startsAt",
-          "endsAt",
-          "withdrawn",
-          "visitors"
-        ],
-        "additionalProperties": false
-      },
-      "AppointmentTimesInput": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/AppointmentKind"
-          },
-          "place": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "time": {
-            "$ref": "#/components/schemas/TimeInput"
-          },
-          "minutes": {
-            "type": "integer",
-            "minimum": 5,
-            "maximum": 240
-          },
-          "count": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 24,
-            "description": "How many times to offer, one after the other."
-          }
-        },
-        "required": [
-          "kind",
-          "place",
-          "date",
-          "time",
-          "minutes",
-          "count"
-        ],
-        "additionalProperties": false
-      },
-      "CounterAppointment": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          },
-          "people": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 200,
-            "description": "How many people come."
-          }
-        },
-        "required": [
-          "name",
-          "phone",
-          "people"
-        ],
-        "additionalProperties": false
-      },
-      "StaffRoom": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "holds": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 1,
-            "maximum": 20000,
-            "description": "How many people it holds. Null when nobody has checked."
-          },
-          "notes": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "inUse": {
-            "type": "boolean"
-          },
-          "closures": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "from": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "until": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "date-time",
-                  "description": "Null while nobody knows."
-                },
-                "reason": {
-                  "type": "string"
-                },
-                "by": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "from",
-                "until",
-                "reason",
-                "by"
-              ],
-              "additionalProperties": false
-            },
-            "description": "Now and later."
-          },
-          "clashes": {
-            "type": "integer",
-            "description": "Coming bookings that fall in a closure and need another room or time."
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "holds",
-          "notes",
-          "inUse",
-          "closures",
-          "clashes"
-        ],
-        "additionalProperties": false
-      },
-      "RoomInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "holds": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 1,
-            "maximum": 20000,
-            "description": "How many people it holds. Null when nobody has checked."
-          },
-          "notes": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "minLength": 1,
-            "maxLength": 400
-          }
-        },
-        "required": [
-          "name",
-          "holds",
-          "notes"
-        ],
-        "additionalProperties": false
-      },
-      "RoomUpdate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "holds": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 1,
-            "maximum": 20000,
-            "description": "How many people it holds. Null when nobody has checked."
-          },
-          "notes": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "minLength": 1,
-            "maxLength": 400
-          },
-          "inUse": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "name",
-          "holds",
-          "notes",
-          "inUse"
-        ],
-        "additionalProperties": false
-      },
-      "ClosureInput": {
-        "type": "object",
-        "properties": {
-          "from": {
-            "type": "object",
-            "properties": {
-              "date": {
-                "$ref": "#/components/schemas/LocalDate"
-              },
-              "time": {
-                "$ref": "#/components/schemas/TimeInput"
-              }
-            },
-            "required": [
-              "date",
-              "time"
-            ],
-            "additionalProperties": false
-          },
-          "until": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "date": {
-                "$ref": "#/components/schemas/LocalDate"
-              },
-              "time": {
-                "$ref": "#/components/schemas/TimeInput"
-              }
-            },
-            "required": [
-              "date",
-              "time"
-            ],
-            "additionalProperties": false,
-            "description": "Null while nobody knows."
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "from",
-          "until",
-          "reason"
-        ],
-        "additionalProperties": false
-      },
-      "RoomBooking": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "room": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "additionalProperties": false
-          },
-          "purpose": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "asked",
-              "approved",
-              "declined",
-              "cancelled"
-            ]
-          },
-          "askedBy": {
-            "type": "string"
-          },
-          "mine": {
-            "type": "boolean"
-          },
-          "closed": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Why the room is closed at that time. This booking needs another room or time."
-          }
-        },
-        "required": [
-          "id",
-          "room",
-          "purpose",
-          "startsAt",
-          "endsAt",
-          "status",
-          "askedBy",
-          "mine",
-          "closed"
-        ],
-        "additionalProperties": false
-      },
-      "RoomBookingInput": {
-        "type": "object",
-        "properties": {
-          "roomId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "purpose": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "time": {
-            "$ref": "#/components/schemas/TimeInput"
-          },
-          "minutes": {
-            "type": "integer",
-            "minimum": 5,
-            "maximum": 1440
-          }
-        },
-        "required": [
-          "roomId",
-          "purpose",
-          "date",
-          "time",
-          "minutes"
-        ],
-        "additionalProperties": false
-      },
-      "RoomDecision": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "approve",
-              "decline",
-              "cancel"
-            ]
-          }
-        },
-        "required": [
-          "decision"
-        ],
-        "additionalProperties": false
-      },
-      "StaffItem": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "keptAt": {
-            "type": "string"
-          },
-          "inUse": {
-            "type": "boolean"
-          },
-          "loan": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "borrower": {
-                "type": "string"
-              },
-              "phone": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "dueOn": {
-                "$ref": "#/components/schemas/LocalDate"
-              },
-              "overdue": {
-                "type": "boolean"
-              },
-              "lentAt": {
-                "type": "string",
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "id",
-              "borrower",
-              "phone",
-              "dueOn",
-              "overdue",
-              "lentAt"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "keptAt",
-          "inUse",
-          "loan"
-        ],
-        "additionalProperties": false
-      },
-      "ItemInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "keptAt": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          }
-        },
-        "required": [
-          "name",
-          "keptAt"
-        ],
-        "additionalProperties": false
-      },
-      "ItemUpdate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "keptAt": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "inUse": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "name",
-          "keptAt",
-          "inUse"
-        ],
-        "additionalProperties": false
-      },
-      "LoanInput": {
-        "type": "object",
-        "properties": {
-          "borrower": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          },
-          "dueOn": {
-            "$ref": "#/components/schemas/LocalDate"
-          }
-        },
-        "required": [
-          "borrower",
-          "phone",
-          "dueOn"
-        ],
-        "additionalProperties": false
-      },
-      "Repair": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "detail": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "danger": {
-            "type": "boolean"
-          },
-          "barrier": {
-            "type": "boolean"
-          },
-          "about": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The name of the room or item."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "open",
-              "assigned",
-              "closed"
-            ]
-          },
-          "reportedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reportedBy": {
-            "type": "string"
-          },
-          "assignedTo": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "outcome": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "closedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "detail",
-          "danger",
-          "barrier",
-          "about",
-          "status",
-          "reportedAt",
-          "reportedBy",
-          "assignedTo",
-          "outcome",
-          "closedAt"
-        ],
-        "additionalProperties": false
-      },
-      "RepairInput": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "detail": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "minLength": 1,
-            "maxLength": 1000
-          },
-          "danger": {
-            "type": "boolean",
-            "description": "Somebody could be hurt."
-          },
-          "barrier": {
-            "type": "boolean",
-            "description": "It keeps someone from getting in or taking part."
-          },
-          "roomId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "itemId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "title",
-          "detail",
-          "danger",
-          "barrier",
-          "roomId",
-          "itemId"
-        ],
-        "additionalProperties": false
-      },
-      "RepairAssignment": {
-        "type": "object",
-        "properties": {
-          "to": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          }
-        },
-        "required": [
-          "to"
-        ],
-        "additionalProperties": false
-      },
-      "RepairClosure": {
-        "type": "object",
-        "properties": {
-          "outcome": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400
-          }
-        },
-        "required": [
-          "outcome"
-        ],
-        "additionalProperties": false
       },
       "MonthlyReport": {
         "type": "object",
@@ -4736,47 +5355,7 @@
         ],
         "additionalProperties": false
       },
-      "Month": {
-        "type": "string",
-        "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
-      },
-      "People": {
-        "anyOf": [
-          {
-            "type": "number",
-            "enum": [
-              0
-            ]
-          },
-          {
-            "type": "integer",
-            "minimum": 10
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "Counts people or families. Null means fewer than 10, who could be recognised."
-      },
-      "Introduction": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "code",
-          "expiresAt"
-        ],
-        "additionalProperties": false,
-        "description": "It opens nothing. It only helps the lead find you."
-      },
-      "MyChild": {
+      "HelpRequest": {
         "type": "object",
         "properties": {
           "id": {
@@ -4784,55 +5363,103 @@
             "format": "uuid"
           },
           "name": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null once they took the request back."
           },
-          "relation": {
-            "$ref": "#/components/schemas/GuardianRelation"
+          "language": {
+            "$ref": "#/components/schemas/Language"
           },
-          "until": {
+          "voice": {
+            "$ref": "#/components/schemas/CareVoice"
+          },
+          "safe": {
+            "$ref": "#/components/schemas/CallTimes"
+          },
+          "byPhone": {
+            "type": "boolean"
+          },
+          "askedAt": {
             "type": "string",
-            "format": "date-time",
-            "description": "Ask the mosque to check again before this day."
+            "format": "date-time"
           },
-          "site": {
+          "callBy": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "lastCallAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/CareStage"
+          },
+          "holder": {
             "type": [
               "object",
               "null"
             ],
             "properties": {
-              "slug": {
+              "id": {
                 "type": "string",
-                "maxLength": 80,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                "format": "uuid"
               },
               "name": {
                 "type": "string"
+              },
+              "hasAccess": {
+                "type": "boolean"
               }
             },
             "required": [
-              "slug",
-              "name"
+              "id",
+              "name",
+              "hasAccess"
             ],
             "additionalProperties": false,
-            "description": "Null while the mosque is not listed."
+            "description": "The volunteer who has it. Without access they cannot open it any more."
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reviewUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
           "id",
           "name",
-          "relation",
-          "until",
-          "site"
+          "language",
+          "voice",
+          "safe",
+          "byPhone",
+          "askedAt",
+          "callBy",
+          "late",
+          "lastCallAt",
+          "stage",
+          "holder",
+          "closedAt",
+          "reviewUntil"
         ],
-        "additionalProperties": false
-      },
-      "GuardianRelation": {
-        "type": "string",
-        "enum": [
-          "parent",
-          "legal_guardian",
-          "carer"
-        ]
+        "additionalProperties": false,
+        "description": "For the lead: no number, note or answer."
       },
       "MyChildRecord": {
         "type": "object",
@@ -4978,291 +5605,122 @@
         ],
         "additionalProperties": false
       },
-      "Lesson": {
+      "StaffDay": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "cancelled": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "startsAt",
-          "endsAt",
-          "cancelled"
-        ],
-        "additionalProperties": false
-      },
-      "AttendanceMark": {
-        "type": "string",
-        "enum": [
-          "present",
-          "late",
-          "absent",
-          "excused"
-        ]
-      },
-      "MyChildNote": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "className": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "writtenAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "className",
-          "body",
-          "writtenAt"
-        ],
-        "additionalProperties": false
-      },
-      "StaffClass": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "place": {
-            "type": "string"
-          },
-          "firstDate": {
+          "date": {
             "$ref": "#/components/schemas/LocalDate"
           },
-          "lastDate": {
-            "$ref": "#/components/schemas/LocalDate"
+          "revision": {
+            "type": "integer"
           },
-          "weekdays": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 7
+          "status": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "live",
+              "withdrawn"
+            ]
+          },
+          "day": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedDay"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "reference": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
             },
-            "minItems": 1,
-            "maxItems": 7,
-            "description": "1 is Monday, 7 is Sunday."
+            "required": [
+              "reference",
+              "expiresAt"
+            ],
+            "additionalProperties": false
           },
-          "time": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          "approvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
-          "minutes": {
-            "type": "integer",
-            "minimum": 5,
-            "maximum": 480
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
-          "children": {
-            "type": "integer"
-          },
-          "lessonsLeft": {
-            "type": "integer"
-          },
-          "teachers": {
+          "history": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
+                "revision": {
+                  "type": "integer"
                 },
-                "name": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "publish",
+                    "withdraw"
+                  ]
+                },
+                "author": {
                   "type": "string"
                 },
-                "until": {
+                "approver": {
+                  "type": "string"
+                },
+                "publishedAt": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
-                "id",
-                "name",
-                "until"
+                "revision",
+                "action",
+                "author",
+                "approver",
+                "publishedAt",
+                "note"
               ],
               "additionalProperties": false
-            },
-            "description": "Each `id` is the assignment, not the person."
+            }
           }
         },
         "required": [
-          "id",
-          "name",
-          "place",
-          "firstDate",
-          "lastDate",
-          "weekdays",
-          "time",
-          "minutes",
-          "children",
-          "lessonsLeft",
-          "teachers"
-        ],
-        "additionalProperties": false
-      },
-      "ClassInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "place": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "firstDate": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "lastDate": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "weekdays": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 7
-            },
-            "minItems": 1,
-            "maxItems": 7,
-            "description": "1 is Monday, 7 is Sunday."
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-          },
-          "minutes": {
-            "type": "integer",
-            "minimum": 5,
-            "maximum": 480
-          },
-          "except": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LocalDate"
-            },
-            "maxItems": 60,
-            "description": "Holidays, when nobody meets."
-          }
-        },
-        "required": [
-          "name",
-          "place",
-          "firstDate",
-          "lastDate",
-          "weekdays",
-          "time",
-          "minutes",
-          "except"
-        ],
-        "additionalProperties": false
-      },
-      "ClassUpdate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "place": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          }
-        },
-        "required": [
-          "name",
-          "place"
-        ],
-        "additionalProperties": false
-      },
-      "TeacherAssignment": {
-        "type": "object",
-        "properties": {
-          "personId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "until": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "The last day, at most a year from now."
-          }
-        },
-        "required": [
-          "personId",
-          "until"
-        ],
-        "additionalProperties": false
-      },
-      "ClassChild": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "guardians": {
-            "type": "integer",
-            "description": "Verified links that are open now."
-          },
-          "nextEnd": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "When the first of those links ends."
-          },
-          "leftClassAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "guardians",
-          "nextEnd",
-          "leftClassAt"
+          "date",
+          "revision",
+          "status",
+          "day",
+          "source",
+          "approvedBy",
+          "publishedAt",
+          "history"
         ],
         "additionalProperties": false
       },
@@ -5397,924 +5855,269 @@
         ],
         "additionalProperties": false
       },
-      "GuardianProof": {
-        "type": "string",
-        "enum": [
-          "birth_record",
-          "court_order",
-          "council_letter",
-          "other"
-        ],
-        "description": "What was seen in person. Never send the paper or its number."
-      },
-      "ChildInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80,
-            "description": "What the class calls the child."
-          },
-          "pickup": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300,
-            "description": "Who may collect the child, for the teacher."
-          }
-        },
-        "required": [
-          "name",
-          "pickup"
-        ],
-        "additionalProperties": false
-      },
-      "ChildPlacement": {
-        "type": "object",
-        "properties": {
-          "from": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "The place that ends now."
-          },
-          "to": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "The class to join now."
-          }
-        },
-        "required": [
-          "from",
-          "to"
-        ],
-        "additionalProperties": false
-      },
-      "IntroductionSearch": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "pattern": "^[2-9A-HJ-NP-Z]{6}$"
-          }
-        },
-        "required": [
-          "code"
-        ],
-        "additionalProperties": false
-      },
-      "GuardianInput": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "pattern": "^[2-9A-HJ-NP-Z]{6}$"
-          },
-          "relation": {
-            "$ref": "#/components/schemas/GuardianRelation"
-          },
-          "proof": {
-            "$ref": "#/components/schemas/GuardianProof"
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$",
-            "description": "For the teacher, if something happens."
-          },
-          "until": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "The last day, at most a year from now."
-          }
-        },
-        "required": [
-          "code",
-          "relation",
-          "proof",
-          "phone",
-          "until"
-        ],
-        "additionalProperties": false
-      },
-      "GuardianRenewal": {
-        "type": "object",
-        "properties": {
-          "proof": {
-            "$ref": "#/components/schemas/GuardianProof"
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$",
-            "description": "For the teacher, if something happens."
-          },
-          "until": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "The last day, at most a year from now."
-          }
-        },
-        "required": [
-          "proof",
-          "phone",
-          "until"
-        ],
-        "additionalProperties": false
-      },
-      "StaffNote": {
+      "Booking": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "className": {
-            "type": "string"
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
           },
-          "audience": {
-            "$ref": "#/components/schemas/NoteAudience"
-          },
-          "body": {
-            "type": "string"
-          },
-          "writtenAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "by": {
-            "type": "string"
-          },
-          "mine": {
-            "type": "boolean"
-          },
-          "withdrawnAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "className",
-          "audience",
-          "body",
-          "writtenAt",
-          "by",
-          "mine",
-          "withdrawnAt"
-        ],
-        "additionalProperties": false
-      },
-      "NoteAudience": {
-        "type": "string",
-        "enum": [
-          "guardians",
-          "teachers"
-        ],
-        "description": "Teachers: only the teachers of this class and the safeguarding lead can read it. It never changes."
-      },
-      "TaughtClass": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "place": {
-            "type": "string"
-          },
-          "firstDate": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "lastDate": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "weekdays": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 7
-            },
-            "minItems": 1,
-            "maxItems": 7,
-            "description": "1 is Monday, 7 is Sunday."
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-          },
-          "minutes": {
-            "type": "integer",
-            "minimum": 5,
-            "maximum": 480
-          },
-          "until": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When your assignment ends."
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "place",
-          "firstDate",
-          "lastDate",
-          "weekdays",
-          "time",
-          "minutes",
-          "until"
-        ],
-        "additionalProperties": false
-      },
-      "Register": {
-        "type": "object",
-        "properties": {
-          "class": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "additionalProperties": false
-          },
-          "lesson": {
-            "$ref": "#/components/schemas/Lesson"
-          },
-          "open": {
-            "type": "boolean",
-            "description": "From an hour before the lesson, unless cancelled."
-          },
-          "children": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "mark": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/AttendanceMark"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "mark"
-              ],
-              "additionalProperties": false
-            },
-            "maxItems": 60
-          }
-        },
-        "required": [
-          "class",
-          "lesson",
-          "open",
-          "children"
-        ],
-        "additionalProperties": false
-      },
-      "RegisterInput": {
-        "type": "object",
-        "properties": {
-          "marks": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "childId": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "mark": {
-                  "$ref": "#/components/schemas/AttendanceMark"
-                }
-              },
-              "required": [
-                "childId",
-                "mark"
-              ],
-              "additionalProperties": false
-            },
-            "minItems": 1,
-            "maxItems": 60
-          }
-        },
-        "required": [
-          "marks"
-        ],
-        "additionalProperties": false
-      },
-      "TaughtChild": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "pickup": {
-            "type": "string"
-          },
-          "guardians": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string"
-                },
-                "relation": {
-                  "$ref": "#/components/schemas/GuardianRelation"
-                },
-                "phone": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "name",
-                "relation",
-                "phone"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "marks": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "startsAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "mark": {
-                  "$ref": "#/components/schemas/AttendanceMark"
-                }
-              },
-              "required": [
-                "startsAt",
-                "mark"
-              ],
-              "additionalProperties": false
-            },
-            "description": "The latest lessons, newest first."
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "pickup",
-          "guardians",
-          "marks"
-        ],
-        "additionalProperties": false
-      },
-      "NoteInput": {
-        "type": "object",
-        "properties": {
-          "audience": {
-            "$ref": "#/components/schemas/NoteAudience"
-          },
-          "body": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "audience",
-          "body"
-        ],
-        "additionalProperties": false
-      },
-      "HelpService": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          },
-          "weekdays": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 7
-            },
-            "minItems": 1,
-            "maxItems": 7,
-            "description": "1 is Monday, 7 is Sunday."
-          },
-          "opens": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "description": "The clock at the mosque."
-          },
-          "closes": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "description": "The clock at the mosque."
-          },
-          "replyDays": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5,
-            "description": "Counted in days when somebody is there."
-          },
-          "accepting": {
-            "type": "boolean",
-            "description": "False when the mosque cannot answer now. The number still works."
-          }
-        },
-        "required": [
-          "phone",
-          "weekdays",
-          "opens",
-          "closes",
-          "replyDays",
-          "accepting"
-        ],
-        "additionalProperties": false
-      },
-      "HelpReceipt": {
-        "type": "object",
-        "properties": {
-          "reference": {
-            "type": "string",
-            "description": "Shown once. Nobody can look it up later."
-          },
-          "callBy": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "reference",
-          "callBy"
-        ],
-        "additionalProperties": false
-      },
-      "HelpInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "^\\p{L}[\\p{L}\\p{M} .'’-]{0,39}$/u"
-          },
-          "phone": {
-            "type": "string",
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          },
-          "language": {
-            "$ref": "#/components/schemas/Language"
-          },
-          "voice": {
-            "$ref": "#/components/schemas/CareVoice"
-          },
-          "safe": {
-            "$ref": "#/components/schemas/CallTimes"
-          }
-        },
-        "required": [
-          "name",
-          "phone",
-          "language",
-          "voice",
-          "safe"
-        ],
-        "additionalProperties": false,
-        "description": "It has no place for a reason, and refuses one."
-      },
-      "CareVoice": {
-        "type": "string",
-        "enum": [
-          "either",
-          "woman",
-          "man"
-        ],
-        "description": "Who should call."
-      },
-      "CallTimes": {
-        "type": "object",
-        "properties": {
-          "days": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 7
-            },
-            "minItems": 1,
-            "maxItems": 7,
-            "description": "1 is Monday, 7 is Sunday."
-          },
-          "from": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "description": "The clock at the mosque."
-          },
-          "to": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "description": "The clock at the mosque."
-          }
-        },
-        "required": [
-          "days",
-          "from",
-          "to"
-        ],
-        "additionalProperties": false,
-        "description": "When a call is safe and somebody is there to make it."
-      },
-      "HelpStatus": {
-        "type": "object",
-        "properties": {
-          "stage": {
-            "$ref": "#/components/schemas/CareStage"
-          },
-          "callBy": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "late": {
-            "type": "boolean",
-            "description": "The time has passed and nobody has called yet."
-          },
-          "lastCallAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "canWithdraw": {
-            "type": "boolean"
-          },
-          "reviewUntil": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "Until then somebody else can be asked to look again. Null when nobody can."
-          }
-        },
-        "required": [
-          "stage",
-          "callBy",
-          "late",
-          "lastCallAt",
-          "canWithdraw",
-          "reviewUntil"
-        ],
-        "additionalProperties": false,
-        "description": "How far it is. No name, no number and no answer."
-      },
-      "CareStage": {
-        "type": "string",
-        "enum": [
-          "waiting",
-          "working",
-          "closed",
-          "review",
-          "withdrawn"
-        ]
-      },
-      "HelpReference": {
-        "type": "object",
-        "properties": {
-          "reference": {
-            "type": "string",
-            "pattern": "^([2-9A-HJ-NP-Z]{4}[- ]?){2}[2-9A-HJ-NP-Z]{4}$"
-          }
-        },
-        "required": [
-          "reference"
-        ],
-        "additionalProperties": false
-      },
-      "HelpSettings": {
-        "type": "object",
-        "properties": {
-          "service": {
-            "$ref": "#/components/schemas/HelpServiceInput"
-          },
-          "caseworkers": {
+          "seats": {
             "type": "integer"
           },
-          "reviewers": {
-            "type": "integer"
-          },
-          "ready": {
-            "type": "boolean",
-            "description": "A lead, a volunteer and a different person to review. Without them no form opens."
-          }
-        },
-        "required": [
-          "service",
-          "caseworkers",
-          "reviewers",
-          "ready"
-        ],
-        "additionalProperties": false
-      },
-      "HelpServiceInput": {
-        "type": [
-          "object",
-          "null"
-        ],
-        "properties": {
-          "phone": {
-            "type": "string",
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          },
-          "weekdays": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 7
-            },
-            "minItems": 1,
-            "maxItems": 7,
-            "description": "1 is Monday, 7 is Sunday."
-          },
-          "opens": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "description": "The clock at the mosque."
-          },
-          "closes": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "description": "The clock at the mosque."
-          },
-          "replyDays": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5,
-            "description": "Counted in days when somebody is there."
-          },
-          "accepting": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "phone",
-          "weekdays",
-          "opens",
-          "closes",
-          "replyDays",
-          "accepting"
-        ],
-        "additionalProperties": false
-      },
-      "HelpRequest": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Null once they took the request back."
-          },
-          "language": {
-            "$ref": "#/components/schemas/Language"
-          },
-          "voice": {
-            "$ref": "#/components/schemas/CareVoice"
-          },
-          "safe": {
-            "$ref": "#/components/schemas/CallTimes"
-          },
-          "byPhone": {
-            "type": "boolean"
-          },
-          "askedAt": {
+          "joinedAt": {
             "type": "string",
             "format": "date-time"
           },
-          "callBy": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "late": {
-            "type": "boolean"
-          },
-          "lastCallAt": {
+          "offerEndsAt": {
             "type": [
               "string",
               "null"
             ],
             "format": "date-time"
           },
-          "stage": {
-            "$ref": "#/components/schemas/CareStage"
-          },
-          "holder": {
+          "site": {
             "type": [
               "object",
               "null"
             ],
             "properties": {
-              "id": {
+              "slug": {
                 "type": "string",
-                "format": "uuid"
+                "maxLength": 80,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
               },
               "name": {
                 "type": "string"
-              },
-              "hasAccess": {
-                "type": "boolean"
               }
             },
             "required": [
-              "id",
-              "name",
-              "hasAccess"
+              "slug",
+              "name"
             ],
             "additionalProperties": false,
-            "description": "The volunteer who has it. Without access they cannot open it any more."
+            "description": "Null while the mosque is not listed."
           },
-          "closedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "reviewUntil": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
+          "event": {
+            "$ref": "#/components/schemas/EventDate"
           }
         },
         "required": [
           "id",
-          "name",
-          "language",
-          "voice",
-          "safe",
-          "byPhone",
-          "askedAt",
-          "callBy",
-          "late",
-          "lastCallAt",
-          "stage",
-          "holder",
-          "closedAt",
-          "reviewUntil"
+          "status",
+          "seats",
+          "joinedAt",
+          "offerEndsAt",
+          "site",
+          "event"
         ],
-        "additionalProperties": false,
-        "description": "For the lead: no number, note or answer."
+        "additionalProperties": false
       },
-      "Caseworker": {
+      "StaffEvent": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "name": {
+          "version": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "dropped"
+            ]
+          },
+          "event": {
+            "$ref": "#/components/schemas/EventInput"
+          },
+          "author": {
             "type": "string"
           },
-          "cases": {
-            "type": "integer"
+          "mine": {
+            "type": "boolean",
+            "description": "You wrote part of it, so another person approves it."
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid",
+                  "description": "Null until the event is approved."
+                },
+                "date": {
+                  "$ref": "#/components/schemas/LocalDate"
+                },
+                "startsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "cancelled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "date",
+                "startsAt",
+                "endsAt",
+                "cancelled"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
           "id",
-          "name",
-          "cases"
+          "version",
+          "status",
+          "event",
+          "author",
+          "mine",
+          "dates"
         ],
         "additionalProperties": false
       },
-      "CaseAssignment": {
-        "type": "object",
-        "properties": {
-          "personId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "personId"
-        ],
-        "additionalProperties": false
-      },
-      "MyCase": {
+      "Draft": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Null once they took the request back."
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
           },
-          "language": {
-            "$ref": "#/components/schemas/Language"
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "withdraw"
+            ]
           },
-          "voice": {
-            "$ref": "#/components/schemas/CareVoice"
+          "status": {
+            "type": "string",
+            "enum": [
+              "submitted",
+              "published",
+              "rejected",
+              "superseded"
+            ]
           },
-          "safe": {
-            "$ref": "#/components/schemas/CallTimes"
+          "author": {
+            "type": "string"
           },
-          "byPhone": {
+          "mine": {
             "type": "boolean"
           },
-          "askedAt": {
+          "baseRevision": {
+            "type": "integer"
+          },
+          "createdAt": {
             "type": "string",
             "format": "date-time"
           },
-          "callBy": {
-            "type": "string",
-            "format": "date-time"
+          "warnings": {
+            "type": "integer"
           },
-          "late": {
-            "type": "boolean"
+          "day": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedDay"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "lastCallAt": {
+          "source": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "reference": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "reference",
+              "expiresAt"
+            ],
+            "additionalProperties": false
+          },
+          "note": {
             "type": [
               "string",
               "null"
-            ],
-            "format": "date-time"
+            ]
           },
-          "safeNow": {
+          "rejection": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayIssue"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          },
+          "liveRevision": {
+            "type": "integer"
+          },
+          "upToDate": {
             "type": "boolean"
           }
         },
         "required": [
           "id",
-          "name",
-          "language",
-          "voice",
-          "safe",
-          "byPhone",
-          "askedAt",
-          "callBy",
-          "late",
-          "lastCallAt",
-          "safeNow"
+          "date",
+          "action",
+          "status",
+          "author",
+          "mine",
+          "baseRevision",
+          "createdAt",
+          "warnings",
+          "day",
+          "source",
+          "note",
+          "rejection",
+          "issues",
+          "changes",
+          "liveRevision",
+          "upToDate"
         ],
         "additionalProperties": false
       },
@@ -6485,142 +6288,365 @@
         ],
         "additionalProperties": false
       },
-      "CareOutcome": {
-        "type": "string",
-        "enum": [
-          "helped",
-          "referred",
-          "not_possible",
-          "not_reached"
-        ]
-      },
-      "CaseEntry": {
+      "OperatorStatusInput": {
         "type": "object",
         "properties": {
-          "id": {
+          "status": {
             "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/CareEntryKind"
-          },
-          "body": {
-            "type": [
-              "string",
-              "null"
+            "enum": [
+              "verified",
+              "suspended"
             ]
           },
-          "by": {
-            "type": "string"
-          },
-          "writtenAt": {
+          "note": {
             "type": "string",
-            "format": "date-time"
+            "minLength": 10,
+            "maxLength": 1000
           }
         },
         "required": [
-          "id",
-          "kind",
-          "body",
-          "by",
-          "writtenAt"
-        ],
-        "additionalProperties": false
-      },
-      "CareEntryKind": {
-        "type": "string",
-        "enum": [
-          "spoke",
-          "no_answer",
+          "status",
           "note"
-        ]
-      },
-      "CaseEntryInput": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/CareEntryKind"
-          },
-          "body": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "minLength": 1,
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "kind",
-          "body"
         ],
         "additionalProperties": false
       },
-      "CaseDecisionInput": {
+      "SiteStatusInput": {
         "type": "object",
         "properties": {
-          "outcome": {
-            "$ref": "#/components/schemas/CareOutcome"
+          "status": {
+            "type": "string",
+            "enum": [
+              "listed",
+              "suspended"
+            ]
           },
+          "note": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "status",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "RejectionInput": {
+        "type": "object",
+        "properties": {
           "reason": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 2000,
-            "description": "For a reviewer. The person who asked cannot read it."
-          },
-          "told": {
-            "type": "boolean",
-            "description": "Whether the person has heard the answer."
+            "maxLength": 500
           }
         },
         "required": [
-          "outcome",
-          "reason",
-          "told"
+          "reason"
         ],
         "additionalProperties": false
       },
-      "CaseReview": {
+      "NoticeApproval": {
         "type": "object",
         "properties": {
-          "id": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version you read."
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "BookingRequest": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "dateId": {
             "type": "string",
             "format": "uuid"
           },
-          "askedAt": {
+          "seats": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "queue": {
+            "type": "boolean",
+            "description": "Join the waiting list when no place is free. Without it, a full date is refused."
+          }
+        },
+        "required": [
+          "slug",
+          "dateId",
+          "seats",
+          "queue"
+        ],
+        "additionalProperties": false
+      },
+      "ShiftOffer": {
+        "type": "object",
+        "properties": {
+          "slug": {
             "type": "string",
-            "format": "date-time"
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
           },
-          "byPhone": {
+          "shiftId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "slug",
+          "shiftId"
+        ],
+        "additionalProperties": false
+      },
+      "MessageChoiceUpdate": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/MessageTopic"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/MessageChannel"
+          },
+          "wanted": {
             "type": "boolean"
+          }
+        },
+        "required": [
+          "orgId",
+          "topic",
+          "channel",
+          "wanted"
+        ],
+        "additionalProperties": false
+      },
+      "Device": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 1000
           },
-          "takenBy": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "keys": {
+            "type": "object",
+            "properties": {
+              "p256dh": {
+                "type": "string",
+                "pattern": "^[\\w-]{87}=?$"
+              },
+              "auth": {
+                "type": "string",
+                "pattern": "^[\\w-]{22}={0,2}$"
+              }
+            },
+            "required": [
+              "p256dh",
+              "auth"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ],
+        "additionalProperties": false
+      },
+      "DeviceRemoval": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "additionalProperties": false
+      },
+      "EventUpdate": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "integer",
+            "minimum": 1
           },
-          "takenAt": {
+          "event": {
+            "$ref": "#/components/schemas/EventInput"
+          }
+        },
+        "required": [
+          "from",
+          "event"
+        ],
+        "additionalProperties": false
+      },
+      "EventApproval": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "DateCancellation": {
+        "type": "object",
+        "properties": {
+          "andLater": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "andLater"
+        ],
+        "additionalProperties": false
+      },
+      "CounterBooking": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "phone": {
             "type": [
               "string",
               "null"
             ],
-            "format": "date-time"
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
           },
-          "mine": {
-            "type": "boolean"
+          "seats": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "queue": {
+            "type": "boolean",
+            "description": "Join the waiting list when no place is free. Without it, a full date is refused."
           }
         },
         "required": [
-          "id",
-          "askedAt",
-          "byPhone",
-          "takenBy",
-          "takenAt",
-          "mine"
+          "name",
+          "phone",
+          "seats",
+          "queue"
         ],
-        "additionalProperties": false,
-        "description": "Whose it is appears only after taking it."
+        "additionalProperties": false
+      },
+      "HelperDecision": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "decline",
+              "release"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "AppointmentRequest": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "timeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "people": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many people come."
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[\\d ()-]{7,20}$"
+          }
+        },
+        "required": [
+          "slug",
+          "timeId",
+          "people",
+          "phone"
+        ],
+        "additionalProperties": false
+      },
+      "RoomDecision": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "decline",
+              "cancel"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "IntroductionSearch": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[2-9A-HJ-NP-Z]{6}$"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "CaseAssignment": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "personId"
+        ],
+        "additionalProperties": false
       },
       "CaseReviewTake": {
         "type": "object",
@@ -6632,28 +6658,6 @@
         },
         "required": [
           "over"
-        ],
-        "additionalProperties": false
-      },
-      "CaseReviewResult": {
-        "type": "object",
-        "properties": {
-          "result": {
-            "type": "string",
-            "enum": [
-              "stands",
-              "again"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "result",
-          "reason"
         ],
         "additionalProperties": false
       }

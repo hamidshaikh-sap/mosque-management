@@ -99,6 +99,16 @@ export const loadEventDate = cache(async (slug: string, dateId: string, language
   return data;
 });
 
+/** Hours and number of private help, or null while nobody has written them down. */
+export async function loadHelp(slug: string) {
+  const { data, response } = await (
+    await api()
+  ).GET('/v1/public/mosques/{slug}/help', { params: { path: { slug } } });
+  if (response.status === 404) return null;
+  if (!data) throw new Error(`The API answered ${response.status}`);
+  return data;
+}
+
 export async function findMosques(query: {
   q?: string;
   womensSpace?: 'yes';

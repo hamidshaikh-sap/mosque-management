@@ -24,6 +24,9 @@ export function proxy(request: NextRequest) {
   if (/^\/staff(\/|$)/.test(pathname) || (staff && /^\/(sw\.js|manifest)/.test(pathname)))
     return new NextResponse('There is nothing at this address.', { status: 404 });
 
+  // Somebody else may use this device next, and no other site should learn where the visitor was.
+  const quiet = staff || /^\/m\/[^/]+\/help$/.test(pathname);
+
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const dev = process.env.NODE_ENV === 'development';
   const policy = [
@@ -66,11 +69,12 @@ export function proxy(request: NextRequest) {
   for (const [name, value] of Object.entries({
     'content-security-policy': policy,
     'x-content-type-options': 'nosniff',
-    'referrer-policy': staff ? 'no-referrer' : 'strict-origin-when-cross-origin',
+    'referrer-policy': quiet ? 'no-referrer' : 'strict-origin-when-cross-origin',
     'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
     'cross-origin-opener-policy': 'same-origin',
     ...(secure ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}),
-    ...(staff ? { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } : {}),
+    ...(quiet ? { 'cache-control': 'no-store' } : {}),
+    ...(staff ? { 'x-robots-tag': 'noindex' } : {}),
   }))
     response.headers.set(name, value);
   return response;

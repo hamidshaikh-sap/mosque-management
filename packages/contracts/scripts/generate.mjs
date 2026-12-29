@@ -4,11 +4,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
 import openapiTS, { astToString } from 'openapi-typescript';
-import { allRoutes } from '../dist/routes.js';
-import * as common from '../dist/common.js';
-import * as pilot from '../dist/pilot.js';
+import * as contracts from '../dist/index.js';
 
-const { Problem } = common;
+const { allRoutes, Problem } = contracts;
 
 const registry = new OpenAPIRegistry();
 for (const name of ['public', 'staff']) {
@@ -29,7 +27,7 @@ const sizeOf = (schema) =>
   JSON.stringify(z.toJSONSchema(schema, { unrepresentable: 'any', io: 'input' })).length;
 // Named shapes come first. The generator otherwise describes a shape by its first use, and a shape
 // first used as "may be null" would then be nullable everywhere.
-const named = Object.values({ ...common, ...pilot })
+const named = Object.values(contracts)
   .filter((s) => typeof s?.meta === 'function' && s.meta()?.id)
   .map((schema) => ({ type: 'schema', schema, size: sizeOf(schema) }))
   // A shape is always smaller than one that contains it, so parts come before wholes.
