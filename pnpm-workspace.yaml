@@ -21,7 +21,7 @@ catalog:
   '@opentelemetry/sdk-trace': 3.2.0
   '@swc/core': 1.16.32
   '@testcontainers/postgresql': 12.2.4
-  '@types/node': 24.19.5
+  '@types/node': 26.6.12
   '@types/oidc-provider': 9.16.1
   '@types/nodemailer': 8.0.2
   '@types/pg': 8.23.1
