@@ -62,6 +62,9 @@ export const outbox = ops.table(
   ],
 );
 
+const DELIVERY_STATUS = ['sending', 'sent', 'skipped', 'failed', 'unknown'] as const;
+export type DeliveryStatus = (typeof DELIVERY_STATUS)[number];
+
 /** One row per intended message. The unique key stops a retry from sending twice. */
 export const delivery = ops.table(
   'delivery',
@@ -75,7 +78,7 @@ export const delivery = ops.table(
     channel: text('channel', { enum: ['email', 'push'] }).notNull(),
     topic: text('topic').notNull(),
     personId: uuid('person_id'),
-    status: text('status', { enum: ['sending', 'sent', 'skipped', 'failed', 'unknown'] }).notNull(),
+    status: text('status', { enum: DELIVERY_STATUS }).notNull(),
     reason: text('reason'),
     attempts: integer('attempts').notNull().default(0),
     updatedAt: at('updated_at').notNull(),

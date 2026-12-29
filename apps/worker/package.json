@@ -1,0 +1,27 @@
+{
+  "name": "@mosque/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node dist/main.js",
+    "dev": "node --env-file-if-exists=../../.env --watch dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mosque/db": "workspace:*",
+    "@mosque/domain": "workspace:*",
+    "@mosque/telemetry": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "nodemailer": "catalog:",
+    "pg-boss": "catalog:",
+    "pino": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "catalog:",
+    "@types/pg": "catalog:",
+    "pg": "catalog:",
+    "vitest": "catalog:"
+  }
+}

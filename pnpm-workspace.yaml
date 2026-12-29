@@ -12,15 +12,24 @@ catalog:
   '@nestjs/core': 12.7.6
   '@nestjs/platform-fastify': 12.7.6
   '@nestjs/testing': 12.7.6
+  '@opentelemetry/api': 1.10.0
+  '@opentelemetry/context-async-hooks': 3.2.0
+  '@opentelemetry/exporter-metrics-otlp-http': 0.303.0
+  '@opentelemetry/exporter-trace-otlp-http': 0.303.0
+  '@opentelemetry/resources': 3.2.0
+  '@opentelemetry/sdk-metrics': 3.2.0
+  '@opentelemetry/sdk-trace': 3.2.0
   '@swc/core': 1.16.32
   '@testcontainers/postgresql': 12.2.4
   '@types/node': 24.19.5
   '@types/oidc-provider': 9.16.1
+  '@types/nodemailer': 8.0.2
   '@types/pg': 8.23.1
   csv-parse: 7.0.3
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   fastify: 5.12.10
+  nodemailer: 11.4.1
   oidc-provider: 9.16.4
   openapi-fetch: 0.17.0
   openapi-typescript: 7.13.0

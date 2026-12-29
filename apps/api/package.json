@@ -14,6 +14,7 @@
     "@mosque/contracts": "workspace:*",
     "@mosque/db": "workspace:*",
     "@mosque/domain": "workspace:*",
+    "@mosque/telemetry": "workspace:*",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-fastify": "catalog:",

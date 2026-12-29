@@ -20,3 +20,6 @@ packages/db/.drift/
 .forge/atlas.json
 .forge/sandbox.json
 next-env.d.ts
+
+# Working copies made by coding tools
+.claude/worktrees/

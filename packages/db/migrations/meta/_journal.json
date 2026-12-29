@@ -92,6 +92,13 @@
       "when": 1798523745751,
       "tag": "0012_publication_chain",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798528094812,
+      "tag": "0013_worker_rules",
+      "breakpoints": true
     }
   ]
 }

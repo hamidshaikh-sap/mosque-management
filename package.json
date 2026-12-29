@@ -12,6 +12,7 @@
     "dev": "tsc -b && pnpm run \"/^dev:.*/\"",
     "dev:packages": "tsc -b --watch --preserveWatchOutput",
     "dev:api": "pnpm --filter @mosque/api dev",
+    "dev:worker": "pnpm --filter @mosque/worker dev",
     "dev:web": "pnpm --filter @mosque/web dev",
     "build": "tsc -b",
     "build:packages": "tsc -b",

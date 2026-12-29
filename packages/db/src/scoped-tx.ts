@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase, type NodePgTransaction } from 'drizzle-orm/node-postgres';
 import type { ExtractTablesWithRelations } from 'drizzle-orm';
-import pg from 'pg';
+import type pg from 'pg';
 import {
   isAllowed,
   STEP_UP_PERMISSIONS,
@@ -13,6 +13,7 @@ import {
   type Target,
 } from '@mosque/domain';
 import { AccessError } from './errors.js';
+import { openPool } from './pool.js';
 import { audit, idempotencyKey, outbox } from './schema/ops.js';
 import {
   moduleState,
@@ -89,7 +90,10 @@ export interface DatabaseOptions {
   now?: () => Date;
   poolSize?: number;
   onError?: (error: Error) => void;
+  /** Measures each transaction by the door it came through. */
+  timed?: Timed;
 }
+export type Timed = <T>(door: string, work: () => Promise<T>) => Promise<T>;
 
 /**
  * Every query in the API goes through one of these doors. Each door opens a
@@ -100,21 +104,22 @@ export class Database {
   private readonly publicPool: pg.Pool;
   private readonly root: NodePgDatabase<NoSchema>;
   private readonly publicRoot: NodePgDatabase<NoSchema>;
+  private readonly timed: Timed;
   readonly now: () => Date;
 
   constructor(options: DatabaseOptions) {
     const max = options.poolSize ?? 10;
-    this.pool = new pg.Pool({ connectionString: options.url, max, connectionTimeoutMillis: 5000 });
-    this.publicPool = new pg.Pool({
-      connectionString: options.publicUrl,
-      max,
-      connectionTimeoutMillis: 5000,
-    });
-    // A dropped idle connection must not end the process; the pool replaces it.
-    for (const pool of [this.pool, this.publicPool]) pool.on('error', (e) => options.onError?.(e));
+    const { onError } = options;
+    this.pool = openPool({ url: options.url, role: 'mosque_api', max, onError });
+    this.publicPool = openPool({ url: options.publicUrl, role: 'mosque_public', max, onError });
     this.root = drizzle(this.pool);
     this.publicRoot = drizzle(this.publicPool);
     this.now = options.now ?? (() => new Date());
+    this.timed = options.timed ?? ((_door, work) => work());
+  }
+
+  private transact<T>(door: string, fn: (db: Tx) => Promise<T>): Promise<T> {
+    return this.timed(door, () => this.root.transaction(fn));
   }
 
   async close(): Promise<void> {
@@ -127,7 +132,7 @@ export class Database {
 
   /** Published information only, through a role that cannot see anything else. */
   publicRead<T>(fn: (db: Tx) => Promise<T>): Promise<T> {
-    return this.publicRoot.transaction(fn, { accessMode: 'read only' });
+    return this.timed('public', () => this.publicRoot.transaction(fn, { accessMode: 'read only' }));
   }
 
   /** The signed-in person and their own live grants. */
@@ -135,7 +140,7 @@ export class Database {
     credential: Credential,
     fn: (tx: { db: Tx; actor: Actor; now: Date; grants: Grant[] }) => Promise<T>,
   ): Promise<T> {
-    return this.root.transaction(async (db) => {
+    return this.transact('person', async (db) => {
       const now = this.now();
       const actor = await this.authenticate(db, credential, now);
       const grants = await ownGrants(db, actor.personId);
@@ -151,7 +156,7 @@ export class Database {
     fn: (tx: SiteTx) => Promise<T>,
     module?: Module,
   ): Promise<T> {
-    return this.root.transaction(async (db) => {
+    return this.transact('site', async (db) => {
       const now = this.now();
       const actor = await this.authenticate(db, credential, now);
       requireStaff(credential, actor);
@@ -190,7 +195,7 @@ export class Database {
     module: Module,
     fn: (tx: SiteTx) => Promise<T>,
   ): Promise<T> {
-    return this.root.transaction(async (db) => {
+    return this.transact('self', async (db) => {
       const now = this.now();
       const actor = await this.authenticate(db, credential, now);
       await setContext(db, { scope: 'enter', mosqueId, actorId: actor.personId });
@@ -219,7 +224,7 @@ export class Database {
     permission: Permission,
     fn: (tx: WideTx & { orgId: string }) => Promise<T>,
   ): Promise<T> {
-    return this.root.transaction(async (db) => {
+    return this.transact('operator', async (db) => {
       const now = this.now();
       const actor = await this.authenticate(db, credential, now);
       requireStaff(credential, actor);
@@ -255,7 +260,7 @@ export class Database {
     permission: Permission,
     fn: (tx: WideTx) => Promise<T>,
   ): Promise<T> {
-    return this.root.transaction(async (db) => {
+    return this.transact('network', async (db) => {
       const now = this.now();
       const actor = await this.authenticate(db, credential, now);
       requireStaff(credential, actor);
@@ -281,7 +286,7 @@ export class Database {
     context: { credential: string; actorId?: string; invitationHash?: string | null },
     fn: (db: Tx) => Promise<T>,
   ): Promise<T> {
-    return this.root.transaction(async (db) => {
+    return this.transact('login', async (db) => {
       await setContext(db, { scope: 'login', ...context });
       return fn(db);
     });
@@ -413,7 +418,7 @@ async function holdSite(db: Tx, mosqueId: string, editing: boolean) {
     .for(editing ? 'no key update' : 'share');
 }
 
-async function requireOpenSite(db: Tx, mosqueId: string, readOnly: boolean) {
+export async function requireOpenSite(db: Tx, mosqueId: string, readOnly: boolean) {
   const [row] = await db
     .select({ site: mosque.status, org: organisation.status })
     .from(mosque)
@@ -424,7 +429,7 @@ async function requireOpenSite(db: Tx, mosqueId: string, readOnly: boolean) {
     throw new AccessError('suspended');
 }
 
-async function requireModule(db: Tx, mosqueId: string, module: Module) {
+export async function requireModule(db: Tx, mosqueId: string, module: Module) {
   const [row] = await db
     .select({ enabled: moduleState.enabled })
     .from(moduleState)

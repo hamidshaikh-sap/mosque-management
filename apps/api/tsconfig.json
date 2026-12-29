@@ -10,8 +10,17 @@
   },
   "include": ["src"],
   "references": [
-    { "path": "../../packages/domain" },
-    { "path": "../../packages/contracts" },
-    { "path": "../../packages/db" }
+    {
+      "path": "../../packages/domain"
+    },
+    {
+      "path": "../../packages/contracts"
+    },
+    {
+      "path": "../../packages/db"
+    },
+    {
+      "path": "../../packages/telemetry"
+    }
   ]
 }

@@ -234,8 +234,18 @@ describe('U4. isolation of the timetable tables', () => {
         (await as('mosque_api', context, `select 1 from ${table}`)).count,
         JSON.stringify(context),
       ).toBe(0);
-    for (const role of ['mosque_public', 'mosque_worker'] as const)
-      expect((await as(role, me(), `select 1 from ${table}`)).error, role).toBe('42501');
+    expect((await as('mosque_public', me(), `select 1 from ${table}`)).error).toBe('42501');
+    // The worker may see that a draft waits, so that it can tell a second person. Nothing more.
+    if (table === 'worship.draft') {
+      for (const column of ['day', 'note', 'rejection', 'issues', 'source_reference', '*'])
+        expect(
+          (await as('mosque_worker', me(), `select ${column} from ${table}`)).error,
+          column,
+        ).toBe('42501');
+      const seen = await as('mosque_worker', me(), `select mosque_id from ${table}`);
+      expect(new Set(seen.rows.map((r) => r.mosque_id))).toEqual(new Set([IDS.a1]));
+      expect((await as('mosque_worker', {}, `select mosque_id from ${table}`)).count).toBe(0);
+    } else expect((await as('mosque_worker', me(), `select 1 from ${table}`)).error).toBe('42501');
   });
   it('U4b a row for another site is refused in every table', async () => {
     for (const site of [
