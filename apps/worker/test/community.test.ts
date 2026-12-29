@@ -572,6 +572,14 @@ describe('an appointment', () => {
     expect(w.outgoing.map((m) => m.subject)).toEqual(['A reminder about your appointment']);
   });
 
+  it('taken within the last day is not repeated back to them', async () => {
+    w.setNow(new Date('2027-07-07T15:00:00+01:00'));
+    await take(await slotAt('2027-07-08T14:00:00+01:00'), 'ada');
+    await wants('bookings', ['ada']);
+    await round();
+    expect(told()).toEqual([]);
+  });
+
   it('and an event each stay silent while their own service is off', async () => {
     const slot = await slotAt('2027-07-08T14:00:00+01:00');
     await take(slot, 'ada');

@@ -143,9 +143,35 @@ describe('a room', () => {
     expect(await refusal(ask(hall, '12:00', '13:00'))).toBe('allowed');
     expect(await refusal(ask(hall, '09:00', '10:00'))).toBe('allowed');
     expect(await refusal(ask(other, '10:00', '12:00'))).toBe('allowed');
-    // A request that was declined holds nothing.
+    // A request that was declined holds nothing, and stays declined.
     await decide('caretaker', 'facilities:manage', first, 'declined');
+    expect(await refusal(decide('caretaker', 'facilities:manage', first, 'approved'))).toBe(
+      '23001',
+    );
     expect(await refusal(ask(hall, '10:00', '12:00'))).toBe('allowed');
+  });
+
+  it('is never approved by the request itself', async () => {
+    const roomId = await insertRoom(t.admin, 'a1', 'Prayer room');
+    const made = await as('caretaker', 'facilities:use', (tx) =>
+      tx.db
+        .insert(reservation)
+        .values({
+          orgId: tx.orgId,
+          mosqueId: tx.mosqueId,
+          roomId,
+          purpose: 'Example meeting',
+          startsAt: time('10:00'),
+          endsAt: time('11:00'),
+          status: 'approved',
+          askedBy: tx.actor.personId,
+          askedAt: NOW,
+          decidedBy: tx.actor.personId,
+          decidedAt: NOW,
+        })
+        .returning({ status: reservation.status }),
+    ).catch(() => 'refused');
+    expect(made).not.toEqual([{ status: 'approved' }]);
   });
 
   it('goes to one of many who ask at the same moment', async () => {
@@ -442,6 +468,28 @@ describe('an appointment', () => {
         .where(eq(appointment.slotId, at)),
     );
     expect(names).toEqual([{ name: 'Person member-5' }]);
+    // Someone who only goes to another mosque stays unknown here.
+    const elsewhere = await offer('14:00', '14:20', 'visit', 'b1');
+    await db.withSelf(cred('member-6'), IDS.b1, 'operations', (tx) =>
+      tx.db.insert(appointment).values({
+        orgId: tx.orgId,
+        mosqueId: tx.mosqueId,
+        slotId: elsewhere,
+        personId: tx.actor.personId,
+        people: 1,
+        status: 'booked',
+        bookedAt: NOW,
+        until: NOW,
+      }),
+    );
+    expect(
+      await as('coordinator', 'appointments:manage', (tx) =>
+        tx.db
+          .select()
+          .from(person)
+          .where(eq(person.id, id['member-6'] ?? '')),
+      ),
+    ).toEqual([]);
     for (const [who, permission] of [
       ['admin', 'reports:read'],
       ['coordinator', 'facilities:use'],
@@ -451,6 +499,24 @@ describe('an appointment', () => {
     expect(
       await refusal(
         as('coordinator', 'appointments:manage', (tx) => tx.db.update(slot).set({ taken: false })),
+      ),
+    ).toBe('42501');
+    // A time is free when it is offered: only an appointment takes it.
+    expect(
+      await refusal(
+        as('coordinator', 'appointments:manage', (tx) =>
+          tx.db.insert(slot).values({
+            orgId: tx.orgId,
+            mosqueId: tx.mosqueId,
+            kind: 'visit',
+            place: 'Example office',
+            startsAt: time('15:00'),
+            endsAt: time('15:20'),
+            taken: true,
+            createdBy: tx.actor.personId,
+            createdAt: NOW,
+          }),
+        ),
       ),
     ).toBe('42501');
   });
