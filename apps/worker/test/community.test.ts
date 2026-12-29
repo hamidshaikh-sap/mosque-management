@@ -87,12 +87,17 @@ const states = async (dateId: string) =>
       )
     ).map((r) => [r.name.replace('Person ', ''), r.status]),
   );
-const wants = async (topic: string, names: string[], channel = 'email') => {
+const wants = async (
+  topic: string,
+  names: string[],
+  channel = 'email',
+  site: 'a1' | 'b1' = 'a1',
+) => {
   for (const name of names)
     await q(
       `insert into registry.consent (org_id, person_id, topic, channel, wanted, source, changed_at, stop_token)
        values ($1,$2,$3,$4,true,'settings',now(),$5)`,
-      [siteOf('a1').orgId, id(name), topic, channel, `${name}-${topic}-${channel}`.padEnd(43, '_')],
+      [siteOf(site).orgId, id(name), topic, channel, `${name}-${topic}-${channel}`.padEnd(43, '_')],
     );
 };
 const stop = (name: string) =>
@@ -222,6 +227,16 @@ describe('a message', () => {
     await round();
     await round();
     expect(told()).toHaveLength(1);
+  });
+
+  it('follows the choice made with this operator, not with another one (C05)', async () => {
+    const d = await date({ capacity: 5 });
+    for (const name of ['ada', 'bilal']) await book(name, d);
+    await wants('bookings', ['ada']);
+    await wants('bookings', ['bilal'], 'email', 'b1');
+    await cancelDate(d);
+    await round();
+    expect(told()).toEqual(['ada']);
   });
 
   it('about a cancelled event says so once, and no reminder follows (C06)', async () => {
