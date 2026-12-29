@@ -46,6 +46,14 @@ describe('what a mail server can answer', () => {
     expect(await strict.send(email, 'k')).toBe('temporary');
     expect(smtp.messages).toEqual([]);
   });
+  it('lets a mail program stop personal messages in one step, and offers it nowhere else', async () => {
+    await mailer.send({ ...email, stopLink: 'https://example.org/stop/abc' }, 'k1');
+    await mailer.send(email, 'k2');
+    const [personal, staff] = smtp.messages.map((m) => m.text);
+    expect(personal).toMatch(/^List-Unsubscribe: <https:\/\/example\.org\/stop\/abc>$/im);
+    expect(personal).toMatch(/^List-Unsubscribe-Post: List-Unsubscribe=One-Click$/im);
+    expect(staff).not.toMatch(/List-Unsubscribe/i);
+  });
   it('gives a repeat the same message number, so a mail server can drop it', async () => {
     await mailer.send(email, 'event:1:2');
     await mailer.send(email, 'event:1:2');
@@ -66,6 +74,7 @@ describe('settings', () => {
   const good = {
     DATABASE_WORKER_URL: 'postgres://x/y?sslmode=verify-full',
     STAFF_ORIGIN: 'https://staff.example.org',
+    PUBLIC_ORIGIN: 'https://example.org',
     SMTP_URL: 'smtps://mail.example.org',
     MAIL_FROM: 'no-reply@example.org',
   };

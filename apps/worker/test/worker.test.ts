@@ -368,6 +368,8 @@ describe('the hourly round', () => {
     await q(`insert into ops.idempotency_key (org_id, mosque_id, actor_id, key, route, request_hash, created_at)
       values ('${IDS.orgA}','${IDS.a1}','${author}','old','r','h',now() - interval '3 days'), ('${IDS.orgA}','${IDS.a1}','${author}','new','r','h',now())`);
     expect(await w.worker.database.cleanUp()).toEqual({
+      bookings: 0,
+      helpers: 0,
       sessions: 1,
       signIns: 1,
       invitations: 1,

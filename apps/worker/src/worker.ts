@@ -1,14 +1,16 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { AccessError, WorkerDatabase, type EventTx } from '@mosque/db';
+import { AccessError, ROUNDS, WorkerDatabase, type EventTx } from '@mosque/db';
 import { Telemetry } from '@mosque/telemetry';
 import { sql } from 'drizzle-orm';
 import { fromDrizzle, PgBoss } from 'pg-boss';
 import type { Logger } from 'pino';
 import { z } from 'zod';
+import { communityRound, shiftGap } from './community.js';
 import type { Config } from './config.js';
 import { deliver, TryAgain, type Door, type Plan, type Tally } from './deliver.js';
 import type { Mailer } from './mail.js';
+import type { Pusher } from './push.js';
 import { draftRejected, draftSubmitted, timetableRunningOut } from './timetable.js';
 
 /** A job names a stored event and nothing else. The site always comes from that event. */
@@ -19,6 +21,7 @@ type Handler = (tx: EventTx, staffOrigin: string) => Promise<Plan | null>;
 const HANDLERS: Partial<Record<string, Handler>> = {
   'draft.submitted': draftSubmitted,
   'draft.rejected': draftRejected,
+  'shift.gap': shiftGap,
 };
 
 const RELAY_EVERY_MS = 1000;
@@ -30,6 +33,8 @@ export interface WorkerParts {
   config: Config;
   log: Logger;
   mailer: Mailer;
+  /** Null when browser messages are not set up. */
+  pusher?: Pusher | null;
   now?: () => Date;
   telemetry?: Telemetry;
 }
@@ -88,6 +93,10 @@ export class Worker {
       await this.run('maintenance', () => this.round());
     });
     await this.boss.schedule('maintenance', '17 * * * *', null, { tz: 'Europe/London' });
+    await this.boss.work(ROUNDS, { pollingIntervalSeconds: 5 }, async () => {
+      await this.run(ROUNDS, () => this.communityRounds());
+    });
+    await this.boss.schedule(ROUNDS, '* * * * *', null, { tz: 'Europe/London' });
     this.looping = this.loop();
     await new Promise<void>((done) =>
       this.server.listen(config.WORKER_PORT, config.WORKER_HOST, done),
@@ -191,6 +200,34 @@ export class Worker {
     }
     if (waiting > 0) throw new TryAgain(waiting);
     return { removed, failed };
+  }
+
+  /** Every minute: free places go to the next person, and messages that are due go out. */
+  async communityRounds(): Promise<Record<string, number>> {
+    const total: Record<string, number> = { failed: 0 };
+    for (const site of await this.database.sites('community')) {
+      if (this.stopping) break;
+      try {
+        const result = await communityRound(
+          {
+            database: this.database,
+            mailer: this.parts.mailer,
+            pusher: this.parts.pusher ?? null,
+            publicOrigin: this.parts.config.PUBLIC_ORIGIN,
+            settled: (topic, outcome) =>
+              this.telemetry.count('message.settled', { topic, outcome }),
+          },
+          site,
+        );
+        for (const [k, n] of Object.entries(result)) total[k] = (total[k] ?? 0) + n;
+      } catch (error) {
+        // One site's trouble must not stop the others. The next minute tries again.
+        if (isClosed(error)) continue;
+        total.failed = (total.failed ?? 0) + 1;
+        this.parts.log.error({ mosqueId: site.mosqueId, error: nameOf(error) }, 'round failed');
+      }
+    }
+    return total;
   }
 
   private async run(queue: string, work: () => Promise<unknown>): Promise<void> {

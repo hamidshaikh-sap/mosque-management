@@ -4,6 +4,8 @@ export interface Email {
   to: string;
   subject: string;
   text: string;
+  /** Where a mail program may end these messages by itself, in one step (RFC 8058). */
+  stopLink?: string;
 }
 /**
  * `temporary` and `refused` mean the message certainly did not leave. `unknown` means the
@@ -52,13 +54,21 @@ export function smtpMailer(options: { url: string; from: string; requireTLS: boo
     disableUrlAccess: true,
   });
   return {
-    async send(email, key) {
+    async send({ stopLink, ...email }, key) {
       try {
         await transport.sendMail({
           from: options.from,
           ...email,
           messageId: `<${key.replace(/[^a-z0-9.-]/gi, '.')}@${new URL(`http://${domainOf(options.from)}`).hostname}>`,
-          headers: { 'Auto-Submitted': 'auto-generated' },
+          headers: {
+            'Auto-Submitted': 'auto-generated',
+            ...(stopLink
+              ? {
+                  'List-Unsubscribe': `<${stopLink}>`,
+                  'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                }
+              : {}),
+          },
         });
         return 'sent';
       } catch (error) {

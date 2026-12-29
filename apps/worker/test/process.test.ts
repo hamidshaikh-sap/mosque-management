@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { ROUNDS } from '@mosque/db';
 import { startWorld, type World } from './harness.js';
 import { startSmtp } from './smtp.js';
 
@@ -29,6 +30,7 @@ function start() {
         NODE_ENV: 'test',
         DATABASE_WORKER_URL: w.t.url('mosque_worker'),
         STAFF_ORIGIN: 'http://staff.localhost:3000',
+        PUBLIC_ORIGIN: 'http://localhost:3000',
         SMTP_URL: smtp.url,
         MAIL_FROM: 'no-reply@example.org',
         WORKER_PORT: '0',
@@ -77,4 +79,17 @@ it('finishes the message under way when it is asked to stop', async () => {
   const [code] = (await once(child, 'exit')) as [number | null];
   expect(code).toBe(0);
   expect(await w.deliveries()).toMatchObject([{ status: 'sent' }]);
+}, 30_000);
+
+it('looks for due offers and messages every minute, one round at a time', async () => {
+  const jobs = () =>
+    w.t.admin
+      .query<{ state: string }>(`select state from jobs.job where name = 'community'`)
+      .then((r) => r.rows.map((j) => j.state));
+  expect(await w.worker.boss.send(ROUNDS)).toBeTruthy();
+  expect(await w.worker.boss.send(ROUNDS)).toBeNull();
+  start();
+  await expect.poll(jobs, { timeout: 15_000 }).toContain('completed');
+  const { rows } = await w.t.admin.query(`select cron from jobs.schedule where name = 'community'`);
+  expect(rows).toEqual([{ cron: '* * * * *' }]);
 }, 30_000);

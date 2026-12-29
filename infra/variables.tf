@@ -44,6 +44,15 @@ variable "mail_from" {
   type        = string
 }
 
+variable "push" {
+  description = "Messages to browsers. The key is public. The contact is an address (mailto: or https:) that a browser's push service can write to. Leave empty for email only."
+  type = object({
+    public_key = string
+    contact    = string
+  })
+  default = null
+}
+
 variable "alert_email" {
   description = "A shared mailbox that two people read. Alarms go there."
   type        = string

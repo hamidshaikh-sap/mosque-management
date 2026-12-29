@@ -12,6 +12,7 @@ import { mustResolve, ordinaryInput } from '@mosque/domain/testing';
 import { pino } from 'pino';
 import { readConfig } from '../src/config.js';
 import type { Email, Mailer, SendResult } from '../src/mail.js';
+import type { Pusher, PushResult } from '../src/push.js';
 import { Worker } from '../src/worker.js';
 
 export { IDS };
@@ -34,18 +35,28 @@ export async function startWorld(at: Date) {
     },
     close: () => undefined,
   };
+  const pushed: { endpoint: string; title: string; path: string; seconds: number }[] = [];
+  const phone: { send: (endpoint: string) => PushResult } = { send: () => 'sent' };
+  const pusher: Pusher = {
+    send({ endpoint }, body, seconds) {
+      pushed.push({ endpoint, ...body, seconds });
+      return Promise.resolve(phone.send(endpoint));
+    },
+  };
   const make = () =>
     new Worker({
       config: readConfig({
         NODE_ENV: 'test',
         DATABASE_WORKER_URL: t.url('mosque_worker'),
         STAFF_ORIGIN: 'http://staff.localhost:3000',
+        PUBLIC_ORIGIN: 'http://localhost:3000',
         SMTP_URL: 'smtp://127.0.0.1:1',
         MAIL_FROM: 'Example <no-reply@example.org>',
         WORKER_PORT: '0',
       }),
       log: pino({ level: 'info', base: null }, { write: (l: string) => void logs.push(l) }),
       mailer,
+      pusher,
       now: () => clock,
     });
   const worker = make();
@@ -66,6 +77,8 @@ export async function startWorld(at: Date) {
     logs,
     outgoing,
     post,
+    pushed,
+    phone,
     person,
     now: () => clock,
     setNow: (d: Date) => {

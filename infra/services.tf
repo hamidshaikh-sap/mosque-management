@@ -21,17 +21,21 @@ locals {
         OIDC_CLIENT_ID = var.identity.client_id
         OIDC_MFA_AMR   = var.identity.mfa_amr
         OIDC_MFA_ACR   = var.identity.mfa_acr
+        }, var.push == null ? {} : {
+        PUSH_PUBLIC_KEY = var.push.public_key
       })
       secrets = ["DATABASE_API_URL", "DATABASE_PUBLIC_URL", "OIDC_CLIENT_SECRET"]
     }
     # Two workers are safe: each event is claimed once.
     worker = {
       cpu = 256, memory = 512, copies = 2, port = 4001, health = "4001/healthz"
-      settings = merge(local.telemetry, {
-        STAFF_ORIGIN = local.origins.STAFF_ORIGIN
-        MAIL_FROM    = var.mail_from
+      settings = merge(local.origins, local.telemetry, {
+        MAIL_FROM = var.mail_from
+        }, var.push == null ? {} : {
+        PUSH_PUBLIC_KEY = var.push.public_key
+        PUSH_CONTACT    = var.push.contact
       })
-      secrets = ["DATABASE_WORKER_URL", "SMTP_URL"]
+      secrets = concat(["DATABASE_WORKER_URL", "SMTP_URL"], var.push == null ? [] : ["PUSH_PRIVATE_KEY"])
     }
     # Not a service. A person starts it for one command and it ends.
     migrate = {

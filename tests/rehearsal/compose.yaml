@@ -89,7 +89,7 @@ services:
     environment:
       # The local inbox has no certificate. Production refuses a mail server without one.
       NODE_ENV: test
-      STAFF_ORIGIN: https://staff.example.org
+      <<: *origins
       DATABASE_WORKER_URL: ${DATABASE_WORKER_URL}
       SMTP_URL: smtp://mail:1025
       MAIL_FROM: no-reply@example.org

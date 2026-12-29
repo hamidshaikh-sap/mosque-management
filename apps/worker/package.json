@@ -19,11 +19,13 @@
     "nodemailer": "catalog:",
     "pg-boss": "catalog:",
     "pino": "catalog:",
+    "web-push": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@types/nodemailer": "catalog:",
     "@types/pg": "catalog:",
+    "@types/web-push": "catalog:",
     "pg": "catalog:",
     "vitest": "catalog:"
   }
