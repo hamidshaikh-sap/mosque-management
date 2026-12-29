@@ -1,0 +1,160 @@
+{
+  "realm": "mosque",
+  "enabled": true,
+  "displayName": "Example Network (local)",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "sslRequired": "none",
+  "ssoSessionIdleTimeout": 1800,
+  "accessTokenLifespan": 300,
+  "clients": [
+    {
+      "clientId": "mosque-network",
+      "name": "Example Network",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/v1/auth/callback",
+        "http://staff.localhost:3000/v1/auth/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*##http://staff.localhost:3000/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "LOCAL ONLY: treat test accounts as two-factor",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "amr",
+            "claim.value": "[\"mfa\"]",
+            "jsonType.label": "JSON",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "username": "nadia",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "nadia@example.org",
+      "firstName": "Nadia",
+      "lastName": "Network",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOCAL_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "username": "omar",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "omar@example.org",
+      "firstName": "Omar",
+      "lastName": "Operator",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOCAL_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000003",
+      "username": "sara",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "sara@example.org",
+      "firstName": "Sara",
+      "lastName": "Site",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOCAL_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000004",
+      "username": "edris",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "edris@example.org",
+      "firstName": "Edris",
+      "lastName": "Editor",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOCAL_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000005",
+      "username": "rukhsana",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "rukhsana@example.org",
+      "firstName": "Rukhsana",
+      "lastName": "Reviewer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOCAL_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000006",
+      "username": "bilal",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "bilal@example.org",
+      "firstName": "Bilal",
+      "lastName": "Central",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOCAL_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000007",
+      "username": "maryam",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "maryam@example.org",
+      "firstName": "Maryam",
+      "lastName": "Member",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOCAL_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

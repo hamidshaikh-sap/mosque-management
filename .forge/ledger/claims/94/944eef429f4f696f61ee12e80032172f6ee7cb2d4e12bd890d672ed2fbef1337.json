@@ -1,0 +1,1 @@
+{"body":{"id":"D-0007","text":"The database decides a booking or a place in the queue when the row is added, and keeps the counts on the public copy of the date — one lock per date makes the last place go out once, and counter and online bookings cannot differ"},"kind":"decision","scope":{"level":"repo"},"v":1}

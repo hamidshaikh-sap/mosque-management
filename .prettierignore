@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+AGENTS.md
+CLAUDE.md
+.claude/
+.forge/
+.mcp.json
+.next/
+dist/
+packages/contracts/openapi.json
+packages/contracts/src/generated/
+packages/db/migrations/meta/
+playwright-report/
+test-results/

@@ -1,0 +1,19 @@
+# Send only sources to the build. Settings, history and local output never enter an image.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!tsconfig.base.json
+!apps
+!packages
+!tests/package.json
+**/node_modules
+**/dist
+**/.next
+**/test
+**/*.tsbuildinfo
+**/*.log
+**/.env
+**/.env.*
+packages/db/.drift

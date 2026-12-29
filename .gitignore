@@ -1,0 +1,34 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+infra/**/.terraform/
+infra/**/*.tfstate*
+# Never store real timetables, member, case or donor files here.
+/private/
+*.dump
+*.forge-bak-*
+packages/db/.drift/
+.forge/atlas.json
+.forge/sandbox.json
+next-env.d.ts
+
+# Working copies made by coding tools
+.claude/worktrees/
+tests/rehearsal/tls/
+
+# OpenTofu: local copies, state and real settings
+infra/.terraform/
+infra/.terraform.lock.hcl
+infra/*.tfstate*
+infra/*.tfvars
+infra/*.backend.hcl
+infra/*.plan

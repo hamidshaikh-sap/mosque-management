@@ -1,0 +1,1 @@
+{"body":{"id":"D-0005","text":"Keep hosting secrets in Parameter Store and fetch the database certificates by checksum at build time — no value passes through code or state, and a changed certificate file stops the build"},"kind":"decision","scope":{"level":"repo"},"v":1}

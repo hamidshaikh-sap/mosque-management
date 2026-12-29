@@ -1,0 +1,1 @@
+{"body":{"id":"D-0001","text":"Handwritten offline worker instead of Serwist — it keeps only pages a visitor saved and never caches /v1, so a library's rules would have to be switched off (docs/decisions/0007)"},"kind":"decision","scope":{"level":"repo"},"v":1}

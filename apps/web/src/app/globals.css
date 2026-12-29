@@ -1,0 +1,187 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/lora';
+@import '@fontsource-variable/noto-naskh-arabic';
+@import '@fontsource-variable/noto-nastaliq-urdu';
+@import '@fontsource-variable/noto-sans-bengali';
+
+@theme {
+  --color-pine: #0a3f36;
+  --color-leaf: #0b5c48;
+  --color-cream: #fafaf4;
+  --color-paper: #f1f0e2;
+  --color-line: #cfcdb4;
+  --color-gold: #d3ae5b;
+  --color-gold-ink: #7a5a10;
+  --color-ink: #14261f;
+  --color-quiet: #4d5f57;
+  --color-alert: #9c2f1f;
+  --color-alert-paper: #fbeae6;
+  --font-body: 'DM Sans Variable', 'Noto Sans Bengali Variable', sans-serif;
+  --font-head: 'Lora Variable', 'Noto Sans Bengali Variable', serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    /* The visitor's own browser text size stays in charge; this only adds to it. */
+    font-size: 106.25%;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  html[data-text='large'] {
+    font-size: 137.5%;
+  }
+  /*
+   * Arabic script needs its own faces and more room between lines. These match the element that
+   * names a language, not everything inside it, so headings below keep their own face.
+   */
+  [lang='ar'] {
+    --font-body: 'Noto Naskh Arabic Variable', 'DM Sans Variable', serif;
+    --font-head: 'Noto Naskh Arabic Variable', 'Lora Variable', serif;
+    font-family: var(--font-body);
+    line-height: 1.75;
+  }
+  [lang='ur'] {
+    --font-body: 'Noto Nastaliq Urdu Variable', 'DM Sans Variable', serif;
+    --font-head: 'Noto Nastaliq Urdu Variable', 'Lora Variable', serif;
+    font-family: var(--font-body);
+    line-height: 2.2;
+  }
+  [lang='en'] {
+    --font-body: 'DM Sans Variable', sans-serif;
+    --font-head: 'Lora Variable', serif;
+    font-family: var(--font-body);
+    line-height: 1.5;
+  }
+  /* A field reached with the keyboard must not hide behind the bar with the way out. */
+  html:has(.leave-bar) {
+    scroll-padding-top: 5rem;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-head);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  :is(h1, h2, h3) [lang] {
+    font-family: var(--font-head);
+  }
+  a {
+    color: var(--color-leaf);
+    text-underline-offset: 0.2em;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold-ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .on-pine a {
+    color: var(--color-cream);
+  }
+  .on-pine :focus-visible {
+    outline-color: var(--color-gold);
+  }
+  button {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* A time keeps one direction, one width per digit and one face in every language. */
+  .clock {
+    direction: ltr;
+    unicode-bidi: isolate;
+    /* Lora has digits of one width, which DM Sans lacks, and a plain zero that is never an eight. */
+    font-family: 'Lora Variable', serif;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+  }
+  .clock-head {
+    line-height: 1;
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--color-leaf);
+    border-radius: 0.375rem;
+    background: var(--color-cream);
+    color: var(--color-leaf);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .button:hover {
+    background: var(--color-paper);
+  }
+  .button-main {
+    background: var(--color-leaf);
+    color: var(--color-cream);
+  }
+  .button-main:hover {
+    background: var(--color-pine);
+  }
+  .button-danger {
+    border-color: var(--color-alert);
+    color: var(--color-alert);
+  }
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--color-quiet);
+    border-radius: 0.375rem;
+    background: white;
+    color: var(--color-ink);
+  }
+  .field[aria-invalid='true'] {
+    border: 2px solid var(--color-alert);
+  }
+
+  /*
+   * A page opened from this device's store may be hours old. An inline script marks it before
+   * the first paint, and its times stay hidden until the live rules have run.
+   */
+  .old-note {
+    display: none;
+  }
+  html[data-old] .old-note {
+    display: block;
+  }
+  html[data-old] [data-times] {
+    display: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  html {
+    background: white;
+    font-size: 11pt;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

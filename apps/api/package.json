@@ -1,0 +1,52 @@
+{
+  "name": "@mosque/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "start": "node dist/main.js",
+    "dev": "node --env-file-if-exists=../../.env --watch dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cookie": "catalog:",
+    "@fastify/rate-limit": "catalog:",
+    "@mosque/contracts": "workspace:*",
+    "@mosque/db": "workspace:*",
+    "@mosque/domain": "workspace:*",
+    "@mosque/telemetry": "workspace:*",
+    "@nestjs/common": "catalog:",
+    "@nestjs/core": "catalog:",
+    "@nestjs/platform-fastify": "catalog:",
+    "csv-parse": "catalog:",
+    "drizzle-orm": "catalog:",
+    "fastify": "catalog:",
+    "openid-client": "catalog:",
+    "pino": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@swc/core": "catalog:",
+    "oidc-provider": "catalog:",
+    "pg": "catalog:",
+    "@types/pg": "catalog:",
+    "unplugin-swc": "catalog:",
+    "vitest": "catalog:",
+    "@types/oidc-provider": "catalog:"
+  },
+  "exports": {
+    "./app": {
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    }
+  }
+}

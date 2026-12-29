@@ -1,0 +1,38 @@
+{
+  "name": "@mosque/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "openapi.json"
+  ],
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./languages": {
+      "source": "./src/languages.ts",
+      "types": "./dist/languages.d.ts",
+      "default": "./dist/languages.js"
+    }
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check": "node scripts/generate.mjs --check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mosque/domain": "workspace:*",
+    "openapi-fetch": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@asteasolutions/zod-to-openapi": "catalog:",
+    "openapi-typescript": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,1 @@
+{"body":{"id":"D-0003","text":"Questions before a final step use the browser's own dialog element, not a component library — it keeps focus and Escape correct and adds no style tags that the security policy blocks"},"kind":"decision","scope":{"level":"repo"},"v":1}

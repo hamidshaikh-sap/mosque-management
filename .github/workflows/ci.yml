@@ -1,0 +1,105 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  static:
+    name: Format, types, lint, boundaries, contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: pnpm check:format
+      - run: pnpm check:types
+      - run: pnpm check:lint
+      - run: pnpm check:boundaries
+      - run: pnpm check:contract
+      - run: pnpm check:migrations
+  test:
+    name: Unit and PostgreSQL tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: pnpm test
+  browser:
+    name: Browser and accessibility tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: pnpm --filter @mosque/tests exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+  security:
+    name: Dependencies and secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc }
+      - run: corepack enable && pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm audit --prod --audit-level high
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner
+  release:
+    name: Release images, recovery drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - name: Build the images
+        run: for t in web api worker migrate; do docker build --target $t -t mosque-$t:local .; done
+      - name: Each image can read the database certificates it carries
+        run: |
+          for t in web api worker migrate; do
+            docker run --rm mosque-$t:local node -e "process.exit(require('tls').getCACertificates('extra').length ? 0 : 1)"
+          done
+      - name: Start them with production settings
+        run: node run.ts up && node run.ts smoke && node run.ts journey
+        working-directory: tests/rehearsal
+      - name: Lose data and bring it back
+        run: node run.ts drill && node run.ts smoke
+        working-directory: tests/rehearsal
+      - name: Short load
+        run: node run.ts load -e DURATION=1m
+        working-directory: tests/rehearsal
+      - name: What the programs said
+        if: failure()
+        run: docker compose logs --no-color --tail 100
+        working-directory: tests/rehearsal
+  infrastructure:
+    name: Infrastructure code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TOFU: docker run --rm -v ${{ github.workspace }}/infra:/infra ghcr.io/opentofu/opentofu:1.11 -chdir=/infra
+    steps:
+      - uses: actions/checkout@v6
+      - run: $TOFU fmt -check -diff
+      - run: $TOFU init -backend=false -input=false
+      - run: $TOFU validate

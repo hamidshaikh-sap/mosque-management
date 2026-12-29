@@ -1,0 +1,111 @@
+# The release images on this machine, with production settings and fictional data.
+# Used to rehearse load, rollback and recovery. Never a real service. See docs/runbooks/rehearsal.md.
+name: mosque-rehearsal
+x-app: &app
+  volumes: ['./tls/server.crt:/etc/ssl/database-ca.pem:ro']
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+x-origins: &origins
+  PUBLIC_ORIGIN: https://times.example.org
+  STAFF_ORIGIN: https://staff.example.org
+x-owner: &owner
+  NODE_ENV: test
+  # run.ts makes these addresses with a random password and keeps them in .env, outside Git.
+  DATABASE_ADMIN_URL: ${DATABASE_ADMIN_URL}
+  DATABASE_OWNER_URL: ${DATABASE_OWNER_URL}
+  DATABASE_API_URL: ${DATABASE_API_URL}
+  DATABASE_WORKER_URL: ${DATABASE_WORKER_URL}
+  DATABASE_PUBLIC_URL: ${DATABASE_PUBLIC_URL}
+  RESTORE_COPY_URL: ${RESTORE_COPY_URL}
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    command:
+      - sh
+      - -c
+      - install -o postgres -m 600 /tls/server.key /tmp/server.key && exec docker-entrypoint.sh postgres
+        -c ssl=on -c ssl_cert_file=/tls/server.crt -c ssl_key_file=/tmp/server.key
+    ports: ['127.0.0.1:5439:5432']
+    volumes: ['data:/var/lib/postgresql', './tls:/tls:ro']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  # A separate server that holds a restored backup during a recovery drill.
+  copy:
+    image: postgres:18-alpine
+    profiles: [drill]
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    command:
+      - sh
+      - -c
+      - install -o postgres -m 600 /tls/server.key /tmp/server.key && exec docker-entrypoint.sh postgres
+        -c ssl=on -c ssl_cert_file=/tls/server.crt -c ssl_key_file=/tmp/server.key
+    volumes: ['./tls:/tls:ro']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  # One-off commands: bootstrap, migrate, seed, restore-site, after-restore.
+  database:
+    <<: *app
+    image: mosque-migrate:${TAG:-local}
+    profiles: [once]
+    environment: *owner
+    depends_on: { postgres: { condition: service_healthy } }
+  api:
+    <<: *app
+    image: mosque-api:${APP_TAG:-local}
+    deploy: { replicas: 2 }
+    environment:
+      <<: *origins
+      LOG_LEVEL: ${LOG_LEVEL:-warn}
+      DATABASE_API_URL: ${DATABASE_API_URL}
+      DATABASE_PUBLIC_URL: ${DATABASE_PUBLIC_URL}
+      TRUST_PROXY: 172.30.77.0/24
+      OIDC_ISSUER: https://identity.example.org
+      OIDC_CLIENT_ID: rehearsal
+      OIDC_CLIENT_SECRET: ${DB_PASSWORD}
+      OIDC_MFA_AMR: mfa
+    depends_on: { postgres: { condition: service_healthy } }
+  web:
+    <<: *app
+    image: mosque-web:${APP_TAG:-local}
+    deploy: { replicas: 2 }
+    environment:
+      <<: *origins
+      API_INTERNAL_URL: http://api:4000
+    depends_on: { api: { condition: service_healthy } }
+  worker:
+    <<: *app
+    image: mosque-worker:${APP_TAG:-local}
+    environment:
+      # The local inbox has no certificate. Production refuses a mail server without one.
+      NODE_ENV: test
+      <<: *origins
+      DATABASE_WORKER_URL: ${DATABASE_WORKER_URL}
+      SMTP_URL: smtp://mail:1025
+      MAIL_FROM: no-reply@example.org
+    depends_on: { postgres: { condition: service_healthy } }
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ['127.0.0.1:8029:8025']
+  # Stands in for the managed load balancer, which ends HTTPS and names the visitor's address.
+  balancer:
+    image: nginx:1.29-alpine
+    ports: ['127.0.0.1:8090:8080']
+    volumes: ['./balancer.conf:/etc/nginx/conf.d/default.conf:ro']
+    depends_on: { web: { condition: service_healthy } }
+
+networks:
+  default:
+    ipam: { config: [{ subnet: 172.30.77.0/24 }] }
+volumes:
+  data:
