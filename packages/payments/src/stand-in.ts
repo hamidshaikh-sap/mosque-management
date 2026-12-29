@@ -109,24 +109,25 @@ export async function startStandIn(options: StandInOptions) {
     return row;
   };
 
-  /** Post one message, signed as the company does. It answers with the status it got back. */
-  async function send(
-    account: string,
-    event: StandInEvent,
-    o: { secret?: string; body?: string; at?: number; url?: string } = {},
-  ): Promise<number> {
-    const url = o.url ?? options.notify;
-    if (!url) return 0;
+  /** One message as the company signs it: the exact bytes, and the header over them. */
+  function sign(account: string, event: StandInEvent, o: { secret?: string; at?: number } = {}) {
     const body = JSON.stringify(event);
     const signature = Stripe.webhooks.generateTestHeaderString({
       payload: body,
       secret: o.secret ?? find(account).webhook,
       timestamp: o.at ?? Math.floor(Date.now() / 1000),
     });
+    return { body, signature };
+  }
+  /** Post one message. It answers with the status it got back. */
+  async function send(account: string, event: StandInEvent): Promise<number> {
+    const url = options.notify;
+    if (!url) return 0;
+    const { body, signature } = sign(account, event);
     const response = await fetch(url.replace('{account}', account), {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'stripe-signature': signature },
-      body: o.body ?? body,
+      body,
     });
     return response.status;
   }
@@ -235,8 +236,10 @@ export async function startStandIn(options: StandInOptions) {
     return row;
   }
   async function failDeposit(account: string, row: Row, o: { quiet?: boolean } = {}) {
+    const a = find(account);
     row.status = 'failed';
-    return tell(find(account), 'payout.failed', row, o.quiet);
+    move(a, Number(row.amount), 0, 'payout_reversal', { id: row.id, object: 'payout' });
+    return tell(a, 'payout.failed', row, o.quiet);
   }
 
   const server = createServer((request, response) => {
@@ -394,6 +397,7 @@ export async function startStandIn(options: StandInOptions) {
     adjust,
     deposit,
     failDeposit,
+    sign,
     send,
     tell: (account: string, type: string, object: Row, quiet?: boolean) =>
       tell(find(account), type, object, quiet),

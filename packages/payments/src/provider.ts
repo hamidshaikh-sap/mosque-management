@@ -232,6 +232,9 @@ function sourceOf(t: Stripe.BalanceTransaction): string {
       return `dispute:${about.id}`;
     case 'dispute_reversal':
       return `dispute_won:${about.id}`;
+    // The bank did not take a deposit, so its money is in this one.
+    case 'payout_reversal':
+      return `deposit_failed:${about.id}`;
     default:
       return own;
   }

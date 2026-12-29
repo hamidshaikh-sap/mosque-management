@@ -115,25 +115,8 @@ describe('a message', () => {
     const gift = GIFT.replace(/1$/, String((gifts += 1) % 10));
     const page = await provider.openPage(request({ gift }));
     const event = await company.pay(page.ref, { quiet: true });
-    let caught: { body: Buffer; signature: string } | undefined;
-    const { createServer } = await import('node:http');
-    const server = createServer((req, res) => {
-      const parts: Buffer[] = [];
-      req.on('data', (c: Buffer) => parts.push(c));
-      req.on('end', () => {
-        caught = {
-          body: Buffer.concat(parts),
-          signature: String(req.headers['stripe-signature']),
-        };
-        res.end();
-      });
-    });
-    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-    const { port } = server.address() as { port: number };
-    await company.send(ACCOUNT, event, { ...o, url: `http://127.0.0.1:${String(port)}` });
-    server.close();
-    if (!caught) throw new Error('nothing arrived');
-    return caught;
+    const { body, signature } = company.sign(ACCOUNT, event, o);
+    return { body: Buffer.from(o.body ?? body), signature };
   };
 
   it('is kept as a few facts, with nobody’s name in them', async () => {
@@ -298,6 +281,17 @@ describe('a deposit', () => {
       ['other_adjustment', -1_500, 0, `item:${fee.id}`],
     ]);
     expect(items.reduce((n, i) => n + i.pence - i.feePence, 0)).toBe(payout.amount);
+  });
+  it('that the bank refused comes back inside the next one', async () => {
+    const page = await provider.openPage(request());
+    await company.pay(page.ref);
+    const first = await company.deposit(ACCOUNT);
+    await company.failDeposit(ACCOUNT, first);
+    const second = await company.deposit(ACCOUNT);
+    expect(second.amount).toBe(first.amount);
+    expect((await provider.depositItems(second.id)).items).toMatchObject([
+      { pence: first.amount, feePence: 0, source: `deposit_failed:${first.id}` },
+    ]);
   });
 });
 
