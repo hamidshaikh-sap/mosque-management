@@ -877,5 +877,18 @@ describe('what staff hear about it', () => {
     w.outgoing.length = 0;
     await w.worker.round();
     expect(mails().map((m) => m.to.split('@')[0])).toEqual(['both', 'tre']);
+    // A list that never adds up cannot be answered, so nobody is asked about it for ever.
+    for (const [days, asked] of [
+      [29, ['both', 'tre']],
+      [31, []],
+    ] as const) {
+      w.setNow(new Date(START.getTime() + days * DAY + HOUR));
+      w.outgoing.length = 0;
+      await w.worker.round();
+      expect(
+        mails().map((m) => m.to.split('@')[0]),
+        String(days),
+      ).toEqual(asked);
+    }
   });
 });
