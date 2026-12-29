@@ -20,12 +20,14 @@ import {
   enableModule,
   IDS,
   insertEvent,
+  insertFacilities,
   insertGrant,
   insertNetwork,
   insertPerson,
   insertPublishedDay,
   insertSession,
   insertShift,
+  insertSlot,
   siteOf,
   type EventFixture,
 } from '@mosque/db/testing';
@@ -179,6 +181,11 @@ async function startWorld() {
     },
     /** A mosque with events and shifts switched on, as after a recorded decision. */
     community: (site: SiteKey) => enableModule(t.admin, site, 'community', approver),
+    /** The same for rooms, equipment, repairs and appointments. */
+    operations: (site: SiteKey) => enableModule(t.admin, site, 'operations', approver),
+    facilities: (site: SiteKey) => insertFacilities(t.admin, site, author),
+    slot: (site: SiteKey, slot: Parameters<typeof insertSlot>[2]) =>
+      insertSlot(t.admin, site, slot, author),
     event: (site: SiteKey, event: EventFixture) =>
       insertEvent(t.admin, site, event, { author, approver }),
     shift: (site: SiteKey, shift: Parameters<typeof insertShift>[2]) =>

@@ -116,6 +116,66 @@ test('screenshots of events and shifts', async ({ world, page, browser }) => {
   await shoot(staff, 'staff-shifts', `${site}/shifts`);
 });
 
+test('screenshots of rooms and appointments', async ({ world, page, browser }) => {
+  const at = '2027-07-05T09:00:00Z';
+  await sameClock(world, page, at);
+  await world.operations('a1');
+  await world.facilities('a1');
+  for (const hour of ['09', '11', '12'])
+    for (const day of ['20', '22'])
+      await world.slot('a1', {
+        startsAt: `2027-07-${day}T${hour}:00:00Z`,
+        endsAt: `2027-07-${day}T${hour}:20:00Z`,
+        kind: 'nikah',
+      });
+  await world.member(page.context(), 'Maryam Member');
+  const shoot = async (p: Page, name: string, path?: string) => {
+    if (path) await p.goto(path);
+    await expect(p.getByText('Loading…')).toHaveCount(0);
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  };
+  const choose = async () => {
+    await page.goto('/m/example-north/appointments');
+    await page.locator('main input[name=kind]').first().check();
+    await page.locator('main input[name=time]').nth(1).check();
+  };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await choose();
+  await shoot(page, 'appointments-phone');
+  await page.context().addCookies([{ name: 'lang', value: 'ur', url: world.publicOrigin }]);
+  await choose();
+  await shoot(page, 'appointments-ur');
+  await page.context().addCookies([{ name: 'lang', value: 'en', url: world.publicOrigin }]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await choose();
+  await page.getByRole('button', { name: 'Take this time' }).click();
+  await expect(page.getByRole('heading', { name: 'The time is yours.' })).toBeVisible();
+  await shoot(page, 'appointments-taken-desk');
+  await shoot(page, 'appointments-account-desk', '/account?at=example-north');
+
+  const token = await world.person('Hafsa Everything', [
+    { role: 'site_admin', at: 'a1' },
+    { role: 'coordinator', at: 'a1' },
+    { role: 'caretaker', at: 'a1' },
+  ]);
+  const site = `/sites/${IDS.a1}`;
+  for (const [size, viewport] of [
+    ['desk', { width: 1280, height: 800 }],
+    ['phone', { width: 390, height: 844 }],
+  ] as const) {
+    const staff = await colleague(world, browser, token, at, { viewport, deviceScaleFactor: 2 });
+    await staff.goto(site);
+    await staff.getByRole('link', { name: 'Sign in' }).click();
+    await expect(staff.getByText('Hafsa Everything').first()).toBeVisible();
+    for (const path of ['rooms', 'equipment', 'repairs', 'appointments', 'report'])
+      await shoot(staff, `staff-${path}-${size}`, `${site}/${path}`);
+    await staff.goto(`${site}/rooms`);
+    await staff.getByRole('button', { name: /Close for a time/ }).click();
+    await shoot(staff, `staff-rooms-close-${size}`);
+  }
+});
+
 test('screenshots of the staff workspace', async ({ world, browser }) => {
   const noon = '2027-07-09T11:00:00Z';
   world.setNow(noon);

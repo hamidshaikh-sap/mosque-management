@@ -27,6 +27,8 @@ const PAGES = [
   '/m/nobody',
   '/m/example-north/volunteer',
   '/m/example-west/volunteer',
+  '/m/example-north/appointments',
+  '/m/example-west/appointments',
   '/account',
   '/account?at=example-north',
   '/sign-in?problem=expired',
@@ -45,6 +47,7 @@ async function ready(world: World, page: Page, language: string, text = 'normal'
   });
   await world.notice('a1', { title: 'Book sale', body: 'After Asr in the side hall.' });
   await world.community('a1');
+  await world.operations('a1');
   const [open, full] = [
     await world.event('a1', { startDate: '2027-07-14', title: 'Example class for beginners' }),
     await world.event('a1', { startDate: '2027-07-15', title: 'Example lecture', capacity: null }),

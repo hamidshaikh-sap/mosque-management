@@ -21,6 +21,11 @@ const PAGES = [
   `${SITE}/events`,
   `${SITE}/bookings`,
   `${SITE}/shifts`,
+  `${SITE}/rooms`,
+  `${SITE}/equipment`,
+  `${SITE}/repairs`,
+  `${SITE}/appointments`,
+  `${SITE}/report`,
   `${SITE}/record`,
   `/operators/${IDS.orgA}`,
   '/network',
@@ -35,6 +40,8 @@ async function everything(world: World, browser: Browser, options = {}) {
   await world.publish('a1', fridayInput());
   await world.notice('a1', { title: 'Book sale', body: 'After Asr in the side hall.' });
   await world.community('a1');
+  await world.operations('a1');
+  await world.facilities('a1');
   await world.event('a1', {
     startDate: '2027-07-14',
     title: 'Example class',
@@ -49,6 +56,7 @@ async function everything(world: World, browser: Browser, options = {}) {
     { role: 'content_editor', at: 'a1' },
     { role: 'content_approver', at: 'a1' },
     { role: 'coordinator', at: 'a1' },
+    { role: 'caretaker', at: 'a1' },
   ]);
   const page = await colleague(world, browser, token, AT_TWO, options);
   const faults = watch(page);
@@ -90,6 +98,17 @@ test('every staff page passes the automatic accessibility rules', async ({ world
   await page.goto(`${SITE}/shifts`);
   await page.getByRole('button', { name: 'Ask for help' }).click();
   await check('asking for help');
+  await page.goto(`${SITE}/rooms`);
+  await page.getByRole('button', { name: 'Close for a time : Example hall' }).click();
+  await page.getByRole('button', { name: 'Close the room' }).click();
+  await expect(page.getByText('Fill this in.').first()).toBeVisible();
+  await check('closing a room with problems');
+  await page.goto(`${SITE}/repairs`);
+  await page.getByRole('button', { name: 'Report something' }).click();
+  await check('reporting a repair');
+  await page.goto(`${SITE}/appointments`);
+  await page.getByRole('button', { name: 'Offer times' }).click();
+  await check('offering times');
   await page.goto(`${SITE}/events`);
   await page.getByRole('button', { name: 'Prepare an event' }).click();
   await page.getByLabel('Every week').check();
