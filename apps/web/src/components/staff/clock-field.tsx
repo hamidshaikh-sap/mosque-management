@@ -1,7 +1,13 @@
 'use client';
-import type { FieldValues, Path, PathValue, UseFormReturn } from 'react-hook-form';
+import {
+  get,
+  type FieldValues,
+  type Path,
+  type PathValue,
+  type UseFormReturn,
+} from 'react-hook-form';
 import { offsetsFor, tidyTime } from '@/lib/day-form';
-import { SelectField, TextField } from './kit';
+import { DateField, SelectField, TextField } from './kit';
 
 /** A time as people write it. Where the clocks go back it asks which of the two is meant. */
 export function ClockField<Typed extends FieldValues, Sent>({
@@ -48,6 +54,52 @@ export function ClockField<Typed extends FieldValues, Sent>({
           <option value={offsets[1]}>Second, winter time (+00:00)</option>
         </SelectField>
       )}
+    </>
+  );
+}
+
+/** A date and a time that belong together: the fields `date` and `time`, or `from.date` and so on. */
+export function WhenFields<Typed extends FieldValues, Sent>({
+  form,
+  at = '',
+  dateLabel = 'Date',
+  timeLabel = 'Starts at (UK time)',
+  optional = false,
+}: {
+  form: UseFormReturn<Typed, unknown, Sent>;
+  at?: '' | 'from.' | 'until.';
+  dateLabel?: string;
+  timeLabel?: string;
+  optional?: boolean;
+}) {
+  const [dateName, timeName] = [`${at}date` as Path<Typed>, `${at}time` as Path<Typed>];
+  const [date, time] = form.watch([dateName, timeName]) as [string, string];
+  const { errors } = form.formState;
+  // A missing time is reported on the box, a wrong one on the part of it that is wrong.
+  const wrong: { message?: string; time?: { message?: string } } | undefined = get(
+    errors,
+    timeName,
+  );
+  const wrongDate: { message?: string } | undefined = get(errors, dateName);
+  return (
+    <>
+      <DateField
+        label={dateLabel}
+        chosen={date}
+        optional={optional}
+        {...form.register(dateName)}
+        error={wrongDate?.message}
+      />
+      <div>
+        <ClockField
+          form={form}
+          name={timeName}
+          date={date}
+          value={time}
+          label={timeLabel}
+          error={wrong?.message ?? wrong?.time?.message}
+        />
+      </div>
     </>
   );
 }

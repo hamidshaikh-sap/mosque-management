@@ -34,6 +34,21 @@ export function spanText(from: string, until: string): string {
 }
 export const today = () => localDateAt(Date.now(), UK_ZONE);
 
+const monthName = new Intl.DateTimeFormat('en-GB', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+/** July 2027 */
+export const monthText = (month: string) => monthName.format(noon(`${month}-01`));
+/** The last twelve months that are over in the UK, newest first, such as `2027-06`. */
+export function endedMonths(now = Date.now()): string[] {
+  const [year = 0, month = 0] = localDateAt(now, UK_ZONE).split('-').map(Number);
+  return Array.from({ length: 12 }, (_, i) =>
+    new Date(Date.UTC(year, month - 2 - i, 1)).toISOString().slice(0, 7),
+  );
+}
+
 /** "Until 31 July" means until that day is over. */
 export function endOfDate(date: string): string | undefined {
   if (!isLocalDate(date)) return undefined;

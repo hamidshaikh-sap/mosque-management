@@ -124,6 +124,14 @@ function ProfileForm({ profile, refresh }: { profile: Profile; refresh: unknown[
           {...form.register('visit.urgentContact')}
           error={errors.visit?.urgentContact?.message}
         />
+        <AreaField
+          label="Office hours"
+          optional
+          hint="When somebody answers the office phone, and what to do at other times."
+          maxLength={300}
+          {...form.register('visit.officeHours')}
+          error={errors.visit?.officeHours?.message}
+        />
       </Panel>
       <Panel title="Facilities">
         <p className="mb-3 text-quiet">

@@ -173,7 +173,9 @@
       "urgent": "Urgent, including a funeral (janazah)",
       "address": "Address",
       "map": "Open in a map",
-      "operator": "Run by {name}"
+      "operator": "Run by {name}",
+      "hours": "Office hours",
+      "appointments": "Choose a time to see the imam or the office"
     },
     "saved": {
       "title": "Saved on this device",
@@ -282,6 +284,43 @@
         "cancelled": "The mosque cancelled this shift"
       }
     },
+    "appointments": {
+      "title": "Appointments",
+      "intro": "Choose a free time. We do not ask why you come.",
+      "funeral": "For a funeral (janazah), call now",
+      "funeralHelp": "You do not need this page or an account.",
+      "call": "Or call the office",
+      "signIn": "Sign in to choose a time",
+      "kindTitle": "What would you like?",
+      "kind": {
+        "nikah": "Plan a nikah",
+        "imam": "Speak with the imam",
+        "visit": "Visit the mosque"
+      },
+      "nikahHelp": "This is a meeting to plan the nikah. It does not register a marriage. Bring documents only when the office asks for them, and never send them here.",
+      "timeTitle": "Choose a time",
+      "none": "No time is free at the moment. Call the office to ask.",
+      "more": "Show later times",
+      "people": "How many people come?",
+      "phone": "Phone number (optional)",
+      "phoneHelp": "The office calls only if your time has to change.",
+      "phoneWrong": "Use digits and spaces, such as 01632 960001.",
+      "take": "Take this time",
+      "taken": "The time is yours.",
+      "yours": "See your page",
+      "sees": "Only the office sees your name and number.",
+      "at": "{time}, {place}",
+      "count": "{count, plural, one {1 person} other {# people}}",
+      "status": {
+        "booked": "You have this time",
+        "cancelled": "You gave this time back",
+        "released": "The mosque can no longer keep this time"
+      },
+      "give": "Give the time back",
+      "giveTitle": "Give this time back?",
+      "giveHelp": "Someone else can have it at once.",
+      "giveYes": "Yes, give it back"
+    },
     "account": {
       "title": "Your page",
       "signIn": "Sign in to see this page",
@@ -291,6 +330,7 @@
       "noBookings": "You have no bookings.",
       "shifts": "Your shifts",
       "noShifts": "You have no shifts.",
+      "appointments": "Your appointments",
       "find": "See events",
       "older": "Show older ones",
       "messages": "Messages you want",
@@ -298,7 +338,7 @@
       "from": "From {name}",
       "noOperator": "Open the events of your mosque and come here from there to choose messages.",
       "topic": {
-        "bookings": "Your bookings: reminders, changes and free places",
+        "bookings": "Your bookings and appointments: reminders, changes and free places",
         "shifts": "Your shifts: answers and reminders",
         "cover": "When a helper is missing",
         "corrections": "When a time for today or tomorrow is corrected"
@@ -351,6 +391,9 @@
       "not_found": "This is no longer available here.",
       "csrf": "This page was open for a long time. Nothing was changed. Try once more.",
       "rate_limited": "Too many requests. Wait a minute and try again.",
+      "time_gone": "This time is no longer offered.",
+      "time_taken": "Someone else took this time. Choose another one.",
+      "one_each": "You already have a time for this. Give it back first if you need another one.",
       "other": "That did not work and nothing was changed. Try again, or call the mosque office."
     }
   }

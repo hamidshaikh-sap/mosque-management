@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { localClockAt, localDateAt } from '@mosque/domain';
 import {
-  chooseMessages,
   eventDateQuery,
   eventsKey,
   messagesQuery,
@@ -17,6 +16,7 @@ import {
 } from '@/lib/community';
 import { longDate, ltr } from '@/lib/format';
 import { api, ask, useDecisionKey, useWrite } from '@/lib/staff-api';
+import { hears, useMailChoice } from './mail-choice';
 import { Ask, Fresh, Loading, SignedIn, Trouble } from './member';
 
 interface Props {
@@ -89,20 +89,11 @@ function BookForm({ slug, date }: { slug: string; date: EventDate }) {
   const locale = useLocale();
   const id = useId();
   const keyFor = useDecisionKey();
-  const messages = useQuery(messagesQuery(slug));
+  const mail = useMailChoice(slug);
   const [seats, setSeats] = useState(1);
-  const [mail, setMail] = useState(false);
-  const operator = messages.data?.operator;
   const book = useWrite(
     async (queue: boolean) => {
-      // First, so that a booking never exists without the messages that were asked for with it.
-      if (mail && operator)
-        await chooseMessages({
-          orgId: operator.orgId,
-          topic: 'bookings',
-          channel: 'email',
-          wanted: true,
-        });
+      await mail.save();
       const body = { slug, dateId: date.id, seats, queue };
       return ask(
         api.POST('/v1/me/bookings', {
@@ -140,24 +131,7 @@ function BookForm({ slug, date }: { slug: string; date: EventDate }) {
           </option>
         ))}
       </select>
-      {operator && !hears(messages.data) && (
-        <div className="mt-4 flex min-h-11 items-start gap-3">
-          <input
-            id={`${id}-mail`}
-            type="checkbox"
-            checked={mail}
-            onChange={(e) => setMail(e.target.checked)}
-            aria-describedby={`${id}-mail-help`}
-            className="mt-1 size-5 shrink-0 accent-leaf"
-          />
-          <div>
-            <label htmlFor={`${id}-mail`}>{t('mail', { name: operator.name })}</label>
-            <p id={`${id}-mail-help`} className="text-sm text-quiet">
-              {t('mailHelp')}
-            </p>
-          </div>
-        </div>
-      )}
+      {mail.field}
       {!fits && !book.error && <p className="mt-4">{t('fullHelp')}</p>}
       <Trouble error={book.error} />
       <button
@@ -172,17 +146,6 @@ function BookForm({ slug, date }: { slug: string; date: EventDate }) {
   );
 }
 const isFull = (error: unknown) => (error as { code?: string } | null)?.code === 'full';
-const hears = (
-  messages:
-    | {
-        items: { topic: string; wanted: boolean; orgId: string }[];
-        operator: { orgId: string } | null;
-      }
-    | undefined,
-) =>
-  messages?.items.some(
-    (m) => m.topic === 'bookings' && m.wanted && m.orgId === messages.operator?.orgId,
-  ) ?? false;
 
 /** One booking and what its owner can do with it now. */
 export function OwnBooking({

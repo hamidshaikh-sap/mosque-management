@@ -8,6 +8,7 @@ import { api, ask, type Shape } from './staff-api';
 export type EventDate = Shape<'EventDate'>;
 export type Booking = Shape<'Booking'>;
 export type MyShift = Shape<'MyShift'>;
+export type MyAppointment = Shape<'MyAppointment'>;
 export type MessageChoice = Shape<'MessageChoice'>;
 
 /** Everything about the signed-in visitor starts with this word. */
@@ -101,6 +102,26 @@ export const openShiftsQuery = (slug: string) =>
         }),
       ),
     ...paged,
+  });
+
+export const myAppointmentsQuery = infiniteQueryOptions({
+  queryKey: [...MINE, 'appointments'],
+  queryFn: ({ pageParam }) =>
+    ask(api.GET('/v1/me/appointments', { params: { query: { limit: 20, ...cursor(pageParam) } } })),
+  ...paged,
+});
+
+export const openTimesQuery = (slug: string, kind: Shape<'AppointmentKind'>) =>
+  infiniteQueryOptions({
+    queryKey: [...MINE, 'appointments', 'free', slug, kind],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/me/mosques/{slug}/appointment-times', {
+          params: { path: { slug }, query: { kind, limit: 20, ...cursor(pageParam) } },
+        }),
+      ),
+    ...paged,
+    ...fresh,
   });
 
 export const messagesQuery = (slug: string | null) =>

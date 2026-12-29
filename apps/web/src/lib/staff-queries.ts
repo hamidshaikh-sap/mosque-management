@@ -129,6 +129,81 @@ export const shiftsQuery = (mosqueId: string) =>
     ...paged,
   });
 
+/** Rooms, equipment, repairs and appointments. A closed room changes its bookings too. */
+export const operationsKey = (mosqueId: string) => ['operations', mosqueId];
+export const roomsQuery = (mosqueId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...operationsKey(mosqueId), 'rooms'],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/rooms', {
+          params: { path: { mosqueId }, query: from(pageParam) },
+        }),
+      ),
+    ...paged,
+  });
+export const roomBookingsQuery = (mosqueId: string, clashes: boolean) =>
+  infiniteQueryOptions({
+    queryKey: [...operationsKey(mosqueId), 'room-bookings', clashes],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/room-bookings', {
+          params: {
+            path: { mosqueId },
+            query: { ...from(pageParam), clashes: clashes ? 'true' : 'false' },
+          },
+        }),
+      ),
+    ...paged,
+  });
+export const itemsQuery = (mosqueId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...operationsKey(mosqueId), 'equipment'],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/equipment', {
+          params: { path: { mosqueId }, query: from(pageParam) },
+        }),
+      ),
+    ...paged,
+  });
+export const repairsQuery = (mosqueId: string, closed: boolean) =>
+  infiniteQueryOptions({
+    queryKey: [...operationsKey(mosqueId), 'repairs', closed],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/repairs', {
+          params: {
+            path: { mosqueId },
+            query: { ...from(pageParam), closed: closed ? 'true' : 'false' },
+          },
+        }),
+      ),
+    ...paged,
+  });
+export const timesQuery = (mosqueId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...operationsKey(mosqueId), 'times'],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/appointment-times', {
+          params: { path: { mosqueId }, query: from(pageParam) },
+        }),
+      ),
+    refetchInterval: 60_000,
+    ...paged,
+  });
+export const reportQuery = (mosqueId: string, month: string) =>
+  queryOptions({
+    queryKey: [...operationsKey(mosqueId), 'report', month],
+    queryFn: () =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/reports/{month}', {
+          params: { path: { mosqueId, month } },
+        }),
+      ),
+  });
+
 export const operatorsKey = ['operators'];
 export const operatorsQuery = queryOptions({
   queryKey: operatorsKey,

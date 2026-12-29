@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   dateText,
+  endedMonths,
   endOfDate,
   lastDateBefore,
   momentOf,
   momentText,
+  monthText,
   pickerValue,
 } from '@/lib/staff-time';
 
@@ -22,6 +24,14 @@ describe('dates and times for staff', () => {
     expect(endOfDate('2027-02-30')).toBeUndefined();
     for (const d of ['2027-07-31', '2027-12-31', '2027-10-31'])
       expect(lastDateBefore(endOfDate(d) ?? '')).toBe(d);
+  });
+  it('lists the last twelve months that are over in the UK', () => {
+    // 1 July has begun at 23:00 UTC on 30 June, because of summer time.
+    expect(endedMonths(Date.parse('2027-06-30T22:59:59Z'))[0]).toBe('2027-05');
+    expect(endedMonths(Date.parse('2027-06-30T23:00:00Z'))[0]).toBe('2027-06');
+    const months = endedMonths(Date.parse('2027-01-15T12:00:00Z'));
+    expect([months[0], months[11], months.length]).toEqual(['2026-12', '2026-01', 12]);
+    expect(monthText('2026-12')).toBe('December 2026');
   });
   it('reads the picker as UK time and refuses a time that is missing or happens twice', () => {
     expect(momentOf('2027-07-09T14:30')).toEqual({ instant: '2027-07-09T13:30:00Z' });

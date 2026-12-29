@@ -287,6 +287,29 @@ export function Submit({ busy, children, ...rest }: { busy: boolean } & Componen
   );
 }
 
+/** The end of a form that opened on the page: what went wrong, the button that sends, and a way out. */
+export function Buttons({
+  act,
+  send,
+  onDone,
+}: {
+  act: string;
+  send: { error: unknown; isPending: boolean };
+  onDone: () => void;
+}) {
+  return (
+    <>
+      <Refusal error={send.error} />
+      <div className="mt-3 flex flex-wrap gap-3">
+        <Submit busy={send.isPending}>{act}</Submit>
+        <button type="button" className="button" onClick={onDone}>
+          Go back
+        </button>
+      </div>
+    </>
+  );
+}
+
 /** Asks before something that cannot be undone, and says what will happen. */
 export const Confirm = (
   props: Omit<ComponentProps<typeof AskFirst>, 'back' | 'working' | 'problem'>,

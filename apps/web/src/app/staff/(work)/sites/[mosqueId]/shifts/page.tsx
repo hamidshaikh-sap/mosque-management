@@ -2,11 +2,10 @@
 import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ShiftInput } from '@mosque/contracts';
-import { ClockField } from '@/components/staff/clock-field';
+import { WhenFields } from '@/components/staff/clock-field';
 import {
   AreaField,
   Confirm,
-  DateField,
   Empty,
   Loaded,
   More,
@@ -226,9 +225,6 @@ function NewShift({ onDone }: { onDone: () => void }) {
     },
   );
   const { errors } = form.formState;
-  const [date, clock] = form.watch(['date', 'time']);
-  // A missing time is reported on the box, a wrong one on the part of it that is wrong.
-  const time = errors.time as { message?: string; time?: { message?: string } } | undefined;
   return (
     <Panel title="Ask for help">
       <form noValidate onSubmit={(e) => void form.handleSubmit((b) => send.mutate(b))(e)}>
@@ -253,22 +249,7 @@ function NewShift({ onDone }: { onDone: () => void }) {
           error={errors.meet?.message}
         />
         <div className="flex flex-wrap gap-x-6">
-          <DateField
-            label="Date"
-            chosen={date}
-            {...form.register('date')}
-            error={errors.date?.message}
-          />
-          <div>
-            <ClockField
-              form={form}
-              name="time"
-              date={date}
-              value={clock}
-              label="Starts at (UK time)"
-              error={time?.message ?? time?.time?.message}
-            />
-          </div>
+          <WhenFields form={form} />
           <TextField
             label="Length in minutes"
             inputMode="numeric"

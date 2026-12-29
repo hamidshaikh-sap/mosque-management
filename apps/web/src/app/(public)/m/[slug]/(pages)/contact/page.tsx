@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Sheet } from '@/components/public/chrome';
+import { PhoneLink } from '@/components/public/phone';
 import { loadSite } from '@/lib/server-api';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -8,11 +9,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { site } = await loadSite((await params).slug);
   return { title: `${(await getTranslations('contact'))('title')}, ${site.name}` };
 }
-const Phone = ({ number }: { number: string }) => (
-  <a href={`tel:${number.replace(/[^\d+]/g, '')}`} className="clock text-2xl font-semibold">
-    {number}
-  </a>
-);
 
 export default async function ContactPage({ params }: Props) {
   const { site } = await loadSite((await params).slug);
@@ -24,12 +20,23 @@ export default async function ContactPage({ params }: Props) {
         {site.visit.urgentContact && (
           <section className="border-s-4 border-alert bg-alert-paper px-4 py-3">
             <h2 className="text-xl">{t('urgent')}</h2>
-            <Phone number={site.visit.urgentContact} />
+            <PhoneLink number={site.visit.urgentContact} />
           </section>
         )}
         <section>
           <h2 className="text-xl">{t('office')}</h2>
-          <Phone number={site.phone} />
+          <PhoneLink number={site.phone} />
+          {site.visit.officeHours && (
+            <p className="mt-1 whitespace-pre-line">
+              <span className="font-semibold">{t('hours')}:</span>{' '}
+              <bdi>{site.visit.officeHours}</bdi>
+            </p>
+          )}
+          {site.services.includes('operations') && (
+            <a className="button mt-3" href={`/m/${site.slug}/appointments`}>
+              {t('appointments')}
+            </a>
+          )}
         </section>
         <section>
           <h2 className="text-xl">{t('address')}</h2>

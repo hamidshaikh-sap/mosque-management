@@ -8,6 +8,7 @@ import {
   chooseMessages,
   messagesQuery,
   MINE,
+  myAppointmentsQuery,
   myBookingsQuery,
   myShiftsQuery,
   useNow,
@@ -16,6 +17,7 @@ import {
 import { longDate, ltr } from '@/lib/format';
 import { allowPush, pushState, stopPush, type PushState } from '@/lib/push';
 import { api, ask, useWrite, type Me } from '@/lib/staff-api';
+import { OwnAppointment } from './appointment-board';
 import { OwnBooking } from './booking-panel';
 import { Fresh, Loading, ShowMore, SignedIn, Trouble } from './member';
 import { OneShift } from './shift-board';
@@ -54,6 +56,7 @@ function Page({ me, slug }: { me: Me; slug: string | null }) {
       <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
         <div className="grid content-start gap-10">
           <Bookings />
+          <Appointments />
           <Shifts />
         </div>
         <div className="grid content-start gap-10">
@@ -117,6 +120,29 @@ function Bookings() {
         })}
       </ul>
       <ShowMore query={list}>{t('account.older')}</ShowMore>
+    </section>
+  );
+}
+
+/** Many mosques offer none, so this part appears only for somebody who has one. */
+function Appointments() {
+  const t = useTranslations('account');
+  const now = useNow();
+  const list = useInfiniteQuery(myAppointmentsQuery);
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  if (!items.length && !list.error) return null;
+  return (
+    <section>
+      <h2 className="mb-3 text-2xl">{t('appointments')}</h2>
+      <Trouble error={list.error} />
+      <ul className="divide-y divide-line border-line [&:not(:empty)]:border-y">
+        {items.map((a) => (
+          <li key={a.id} className="py-4">
+            <OwnAppointment appointment={a} zone={UK_ZONE} now={now} />
+          </li>
+        ))}
+      </ul>
+      <ShowMore query={list}>{t('older')}</ShowMore>
     </section>
   );
 }
