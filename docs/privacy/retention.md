@@ -6,17 +6,19 @@ These are working defaults, not legal advice. Each operator confirms or changes 
 
 The worker clears these every hour. The database refuses to delete a record sooner, even if the worker's clock or code is wrong.
 
-| Record                              | Personal data                                                      | Removed                                           |
-| ----------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------- |
-| Sessions                            | Which person, and when they signed in                              | 1 day after the session ends                      |
-| Unfinished sign-ins                 | None                                                               | 1 day after they expire                           |
-| Invitations                         | Invited email address                                              | 90 days after use, cancelling or expiry           |
-| Saved answers for repeated requests | May include staff names                                            | 2 days                                            |
-| Events already handed to the worker | Record numbers only                                                | 30 days                                           |
-| Record of messages                  | Which person, topic and result; never the text                     | 180 days                                          |
-| Bookings, waiting list and shifts   | Which person, or the name and number a caller gave                 | 90 days after the event or shift. The totals stay |
-| Appointments                        | Which person, or the name and number a caller gave. Never a reason | 90 days after the time. That it was taken stays   |
-| Equipment on loan                   | Who borrowed it, and their number                                  | 90 days after it came back. Until then it stays   |
+| Record                              | Personal data                                                                               | Removed                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Sessions                            | Which person, and when they signed in                                                       | 1 day after the session ends                      |
+| Unfinished sign-ins                 | None                                                                                        | 1 day after they expire                           |
+| Invitations                         | Invited email address                                                                       | 90 days after use, cancelling or expiry           |
+| Saved answers for repeated requests | May include staff names                                                                     | 2 days                                            |
+| Events already handed to the worker | Record numbers only                                                                         | 30 days                                           |
+| Record of messages                  | Which person, topic and result; never the text                                              | 180 days                                          |
+| Bookings, waiting list and shifts   | Which person, or the name and number a caller gave                                          | 90 days after the event or shift. The totals stay |
+| Appointments                        | Which person, or the name and number a caller gave. Never a reason                          | 90 days after the time. That it was taken stays   |
+| Equipment on loan                   | Who borrowed it, and their number                                                           | 90 days after it came back. Until then it stays   |
+| Children's records                  | Name, who may collect the child, guardians and their numbers, classes, attendance and notes | 1 year after the child leaves the last class      |
+| Codes for linking a guardian        | Which person asked                                                                          | 1 day after the code ends                         |
 
 These stay until an operator decides otherwise:
 
@@ -32,7 +34,17 @@ These stay until an operator decides otherwise:
 
 ## In backups
 
-The [example hosting](../../infra) keeps backups for 35 days. Something erased today is still inside them until then. The list `ops.erased` names each erased record by number, and the restore tool leaves those records out, so an old backup does not bring them back.
+The [example hosting](../../infra) keeps backups for 35 days. Something erased today is still inside them until then. A record erased on request is written on the list `ops.erased` by its number, and the restore tool leaves it out, so an old backup does not bring it back. A record that was only too old comes back with a backup and is cleared again within the hour.
+
+## When somebody asks
+
+The operator decides, and first checks whether a law or an open concern means the record must stay. Then:
+
+1. End the record in the staff workspace: let the child leave the class, cancel the booking or the appointment, take the item back.
+2. Someone with administrator access looks first, which changes nothing: `node dist/cli.js erase example-north education.child/<number>`. For a child, the number is the last part of the address of their page.
+3. If the counts are right, run it again with `--apply`, and note the date and the number in the privacy request log. After a full restore this log says what to erase again.
+
+It knows children, bookings, shifts, appointments and loans. It does not yet erase a whole account, a sentence inside a staff note, or a name in the record of approvals. Those need a person who knows the database, and the operator's decision in writing.
 
 ## In logs and measurements
 

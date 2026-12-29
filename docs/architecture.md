@@ -73,6 +73,10 @@ The database decides, one request at a time for each date, and keeps the counts 
 
 An exclusion rule in the database refuses two bookings of one room that overlap, and a request counts as a booking until someone answers it. A closed room takes no new booking and keeps those it had. The monthly review reads counts, hides every group of one to nine people, and is never stored ([decision 0009](decisions/0009-rooms-appointments-and-totals.md)).
 
+## Opening a child's record
+
+The database asks for a live reason on each request: a teaching assignment for that class, or a guardian link to that child, that has neither ended nor run out. No role opens every child by itself except the safeguarding lead of that mosque. The worker can erase a child's record a year after they leave, and can read nothing else there ([decision 0010](decisions/0010-children-guardians-and-classes.md)).
+
 ## Public answers
 
 Public pages carry an `ETag` made from the answer itself and `Cache-Control: public, no-cache`: a cache may keep a copy but must ask before each use, so a correction is never hidden. Directory answers move with the clock and can hold a searched district, so they are not stored. A withdrawn day or an expired source answers 410, a day nobody approved answers 404, and neither is stored.

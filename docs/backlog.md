@@ -83,10 +83,10 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 
 | Item | What it is                                         | Check that proves it                               | State |
 | ---- | -------------------------------------------------- | -------------------------------------------------- | ----- |
-| E01  | Verified guardian links with expiry and revocation | Ending a link removes access at once               | Open  |
-| E02  | Classes, enrolment and assigned teachers           | There is no child directory                        | Open  |
-| E03  | Attendance                                         | Only assigned teachers and linked guardians see it | Open  |
-| E04  | Private progress notes shared with guardians       | A teacher's private note never reaches a guardian  | Open  |
+| E01  | Verified guardian links with expiry and revocation | Ending a link removes access at once               | Built |
+| E02  | Classes, enrolment and assigned teachers           | There is no child directory                        | Built |
+| E03  | Attendance                                         | Only assigned teachers and linked guardians see it | Built |
+| E04  | Private progress notes shared with guardians       | A teacher's private note never reaches a guardian  | Built |
 
 ## Private care
 

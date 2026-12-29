@@ -16,3 +16,4 @@ Append-only — supersede an old choice with a NEW entry (`forge decide`), never
 - **D-0012** (2026-12-29): Closing a room marks its bookings and cancels none — a person decides who moves, and the mark is worked out from the closure so it cannot go stale
 - **D-0013** (2026-12-29): No funeral kind and no reason field exist for appointments — a family in need calls, and what is never asked cannot leak
 - **D-0014** (2026-12-29): The monthly review is worked out on opening, only for months that ended, with groups of one to nine hidden together with their total — nothing about one person can be read or subtracted
+- **D-0015** (2026-12-29): Guardian links are always listed even when the checker's name cannot be read — a hidden link is access nobody can end
