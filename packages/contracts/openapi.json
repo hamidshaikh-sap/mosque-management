@@ -732,6 +732,7 @@
           "content:read",
           "content:draft",
           "content:approve",
+          "content:withdraw",
           "participation:manage",
           "shifts:manage",
           "facilities:use",
@@ -2247,6 +2248,9 @@
                 "body": {
                   "type": "string"
                 },
+                "version": {
+                  "type": "integer"
+                },
                 "status": {
                   "type": "string",
                   "enum": [
@@ -2256,14 +2260,20 @@
                 },
                 "mine": {
                   "type": "boolean"
+                },
+                "outdated": {
+                  "type": "boolean",
+                  "description": "The English text changed after this translation was written."
                 }
               },
               "required": [
                 "language",
                 "title",
                 "body",
+                "version",
                 "status",
-                "mine"
+                "mine",
+                "outdated"
               ],
               "additionalProperties": false
             }
@@ -2335,11 +2345,31 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 2000
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The version you started from. 0 when this language has no text yet."
           }
         },
         "required": [
           "title",
-          "body"
+          "body",
+          "from"
+        ],
+        "additionalProperties": false
+      },
+      "NoticeApproval": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version you read."
+          }
+        },
+        "required": [
+          "version"
         ],
         "additionalProperties": false
       }
@@ -2480,6 +2510,9 @@
               }
             }
           },
+          "304": {
+            "description": "Unchanged"
+          },
           "default": {
             "description": "Problem",
             "content": {
@@ -2597,6 +2630,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "Unchanged"
           },
           "default": {
             "description": "Problem",
@@ -4624,6 +4660,17 @@
             "required": true,
             "name": "mosqueId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A new random value for each decision. Reuse it only to retry the same request."
+            },
+            "required": true,
+            "description": "A new random value for each decision. Reuse it only to retry the same request.",
+            "name": "idempotency-key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -4665,7 +4712,7 @@
         "tags": [
           "Notices"
         ],
-        "summary": "Draft a translation",
+        "summary": "Write or correct one language before it is approved",
         "security": [
           {
             "staffSession": [],
@@ -4774,6 +4821,16 @@
             "in": "path"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeApproval"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",

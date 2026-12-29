@@ -60,7 +60,12 @@ const BODIES: Record<string, unknown> = {
     validUntil: later,
     owner: 'Office',
   },
-  'put /v1/mosques/{mosqueId}/notices/{noticeId}/texts/{language}': { title: 'T', body: 'B' },
+  'put /v1/mosques/{mosqueId}/notices/{noticeId}/texts/{language}': {
+    title: 'T',
+    body: 'B',
+    from: 0,
+  },
+  'post /v1/mosques/{mosqueId}/notices/{noticeId}/texts/{language}/approval': { version: 1 },
 };
 const NO_BODY = new Set([
   'delete /v1/mosques/{mosqueId}/grants/{grantId}',
@@ -69,7 +74,6 @@ const NO_BODY = new Set([
   'delete /v1/operators/{orgId}/invitations/{invitationId}',
   'delete /v1/network/operators/{orgId}/grants/{grantId}',
   'delete /v1/network/operators/{orgId}/invitations/{invitationId}',
-  'post /v1/mosques/{mosqueId}/notices/{noticeId}/texts/{language}/approval',
   'post /v1/mosques/{mosqueId}/notices/{noticeId}/withdrawal',
 ]);
 const key = (r: Route) => `${r.method} ${r.path}`;

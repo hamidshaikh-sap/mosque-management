@@ -427,7 +427,13 @@ export const NoticeInput = z
   })
   .meta({ id: 'NoticeInput' });
 export const TranslationInput = z
-  .strictObject({ title: text(120), body: text(2000) })
+  .strictObject({
+    title: text(120),
+    body: text(2000),
+    from: z.number().int().min(0).meta({
+      description: 'The version you started from. 0 when this language has no text yet.',
+    }),
+  })
   .meta({ id: 'TranslationInput' });
 export const Notice = z
   .strictObject({
@@ -444,8 +450,12 @@ export const Notice = z
         language: Language,
         title: z.string(),
         body: z.string(),
+        version: z.number().int(),
         status: z.enum(['draft', 'approved']),
         mine: z.boolean(),
+        outdated: z.boolean().meta({
+          description: 'The English text changed after this translation was written.',
+        }),
       }),
     ),
   })
@@ -483,7 +493,7 @@ export const pilotRoutes = {
     access: 'public',
     summary: 'Visit information for one mosque',
     params: params({ slug: Slug }),
-    responses: { 200: ok(PublicSite) },
+    responses: { 200: ok(PublicSite), 304: { description: 'Unchanged' } },
   }),
   getPublicDay: route({
     method: 'get',
@@ -503,7 +513,10 @@ export const pilotRoutes = {
     summary: 'Approved notices that are valid now',
     params: params({ slug: Slug }),
     query: z.strictObject({ language: Language.default('en') }),
-    responses: { 200: ok(z.strictObject({ items: z.array(PublicNotice) })) },
+    responses: {
+      200: ok(z.strictObject({ items: z.array(PublicNotice) })),
+      304: { description: 'Unchanged' },
+    },
   }),
 
   login: route({
@@ -852,6 +865,7 @@ export const pilotRoutes = {
     access: 'staff',
     summary: 'Draft an English notice',
     params: Site,
+    headers: IdempotencyHeader,
     body: NoticeInput,
     responses: { 201: ok(Notice) },
   }),
@@ -860,7 +874,7 @@ export const pilotRoutes = {
     path: '/v1/mosques/{mosqueId}/notices/{noticeId}/texts/{language}',
     tag: 'Notices',
     access: 'staff',
-    summary: 'Draft a translation',
+    summary: 'Write or correct one language before it is approved',
     params: params({ mosqueId: Id, noticeId: Id, language: Language }),
     body: TranslationInput,
     responses: { 200: ok(Notice) },
@@ -872,6 +886,11 @@ export const pilotRoutes = {
     access: 'staff',
     summary: 'Approve another person’s text and publish it',
     params: params({ mosqueId: Id, noticeId: Id, language: Language }),
+    body: z
+      .strictObject({
+        version: z.number().int().min(1).meta({ description: 'The version you read.' }),
+      })
+      .meta({ id: 'NoticeApproval' }),
     responses: { 200: ok(Notice) },
   }),
   withdrawNotice: route({

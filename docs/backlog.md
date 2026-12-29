@@ -31,7 +31,7 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | B07  | CSV import with gaps, duplicates and clock changes reported | No time is invented; every problem names its line | Built |
 | B08  | Immutable drafts with an exact difference                   | Editing a submitted draft is impossible           | Built |
 | B09  | Two-person publication with `If-Match` and idempotency      | Two simultaneous approvals give one winner        | Built |
-| B10  | Corrections and withdrawal                                  | Withdrawn days clear from connected screens       | Built |
+| B10  | Corrections and withdrawal                                  | Withdrawn days clear from connected screens       | Open  |
 | N05  | Independent schedules for each site                         | Publishing at one site changes nothing at another | Built |
 | N06  | Network view of publication health without site records     | Support sees status, never drafts                 | Built |
 

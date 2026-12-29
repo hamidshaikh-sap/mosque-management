@@ -26,6 +26,10 @@ import { guardRequest, hostOf } from './http/session.js';
 import { IdentityController } from './identity/identity.controller.js';
 import { IdentityService } from './identity/identity.service.js';
 import { OidcProvider } from './identity/oidc.js';
+import { ContentController } from './content/content.controller.js';
+import { ContentService } from './content/content.service.js';
+import { PublicController } from './public/public.controller.js';
+import { PublicService } from './public/public.service.js';
 import { AccessService } from './registry/access.service.js';
 import { NetworkService } from './registry/network.service.js';
 import { RegistryController } from './registry/registry.controller.js';
@@ -42,7 +46,14 @@ export class AppModule implements OnApplicationShutdown {
   static with(config: Config, database: Database): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, IdentityController, RegistryController, WorshipController],
+      controllers: [
+        HealthController,
+        PublicController,
+        IdentityController,
+        RegistryController,
+        WorshipController,
+        ContentController,
+      ],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: Database, useValue: database },
@@ -52,6 +63,8 @@ export class AppModule implements OnApplicationShutdown {
         NetworkService,
         SiteService,
         WorshipService,
+        ContentService,
+        PublicService,
       ],
     };
   }

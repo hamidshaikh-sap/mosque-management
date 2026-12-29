@@ -57,6 +57,8 @@ export const PERMISSIONS = {
   'content:read': ['content_editor', 'content_approver'],
   'content:draft': ['content_editor'],
   'content:approve': ['content_approver'],
+  // Taking a notice down is quick on purpose: either role may do it alone.
+  'content:withdraw': ['content_editor', 'content_approver'],
   'participation:manage': ['coordinator'],
   'shifts:manage': ['coordinator'],
   'facilities:use': ['caretaker', 'coordinator'],

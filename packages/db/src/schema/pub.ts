@@ -1,6 +1,7 @@
 import {
   boolean,
   date,
+  index,
   integer,
   jsonb,
   pgSchema,
@@ -53,4 +54,27 @@ export const day = pub.table(
     publishedAt: at('published_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.mosqueId, t.localDate] })],
+);
+
+/** Only approved text inside a notice that has not been withdrawn. Validity is checked when read. */
+export const notice = pub.table(
+  'notice',
+  {
+    noticeId: uuid('notice_id').notNull(),
+    language: text('language').notNull(),
+    mosqueId: uuid('mosque_id')
+      .notNull()
+      .references(() => site.mosqueId, { onDelete: 'cascade' }),
+    orgId: uuid('org_id').notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    urgent: boolean('urgent').notNull(),
+    validFrom: at('valid_from').notNull(),
+    validUntil: at('valid_until').notNull(),
+    publishedAt: at('published_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.noticeId, t.language] }),
+    index('pub_notice_current').on(t.mosqueId, t.validUntil),
+  ],
 );

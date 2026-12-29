@@ -82,6 +82,13 @@ export interface paths {
                         "application/json": components["schemas"]["PublicSite"];
                     };
                 };
+                /** @description Unchanged */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Problem */
                 default: {
                     headers: {
@@ -188,6 +195,13 @@ export interface paths {
                             items: components["schemas"]["PublicNotice"][];
                         };
                     };
+                };
+                /** @description Unchanged */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Problem */
                 default: {
@@ -1837,7 +1851,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header: {
+                    /** @description A new random value for each decision. Reuse it only to retry the same request. */
+                    "idempotency-key": string;
+                };
                 path: {
                     mosqueId: string;
                 };
@@ -1883,7 +1900,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Draft a translation */
+        /** Write or correct one language before it is approved */
         put: {
             parameters: {
                 query?: never;
@@ -1949,7 +1966,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NoticeApproval"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -2193,7 +2214,7 @@ export interface components {
             network: components["schemas"]["Permission"][];
         };
         /** @enum {string} */
-        Permission: "registry:verify" | "registry:suspend" | "registry:status" | "operator:policy" | "operator:admins" | "site:read" | "site:profile" | "site:grants" | "site:audit" | "site:modules" | "timetable:read" | "timetable:draft" | "timetable:approve" | "content:read" | "content:draft" | "content:approve" | "participation:manage" | "shifts:manage" | "facilities:use" | "facilities:manage" | "appointments:manage" | "reports:read" | "education:teach" | "education:safeguard" | "care:triage" | "care:work" | "care:review" | "finance:read" | "finance:prepare" | "finance:review";
+        Permission: "registry:verify" | "registry:suspend" | "registry:status" | "operator:policy" | "operator:admins" | "site:read" | "site:profile" | "site:grants" | "site:audit" | "site:modules" | "timetable:read" | "timetable:draft" | "timetable:approve" | "content:read" | "content:draft" | "content:approve" | "content:withdraw" | "participation:manage" | "shifts:manage" | "facilities:use" | "facilities:manage" | "appointments:manage" | "reports:read" | "education:teach" | "education:safeguard" | "care:triage" | "care:work" | "care:review" | "finance:read" | "finance:prepare" | "finance:review";
         Operator: {
             /** Format: uuid */
             id: string;
@@ -2558,9 +2579,12 @@ export interface components {
                 language: components["schemas"]["Language"];
                 title: string;
                 body: string;
+                version: number;
                 /** @enum {string} */
                 status: "draft" | "approved";
                 mine: boolean;
+                /** @description The English text changed after this translation was written. */
+                outdated: boolean;
             }[];
         };
         NoticeInput: {
@@ -2577,6 +2601,12 @@ export interface components {
         TranslationInput: {
             title: string;
             body: string;
+            /** @description The version you started from. 0 when this language has no text yet. */
+            from: number;
+        };
+        NoticeApproval: {
+            /** @description The version you read. */
+            version: number;
         };
     };
     responses: never;

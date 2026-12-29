@@ -61,6 +61,14 @@ One transaction does all of this, or none of it:
 5. Check the draft's site, status, base revision and author.
 6. Write the revision, slots, head, public copy, audit row, outbox row and stored answer.
 
+## Publishing a notice
+
+A notice is written in English, then translated. Each language is approved separately, at the exact version the approver read, by someone who wrote none of it. A translation waits for the approved English it was written from. Approved words never change: take the notice down and write a new one. Either content role can take a notice down alone, because speed matters more there.
+
+## Public answers
+
+Public pages carry an `ETag` made from the answer itself and `Cache-Control: public, no-cache`: a cache may keep a copy but must ask before each use, so a correction is never hidden. Directory answers move with the clock and can hold a searched district, so they are not stored. A withdrawn day or an expired source answers 410, a day nobody approved answers 404, and neither is stored.
+
 ## Screens
 
 The rules live in `packages/domain/src/freshness.ts` and are the same for phones and TVs: check every 30 seconds, stop saying "current" after 60 seconds without a successful check, and hide times at the earliest of local midnight, source expiry or six hours. If the device clock cannot be trusted, hide them.
