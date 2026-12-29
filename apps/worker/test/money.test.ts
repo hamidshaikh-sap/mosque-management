@@ -574,6 +574,60 @@ describe('a deposit', () => {
     expect((await states())[event.id]).toBe('answered');
     expect(await book(`j.kind = 'gift' and ${NEW}`)).toEqual([]);
   });
+
+  /** What the book says that the payment company still holds. */
+  const held = async () =>
+    Number(
+      (
+        await as<{ n: string }>(
+          `select sum(pence) as n from finance.line where account = 'provider'`,
+        )
+      )[0]?.n,
+    );
+  const cameBack = async () =>
+    (
+      await as<{ id: string; pence: string }>(
+        `select id, pence from finance.deposit_item where source like 'deposit_failed:%'`,
+      )
+    )[0];
+
+  it('that failed is not taken back twice when its message comes after an explanation', async () => {
+    const { page } = await gift(10_000);
+    await company.pay(page, { quiet: true });
+    const first = await company.deposit(ACCOUNT, { quiet: true });
+    await all();
+    await post();
+    const late = await company.failDeposit(ACCOUNT, first, { quiet: true });
+    await company.deposit(ACCOUNT, { quiet: true });
+    await arrive(...company.events(ACCOUNT).filter((e) => e.id !== late.id));
+    await post();
+    const item = await cameBack();
+    await explain(item?.id ?? '', Math.abs(Number(item?.pence)), 'donations');
+    await post();
+    expect(await held()).toBe(0);
+    await arrive(late);
+    await post();
+    expect((await states())[late.id]).toBe('answered');
+    expect(await held()).toBe(0);
+  });
+
+  it('that failed is not explained while it still waits itself, and then comes by itself', async () => {
+    const { page } = await gift(10_000);
+    await company.pay(page, { quiet: true });
+    const fee = company.adjust(ACCOUNT, -700);
+    const first = await company.deposit(ACCOUNT, { quiet: true });
+    await company.failDeposit(ACCOUNT, first, { quiet: true });
+    await company.deposit(ACCOUNT, { quiet: true });
+    await all();
+    await post();
+    const item = await cameBack();
+    const amount = Math.abs(Number(item?.pence));
+    await expect(explain(item?.id ?? '', amount, 'donations')).rejects.toThrow('entry_item');
+    await explain(fee.id, 700, 'fees');
+    await post();
+    expect((await deposits()).map((d) => d.status)).toEqual(['failed', 'posted']);
+    expect(await held()).toBe(0);
+  });
 });
 
 describe('when a message or the company is missing', () => {
@@ -655,6 +709,8 @@ describe('payment pages', () => {
     await w.worker.handle({ event: await w.event('a1', 'money.changed', {}) });
     expect([status(page), status(done)]).toEqual(['expired', 'complete']);
     expect(await giftRow(open)).toMatchObject({ status: 'expired' });
+    // Somebody went through this page, so it is not marked as run out while its message is awaited.
+    expect(await giftRow(paid)).toMatchObject({ status: 'started' });
     // It was paid before the stop, so the money is the charity's and goes into the book.
     await arrive(event);
     await w.worker.handle({ event: await w.event('a1', 'money.arrived', {}) });
@@ -760,9 +816,42 @@ describe('payment pages', () => {
     expect(still()).toEqual([pages[3]]);
     const waiting = () => as(`select id from finance.gift where status = 'started'`);
     expect(await waiting()).toHaveLength(1);
+    expect(w.logs.join('')).toContain('"what":"page"');
     close.mockRestore();
     await w.worker.moneyRounds();
     expect([still(), await waiting()]).toEqual([[], []]);
+  });
+
+  it('wait until the money that has arrived is in the book', async () => {
+    const { id: paid, page: done } = await gift(2_000);
+    await gift(1_000);
+    await arrive(await company.pay(done, { quiet: true }));
+    await stop();
+    const seen: (string | undefined)[] = [];
+    const close = vi.spyOn(Provider.prototype, 'closePage').mockImplementation(async () => {
+      seen.push((await giftRow(paid))?.status);
+      return 'closed';
+    });
+    await w.worker.handle({ event: await w.event('a1', 'money.arrived', {}) });
+    close.mockRestore();
+    expect(seen).toEqual(['paid']);
+  });
+
+  it('that are booked as paid while they are closed stay paid, and the others still close', async () => {
+    const { id: paid, page: done } = await gift(2_000);
+    const { id: open } = await gift(1_000);
+    await stop();
+    const close = vi.spyOn(Provider.prototype, 'closePage').mockImplementation(async (ref) => {
+      if (ref === done) {
+        await arrive(await company.pay(done, { quiet: true }));
+        await post();
+      }
+      return 'closed';
+    });
+    expect(await w.worker.moneyRounds()).not.toHaveProperty('failed');
+    close.mockRestore();
+    expect(await giftRow(paid)).toMatchObject({ status: 'paid' });
+    expect(await giftRow(open)).toMatchObject({ status: 'expired' });
   });
 
   it('that ran out by themselves are not asked about twice', async () => {
@@ -858,6 +947,13 @@ describe('what staff hear about it', () => {
     expect(mails()).toEqual([]);
   });
 
+  it('is still that something waits after giving is switched off', async () => {
+    await as(`update registry.module_state set enabled = false where module = 'finance'`);
+    await prepare(id.tre, 'Winter food');
+    await w.worker.round();
+    expect(mails().map((m) => m.to.split('@')[0])).toEqual(['both', 'rev']);
+  });
+
   it('is that something needs an explanation: a message that fits nothing, or an old deposit', async () => {
     const { page } = await gift(1_000);
     company.adjust(ACCOUNT, -100);
@@ -877,5 +973,18 @@ describe('what staff hear about it', () => {
     w.outgoing.length = 0;
     await w.worker.round();
     expect(mails().map((m) => m.to.split('@')[0])).toEqual(['both', 'tre']);
+    // A list that never adds up cannot be answered, so nobody is asked about it for ever.
+    for (const [days, asked] of [
+      [29, ['both', 'tre']],
+      [31, []],
+    ] as const) {
+      w.setNow(new Date(START.getTime() + days * DAY + HOUR));
+      w.outgoing.length = 0;
+      await w.worker.round();
+      expect(
+        mails().map((m) => m.to.split('@')[0]),
+        String(days),
+      ).toEqual(asked);
+    }
   });
 });

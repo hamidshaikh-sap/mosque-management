@@ -307,10 +307,12 @@ async function statementView(tx: SiteTx, r: StatementRow) {
     open_lines: number;
     explained_lines: number;
     lines_pence: string;
+    lines_out: string;
     line_people: string[];
     open_entries: number;
     explained_entries: number;
     entries_pence: string;
+    entries_out: string;
     entry_people: string[];
     book_pence: string;
     gap: string | null;
@@ -322,11 +324,13 @@ async function statementView(tx: SiteTx, r: StatementRow) {
         count(*) filter (where num_nonnulls(journal_id, explanation) = 0)::int as open_lines,
         count(explanation)::int as explained_lines,
         coalesce(sum(pence) filter (where explanation is not null), 0) as lines_pence,
+        coalesce(-sum(pence) filter (where explanation is not null and pence < 0), 0) as lines_out,
         coalesce(array_agg(distinct answered_by) filter (where answered_by is not null), '{}') as line_people
         from ${statementLine} where statement_id = ${r.id}) l,
       (select count(*) filter (where o.journal_id is null)::int as open_entries,
         count(o.journal_id)::int as explained_entries,
         coalesce(sum(app.at_the_bank(j.id)) filter (where o.journal_id is not null), 0) as entries_pence,
+        coalesce(-sum(least(app.at_the_bank(j.id), 0)) filter (where o.journal_id is not null), 0) as entries_out,
         coalesce(array_agg(distinct o.explained_by) filter (where o.explained_by is not null), '{}') as entry_people
         ${NOT_ON_IT(r.id)}) e`);
   const [counted] = rows;
@@ -360,8 +364,10 @@ async function statementView(tx: SiteTx, r: StatementRow) {
     explained: {
       lines: counted.explained_lines,
       linesPence: Number(counted.lines_pence),
+      linesOutPence: Number(counted.lines_out),
       entries: counted.explained_entries,
       entriesPence: Number(counted.entries_pence),
+      entriesOutPence: Number(counted.entries_out),
     },
     bookPence: Number(counted.book_pence),
     workedBy: workers.map(name),

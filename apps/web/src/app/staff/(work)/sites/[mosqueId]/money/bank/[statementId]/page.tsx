@@ -65,6 +65,13 @@ export default function OneStatement() {
 const counted = (n: number, what: 'line' | 'entry') =>
   `${String(n)} ${n === 1 ? what : { line: 'lines', entry: 'entries' }[what]}`;
 
+/** Apart, because a sum can hide large amounts that cancel each other out. */
+const InAndOut = ({ sum, out }: { sum: number; out: number }) => (
+  <>
+    <Money pence={sum + out} /> in, <Money pence={out} /> out
+  </>
+);
+
 function Head({ statement: s }: { statement: Statement }) {
   const { mosqueId, path, may } = useStatement();
   const move = useWrite(
@@ -97,8 +104,9 @@ function Head({ statement: s }: { statement: Statement }) {
       {s.explained.lines + s.explained.entries > 0 && (
         <p>
           Explained, but not matched: {counted(s.explained.lines, 'line')} of the bank (
-          <Money pence={s.explained.linesPence} />) and {counted(s.explained.entries, 'entry')} of
-          the book (<Money pence={s.explained.entriesPence} />
+          <InAndOut sum={s.explained.linesPence} out={s.explained.linesOutPence} />) and{' '}
+          {counted(s.explained.entries, 'entry')} of the book (
+          <InAndOut sum={s.explained.entriesPence} out={s.explained.entriesOutPence} />
           ).
         </p>
       )}

@@ -204,6 +204,13 @@
       "when": 1798558315003,
       "tag": "0028_finance_review_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798562548181,
+      "tag": "0029_finance_second_review",
+      "breakpoints": true
     }
   ]
 }

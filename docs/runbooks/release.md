@@ -32,6 +32,7 @@ Do this as soon as something is worse than before. Look for the cause afterwards
 
 1. If a service that can be switched off is at fault, switch it off for the mosque: staff workspace, **Services**.
 2. Otherwise put the previous digests back and apply. **Leave the database as it is.** Migrations only add, so the previous programs keep working on it. A test refuses any other kind of migration.
+   - A newer rule can still be stricter than an older program expects. With the money programs from before migration 0028, nobody can approve a correction. It waits, nothing is lost, and it goes through once the newer programs are back ([rehearsed](../evidence/2026-12-29-rehearsal.md#rollback)).
 3. Run the smoke check, then correct and approve a time.
 4. Repair data separately, reviewed by a second person.
 
@@ -48,7 +49,9 @@ Do this as soon as something is worse than before. Look for the cause afterwards
    - Make a **restricted** key that may write Checkout Sessions and read Balance, Payouts, Charges, Refunds, Disputes and Events. The programs refuse a full key, because it could send money out.
    - Add a webhook to `https://<public host>/v1/payments/<acct_…>/events` for the events listed in `packages/payments/src/facts.ts`, and copy its signing secret.
    - Keep payouts **automatic**. The company cannot say what is inside a payout that somebody asks for by hand.
-   - Put both into `PAYMENTS` as one JSON object, `{"acct_…":{"key":"…","webhook":"…"}}`, and set `payments = { mode = "test" }` first. Give, refund and wait for one deposit in test mode before you change to `live`.
+   - Put both into `PAYMENTS` as one JSON object, `{"acct_…":{"key":"…","webhook":"…"}}`.
+   - Try payments first in a separate environment with its own database, such as staging, with `payments = { mode = "test" }`. Give, refund and wait for one deposit there. Production uses `live` only, because a book never changes from test to real.
+   - Every charity record that existed before migration 0027 counts as test mode. That is right, because no real payment was ever made.
 9. Run the smoke check. **Never run `seed`**: it is fictional, and production refuses it.
 
 Moving to another host later needs the same three things: the images, the settings, and a database restored from `pg_dump`.

@@ -45,6 +45,8 @@ type Outcome = 'done' | 'waits' | 'stays' | { problem: PaymentProblem };
 
 const DAY_MS = 86_400_000;
 const WAIT_MS = SIGNED_WAIT_DAYS * DAY_MS;
+/** Some deposits can never enter the book. The page goes on showing them, and the emails end. */
+const REMIND_MS = 30 * DAY_MS;
 const BATCH = 500;
 /** How many payment pages are closed at the same time, so that a stop of a busy campaign is quick. */
 const PAGES_AT_ONCE = 10;
@@ -457,8 +459,9 @@ async function depositFailed(tx: JobTx, row: Stored, facts: Payout): Promise<Out
     .from(line)
     .innerJoin(journal, eq(journal.id, line.journalId))
     .where(eq(journal.source, `deposit:${known.id}`));
-  await tx.db.update(deposit).set({ status: 'failed' }).where(eq(deposit.id, known.id));
   const source = `deposit_failed:${known.id}`;
+  if (await answered(tx, source)) return { problem: 'answered' };
+  await tx.db.update(deposit).set({ status: 'failed' }).where(eq(deposit.id, known.id));
   await write(tx, 'deposit_failed', source, null, dayOf(row), returnedDeposit(lines));
   return 'done';
 }
@@ -547,7 +550,11 @@ export function moneyToExplain(tx: JobTx, staffOrigin: string): Promise<Plan | n
       .select({ id: deposit.id })
       .from(deposit)
       .where(
-        and(eq(deposit.status, 'open'), lt(deposit.seenAt, new Date(now.now.getTime() - WAIT_MS))),
+        and(
+          eq(deposit.status, 'open'),
+          lt(deposit.seenAt, new Date(now.now.getTime() - WAIT_MS)),
+          gt(deposit.seenAt, new Date(now.now.getTime() - REMIND_MS)),
+        ),
       )
       .limit(1)),
   ];

@@ -42,6 +42,16 @@ These times are for a very small database. They say nothing about the target of 
 
 The web and API programs of commit `60b0e4d` ran on the newer database (two migrations later). All 12 smoke checks passed and two people corrected a time. Then the current programs came back and passed the same checks.
 
+A second rollback used the first version of the money service, commit `1eaad86`, on the database of commit `3346a66`. The smoke checks passed and two people corrected a time. Two people also worked with a fictional money book:
+
+| Programs                    | Lists and a payment out | Approving a correction                        | Book balances |
+| --------------------------- | ----------------------- | --------------------------------------------- | ------------- |
+| Current                     | Work                    | Works                                         | Yes           |
+| Older, after the rollback   | Work                    | Refused, and the message is about a payment   | Yes           |
+| Current, brought back again | Work                    | Works, also for the one that had been waiting | Yes           |
+
+No message from the payment company was tried on the older programs.
+
 ## Not done
 
 - Nothing was deployed. The [infrastructure code](../../infra) is checked for form only, and prices are not known.

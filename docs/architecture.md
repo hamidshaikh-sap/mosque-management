@@ -52,7 +52,7 @@ Each module has its own database schema and is the only code that writes there. 
 
 ## Money
 
-`packages/payments` is the only code that speaks to the payment company. It can open and close a payment page and read what happened, and nothing else. The API stores what the company signed. The worker writes the book from it (`apps/worker/src/money.ts`), one mosque at a time, under a lock that approvals and restores take as well. Messages arrive at `/v1/payments/{account}/events` on the public address, because the API answers on no other. See [decision 0012](decisions/0012-money-in-and-out.md).
+`packages/payments` is the only code that speaks to the payment company. It can open and close a payment page and read what happened, and nothing else. The API stores what the company signed. The worker writes the book from it (`apps/worker/src/money.ts`), one mosque at a time, under a lock that approvals and restores take as well. Messages arrive at `/v1/payments/{account}/events` on the public address, because the API answers on no other. A book is either real or a rehearsal: each charity record says whether it was made in test mode, and the database does not mix the two. See [decision 0012](decisions/0012-money-in-and-out.md).
 
 ## Publishing a day
 

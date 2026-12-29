@@ -219,6 +219,8 @@ export class GivingService {
 
   private async write(tx: GiftTx, hash: string, input: GiftInput) {
     let [found] = await tx.db.select().from(gift);
+    // First of all, because every other answer can say that nothing was paid.
+    if (found && found.status !== 'started') throw FINISHED;
     const [who] = await tx.db
       .select()
       .from(recipient)
@@ -259,10 +261,7 @@ export class GivingService {
           mosqueId: tx.mosqueId,
           givenAt: tx.now,
         });
-    } else {
-      if (found.status !== 'started') throw FINISHED;
-      await stillOpen(tx, found.campaignId);
-    }
+    } else await stillOpen(tx, found.campaignId);
     const [about] = await tx.db
       .select({ title: campaign.title, fund: fund.name })
       .from(campaign)

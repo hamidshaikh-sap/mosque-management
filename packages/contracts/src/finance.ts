@@ -13,6 +13,7 @@ import {
   PAYMENT_PROBLEMS,
   REGISTERS,
   saysSomething,
+  startsPlain,
 } from '@mosque/domain';
 import { z } from 'zod';
 import { Id, Instant, Language, LocalDate, Ok, Slug, text, TimeInput } from './common.js';
@@ -74,13 +75,10 @@ export const Giving = z
       .meta({ description: 'What can be given to at this moment, at most 50.' }),
   })
   .meta({ id: 'Giving' });
-/**
- * One cell of HMRC's schedule, which takes these lengths. A spreadsheet would run a cell that starts
- * with a sign, and would start another cell or row at a tab or a new line.
- */
+/** One cell of HMRC's schedule, which takes these lengths. */
 const donorText = (max: number) =>
   text(max)
-    .refine((v) => !/^[-=+@]/.test(v), 'Start with a letter or a number.')
+    .refine(startsPlain, 'Start with a letter or a number.')
     .refine(isOneCell, 'Write it on one line, without a long number.');
 export const GiftAidInput = z
   .strictObject({
@@ -467,10 +465,15 @@ export const Statement = z
       .strictObject({
         lines: z.number().int(),
         linesPence: Pence,
+        linesOutPence: Pence,
         entries: z.number().int(),
         entriesPence: Pence,
+        entriesOutPence: Pence,
       })
-      .meta({ description: 'What has an explanation in place of a match.' }),
+      .meta({
+        description:
+          'What has an explanation in place of a match. Money in less money out, and the money out by itself.',
+      }),
     bookPence: Pence.meta({ description: 'At the bank on the last day, as the book has it.' }),
     workedBy: z.array(z.string()).meta({
       description: 'Who entered, matched, explained or finished it. None of them can approve it.',

@@ -7023,164 +7023,6 @@
         ],
         "additionalProperties": false
       },
-      "BankStatement": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "fromOn": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "toOn": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "openingPence": {
-            "type": "integer",
-            "description": "Whole pence in pounds sterling."
-          },
-          "closingPence": {
-            "type": "integer",
-            "description": "Whole pence in pounds sterling."
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "matching",
-              "ready",
-              "approved",
-              "dropped"
-            ]
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Why the reviewer sent it back."
-          },
-          "gap": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "What still keeps it from being closed."
-          },
-          "lines": {
-            "type": "integer"
-          },
-          "openLines": {
-            "type": "integer"
-          },
-          "openEntries": {
-            "type": "integer"
-          },
-          "explained": {
-            "type": "object",
-            "properties": {
-              "lines": {
-                "type": "integer"
-              },
-              "linesPence": {
-                "type": "integer",
-                "description": "Whole pence in pounds sterling."
-              },
-              "entries": {
-                "type": "integer"
-              },
-              "entriesPence": {
-                "type": "integer",
-                "description": "Whole pence in pounds sterling."
-              }
-            },
-            "required": [
-              "lines",
-              "linesPence",
-              "entries",
-              "entriesPence"
-            ],
-            "additionalProperties": false,
-            "description": "What has an explanation in place of a match."
-          },
-          "bookPence": {
-            "type": "integer",
-            "description": "At the bank on the last day, as the book has it."
-          },
-          "workedBy": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Who entered, matched, explained or finished it. None of them can approve it."
-          },
-          "preparedBy": {
-            "type": "string"
-          },
-          "preparedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "mine": {
-            "type": "boolean",
-            "description": "You prepared it or worked on it, so somebody else has to check it."
-          },
-          "result": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "approved",
-              "refused",
-              null
-            ]
-          },
-          "reviewedBy": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "reviewedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "fromOn",
-          "toOn",
-          "openingPence",
-          "closingPence",
-          "state",
-          "note",
-          "gap",
-          "lines",
-          "openLines",
-          "openEntries",
-          "explained",
-          "bookPence",
-          "workedBy",
-          "preparedBy",
-          "preparedAt",
-          "mine",
-          "result",
-          "reviewedBy",
-          "reviewedAt",
-          "reason"
-        ],
-        "additionalProperties": false
-      },
       "Fund": {
         "type": "object",
         "properties": {
@@ -7358,6 +7200,174 @@
         ],
         "additionalProperties": false,
         "description": "Who has access, and links that are still unused."
+      },
+      "BankStatement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "toOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "openingPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "closingPence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "matching",
+              "ready",
+              "approved",
+              "dropped"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the reviewer sent it back."
+          },
+          "gap": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What still keeps it from being closed."
+          },
+          "lines": {
+            "type": "integer"
+          },
+          "openLines": {
+            "type": "integer"
+          },
+          "openEntries": {
+            "type": "integer"
+          },
+          "explained": {
+            "type": "object",
+            "properties": {
+              "lines": {
+                "type": "integer"
+              },
+              "linesPence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              },
+              "linesOutPence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              },
+              "entries": {
+                "type": "integer"
+              },
+              "entriesPence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              },
+              "entriesOutPence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              }
+            },
+            "required": [
+              "lines",
+              "linesPence",
+              "linesOutPence",
+              "entries",
+              "entriesPence",
+              "entriesOutPence"
+            ],
+            "additionalProperties": false,
+            "description": "What has an explanation in place of a match. Money in less money out, and the money out by itself."
+          },
+          "bookPence": {
+            "type": "integer",
+            "description": "At the bank on the last day, as the book has it."
+          },
+          "workedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who entered, matched, explained or finished it. None of them can approve it."
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it or worked on it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "fromOn",
+          "toOn",
+          "openingPence",
+          "closingPence",
+          "state",
+          "note",
+          "gap",
+          "lines",
+          "openLines",
+          "openEntries",
+          "explained",
+          "bookPence",
+          "workedBy",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
+        ],
+        "additionalProperties": false
       },
       "MonthlyReport": {
         "type": "object",

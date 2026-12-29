@@ -15,6 +15,7 @@ import {
   returnedDeposit,
   saysSomething,
   scheduleRow,
+  startsPlain,
   type Line,
 } from './index.js';
 
@@ -163,11 +164,32 @@ describe('Gift Aid', () => {
     ])
       expect(isOneCell(text), JSON.stringify(text)).toBe(false);
   });
+  it('starts no cell with a sign, because a spreadsheet would run it or read on past its end', () => {
+    for (const text of ['12a', "'t Hooft", 'O’Brien', 'آمنة', 'রহিমা', '½ Mill Lane'])
+      expect(startsPlain(text), text).toBe(true);
+    for (const text of ['=1+1', '+44', '-1', '@x', '"1', '"=1+1"', '＝1+1', '＂1', ' =1', '(7)'])
+      expect(startsPlain(text), text).toBe(false);
+    // Rows from before that rule lose their signs one after the other, until none is left.
+    const row = scheduleRow(
+      {
+        title: '"Mr',
+        firstName: '"=1+1"',
+        lastName: '=-"Be',
+        house: '"=+@"1',
+        postcode: 'ZZ1 1ZZ',
+      },
+      '2027-07-05',
+      100,
+    );
+    expect(row.slice(0, 4)).toEqual(['Mr', '1+1"', 'Be', '1']);
+  });
   it('takes no number that is as long as a card number', () => {
     // Thirteen digits is the shortest card number. A house number or a phone number is shorter.
     expect(isOneCell('1'.repeat(12))).toBe(true);
     expect(isOneCell('1'.repeat(13))).toBe(false);
-    expect(isOneCell('1111 1111-1111 1111')).toBe(false);
+    for (const between of [' ', '-', '.', '/', '  ', ' - ', 'x'])
+      expect(isOneCell(['1111', '1111', '1111', '1111'].join(between)), between).toBe(false);
+    expect(isOneCell('١'.repeat(13))).toBe(false);
   });
   it('knows a full postcode', () => {
     expect(['ls62ab', ' LS6  2AB ', 'SW1A 1AA'].map(fullPostcode)).toEqual([
@@ -194,6 +216,10 @@ describe('an explanation', () => {
       'ok.',
       '-- --',
       'Interest 2027',
+      // Nobody can see these.
+      '\u200b\u200b \u200b\u200b',
+      '\u2060\u2060 \u2060\u2060',
+      '\u00ad\u00ad \ufeff\ufeff',
     ])
       expect(saysSomething(text), text).toBe(false);
   });

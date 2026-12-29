@@ -1,6 +1,6 @@
 # 0005: Withdrawing a day needs two people too
 
-**Status:** proposed
+**Status:** accepted, 29 December 2026, and built this way. The Friday rehearsals show whether the wait for the second person is short enough.
 
 The blueprint asks for a second person before publication. It does not say who may withdraw a day.
 
