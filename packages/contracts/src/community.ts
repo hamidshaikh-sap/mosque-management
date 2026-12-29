@@ -178,7 +178,10 @@ export const StaffShift = z
   .strictObject({
     ...ShiftFields,
     calledAt: Instant.nullable(),
-    helpers: z.array(z.strictObject({ id: Id, name: z.string(), status: HelperStatus })),
+    // Someone who stepped back is not named here, so nobody asks them why.
+    helpers: z.array(
+      z.strictObject({ id: Id, name: z.string(), status: HelperStatus.exclude(['withdrawn']) }),
+    ),
   })
   .meta({ id: 'StaffShift' });
 export const OpenShift = z
@@ -264,7 +267,11 @@ export const communityRoutes = {
     tag: 'Bookings',
     access: 'member',
     summary: 'Your bookings at every mosque, newest first',
-    query: z.strictObject({ ...inLanguage, ...pageQuery }),
+    query: z.strictObject({
+      ...inLanguage,
+      ...pageQuery,
+      dateId: Id.optional().meta({ description: 'Only for this date of an event.' }),
+    }),
     responses: { 200: ok(page(Booking)) },
   }),
   book: route({

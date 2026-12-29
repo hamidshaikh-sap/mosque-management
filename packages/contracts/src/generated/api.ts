@@ -2388,6 +2388,8 @@ export interface paths {
                     language?: components["schemas"]["Language"];
                     cursor?: string;
                     limit?: number;
+                    /** @description Only for this date of an event. */
+                    dateId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -4198,6 +4200,8 @@ export interface components {
                 name: string;
                 slug: string;
                 permissions: components["schemas"]["Permission"][];
+                /** @description Optional services switched on here. */
+                services: components["schemas"]["ModuleName"][];
             }[];
             operators: {
                 /** Format: uuid */
@@ -4570,7 +4574,7 @@ export interface components {
                 id: string;
                 name: string;
                 /** @enum {string} */
-                status: "asked" | "confirmed" | "declined" | "withdrawn" | "released";
+                status: "asked" | "confirmed" | "declined" | "released";
             }[];
         };
         ShiftInput: {

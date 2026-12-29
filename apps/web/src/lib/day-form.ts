@@ -50,7 +50,8 @@ export function tidyTime(typed: string): string {
   return `${match[1].padStart(2, '0')}:${match[2]}${match[3] ?? ''}`;
 }
 
-function timeInput(typed: string): TimeInput | undefined {
+/** What a typed time means, with the offset where it carries one. */
+export function timeInput(typed: string): TimeInput | undefined {
   const value = tidyTime(typed);
   if (!value) return undefined;
   const match = /^(.*?)([+-]\d{2}:\d{2})$/.exec(value);

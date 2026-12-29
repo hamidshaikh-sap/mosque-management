@@ -30,7 +30,10 @@ export class BookingsService {
 
   // For yourself
 
-  async mine(credential: Credential, language: Language, paging: Paging) {
+  async mine(
+    credential: Credential,
+    { language, dateId, ...paging }: Paging & { language: Language; dateId?: string | undefined },
+  ) {
     const before = decodeCursor(paging.cursor, UUID);
     const found = await this.database.withPerson(credential, ({ db, actor }) =>
       db
@@ -41,6 +44,7 @@ export class BookingsService {
           and(
             eq(registration.personId, actor.personId),
             before ? lt(registration.id, before) : undefined,
+            dateId ? eq(registration.occurrenceId, dateId) : undefined,
           ),
         )
         .orderBy(desc(registration.id))

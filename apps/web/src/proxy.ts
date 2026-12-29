@@ -16,6 +16,10 @@ export function proxy(request: NextRequest) {
   // The API checks the host again, so this passes the address on and decides nothing.
   if (pathname.startsWith('/v1/'))
     return NextResponse.rewrite(new URL(pathname + search, API_INTERNAL_URL));
+  // Mail programs stop messages with a request that no page answers (RFC 8058). Only the address
+  // counts, so nothing else of the request is passed on.
+  if (!staff && request.method === 'POST' && /^\/stop\/[\w-]+$/.test(pathname))
+    return stopFromMail(request, new URL(`/v1/public${pathname}`, API_INTERNAL_URL), host);
   // `/staff` is where the files live, not an address. The offline worker is for the public only.
   if (/^\/staff(\/|$)/.test(pathname) || (staff && /^\/(sw\.js|manifest)/.test(pathname)))
     return new NextResponse('There is nothing at this address.', { status: 404 });
@@ -70,6 +74,16 @@ export function proxy(request: NextRequest) {
   }))
     response.headers.set(name, value);
   return response;
+}
+
+async function stopFromMail(request: NextRequest, address: URL, host: string) {
+  const from = request.headers.get('x-forwarded-for');
+  const answer = await fetch(address, {
+    method: 'POST',
+    headers: { 'x-forwarded-host': host, ...(from ? { 'x-forwarded-for': from } : {}) },
+    signal: AbortSignal.timeout(8000),
+  }).catch(() => null);
+  return new NextResponse(null, { status: answer?.status ?? 503 });
 }
 
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'] };

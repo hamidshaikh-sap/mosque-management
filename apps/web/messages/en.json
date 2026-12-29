@@ -154,7 +154,18 @@
     "events": {
       "title": "Events and notices",
       "none": "Nothing is listed at the moment. Call the office on {phone} to ask what is planned.",
-      "until": "Until {time}, {date}"
+      "until": "Until {time}, {date}",
+      "coming": "Coming events",
+      "noneComing": "No events are listed yet.",
+      "more": "Show later events",
+      "checked": "Checked at {time}, {date}. This list may have changed.",
+      "places": "{count, plural, one {1 place left} other {# places left}}",
+      "full": "Full. You can join the waiting list.",
+      "noBooking": "No booking needed",
+      "cancelled": "Cancelled",
+      "help": "Offer to help here",
+      "account": "Your bookings and messages",
+      "all": "All events here"
     },
     "contact": {
       "title": "Contact",
@@ -188,6 +199,159 @@
     "display": {
       "title": "Hall screen",
       "now": "Now"
+    },
+    "event": {
+      "when": "When",
+      "between": "{from} to {until}",
+      "where": "Where",
+      "who": "Who it is for",
+      "access": "Getting in and taking part",
+      "ended": "This event has ended.",
+      "cancelledHelp": "This date is cancelled. Call the office on {phone} to ask what follows.",
+      "kind": {
+        "class": "Class",
+        "lecture": "Lecture",
+        "iftar": "Iftar",
+        "gathering": "Gathering"
+      },
+      "audience": {
+        "everyone": "Everyone",
+        "women": "Women",
+        "men": "Men",
+        "families": "Families",
+        "young_people": "Young people"
+      }
+    },
+    "booking": {
+      "title": "Book a place",
+      "signIn": "Sign in to book",
+      "sees": "The mosque sees your name and how many places you booked. Other visitors see nothing.",
+      "office": "No account? Call the office on {phone}. The same rules apply there.",
+      "seats": "How many places?",
+      "book": "Book",
+      "join": "Join the waiting list",
+      "fullHelp": "There is no free place for this many people now.",
+      "count": "{count, plural, one {1 place} other {# places}}",
+      "status": {
+        "waiting": "You are on the waiting list",
+        "offered": "A place is held for you",
+        "booked": "You have a place",
+        "cancelled": "You cancelled",
+        "lapsed": "The time to take this place has passed",
+        "dateCancelled": "The mosque cancelled this date"
+      },
+      "held": "Take it before {time}, {date}. After that it goes to the next person.",
+      "accept": "Take the place",
+      "cancel": "Cancel my booking",
+      "leave": "Leave the waiting list",
+      "refuse": "Let the place go",
+      "cancelTitle": "Give this up?",
+      "cancelHelp": "It goes to the next person at once. You can only get it back if a place is still free.",
+      "cancelYes": "Yes, give it up",
+      "keep": "Keep it",
+      "mail": "Email me about my bookings with {name}",
+      "mailHelp": "Reminders, changes and free places. One press in any email stops them.",
+      "noMail": "You chose no messages. Look at this page to see whether a place is held for you.",
+      "rules": "How booking works",
+      "ruleCancel": "You can cancel at any time before the start. Then someone else can come.",
+      "ruleQueue": "Free places go to the waiting list in the order people joined. A larger group is passed over while it does not fit, and keeps its position.",
+      "ruleHold": "{hours, plural, =0 {A free place is held for {minutes} minutes.} one {A free place is held for 1 hour{minutes, plural, =0 {} other { and # minutes}}.} other {A free place is held for # hours{minutes, plural, =0 {} other { and # minutes}}.}} The night from {from} to {until} does not count.",
+      "ruleOffice": "The office follows the same rules."
+    },
+    "shifts": {
+      "title": "Offer to help",
+      "intro": "Choose a time. The coordinator confirms it. Your phone number is not shown to anyone.",
+      "signIn": "Sign in to offer help",
+      "none": "No help is needed at the moment.",
+      "needs": "What you need",
+      "meet": "Meet at",
+      "people": "{confirmed} of {people} confirmed",
+      "offer": "I can help",
+      "again": "Offer again",
+      "back": "Step back",
+      "backTitle": "Step back from this shift?",
+      "backHelp": "Nobody asks you why. The coordinator learns only that someone is missing.",
+      "backYes": "Yes, step back",
+      "more": "Show later shifts",
+      "status": {
+        "asked": "Waiting for the coordinator",
+        "confirmed": "Confirmed. We expect you.",
+        "declined": "Not needed this time",
+        "withdrawn": "You stepped back",
+        "released": "You are free again",
+        "cancelled": "The mosque cancelled this shift"
+      }
+    },
+    "account": {
+      "title": "Your page",
+      "signIn": "Sign in to see this page",
+      "signedIn": "Signed in as {name}",
+      "signOut": "Sign out",
+      "bookings": "Your bookings",
+      "noBookings": "You have no bookings.",
+      "shifts": "Your shifts",
+      "noShifts": "You have no shifts.",
+      "find": "See events",
+      "older": "Show older ones",
+      "messages": "Messages you want",
+      "messagesHelp": "Everything is off until you switch it on. Nothing is sent between {from} and {until}.",
+      "from": "From {name}",
+      "noOperator": "Open the events of your mosque and come here from there to choose messages.",
+      "topic": {
+        "bookings": "Your bookings: reminders, changes and free places",
+        "shifts": "Your shifts: answers and reminders",
+        "cover": "When a helper is missing",
+        "corrections": "When a time for today or tomorrow is corrected"
+      },
+      "channel": {
+        "email": "Email",
+        "push": "This browser"
+      },
+      "saved": "Saved",
+      "push": "Messages on this device",
+      "pushHelp": "They show no names and no details, because others may see your screen.",
+      "pushOn": "Allow messages on this device",
+      "pushOff": "Stop messages on this device",
+      "pushActive": "This device can show messages.",
+      "pushBlocked": "This browser blocks messages from this site. Allow them in the browser settings first.",
+      "pushMissing": "This browser cannot show messages.",
+      "loading": "Loading…"
+    },
+    "stop": {
+      "title": "Stop messages",
+      "ask": "Stop these messages from {name}?",
+      "button": "Stop them",
+      "done": "Stopped. You will get no more of these.",
+      "already": "These messages are already stopped.",
+      "other": "See all your messages",
+      "invalid": "This link no longer works. Sign in to change your messages, or tell the mosque office."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "button": "Sign in",
+      "help": "You only need an account to book a place or to help. Times and events are open to everyone.",
+      "problem": {
+        "expired": "That sign-in took too long or was already used. Start again.",
+        "failed": "The sign-in could not be confirmed. Start again.",
+        "unavailable": "The sign-in service is not answering. Try again in a few minutes.",
+        "signed_out": "You are signed out."
+      }
+    },
+    "problem": {
+      "unreachable": "No answer came back. Check the connection and try again.",
+      "full": "Someone else took the last places. You can join the waiting list.",
+      "already_booked": "You already have a booking for this date. Cancel it first to change the number of places.",
+      "event_cancelled": "This date was cancelled.",
+      "event_started": "This event has already started.",
+      "too_many_places": "This is too many places for one booking.",
+      "offer_ended": "This place is no longer held for you. Join the waiting list again if you still want to come.",
+      "booking_closed": "The time to take this place has passed.",
+      "shift_overlap": "You already have a shift at this time. Step back from that one first.",
+      "shift_closed": "This shift is no longer open.",
+      "not_found": "This is no longer available here.",
+      "csrf": "This page was open for a long time. Nothing was changed. Try once more.",
+      "rate_limited": "Too many requests. Wait a minute and try again.",
+      "other": "That did not work and nothing was changed. Try again, or call the mosque office."
     }
   }
 }

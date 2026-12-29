@@ -75,6 +75,60 @@ export const noticesQuery = (mosqueId: string) =>
     getNextPageParam: (last) => last.nextCursor,
   });
 
+/** Events, their dates and who booked them change together. */
+export const communityKey = (mosqueId: string) => ['community', mosqueId];
+const paged = {
+  initialPageParam: '',
+  getNextPageParam: (last: { nextCursor: string | null }) => last.nextCursor,
+};
+const from = (cursor: string) => ({ limit: 50, ...(cursor ? { cursor } : {}) });
+
+export const staffEventsQuery = (mosqueId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...communityKey(mosqueId), 'events'],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/events', {
+          params: { path: { mosqueId }, query: from(pageParam) },
+        }),
+      ),
+    ...paged,
+  });
+export const datesQuery = (mosqueId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...communityKey(mosqueId), 'dates'],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/event-dates', {
+          params: { path: { mosqueId }, query: from(pageParam) },
+        }),
+      ),
+    ...paged,
+  });
+export const bookingsQuery = (mosqueId: string, dateId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...communityKey(mosqueId), 'bookings', dateId],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/event-dates/{dateId}/bookings', {
+          params: { path: { mosqueId, dateId }, query: from(pageParam) },
+        }),
+      ),
+    refetchInterval: 60_000,
+    ...paged,
+  });
+export const shiftsQuery = (mosqueId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...communityKey(mosqueId), 'shifts'],
+    queryFn: ({ pageParam }) =>
+      ask(
+        api.GET('/v1/mosques/{mosqueId}/shifts', {
+          params: { path: { mosqueId }, query: from(pageParam) },
+        }),
+      ),
+    ...paged,
+  });
+
 export const operatorsKey = ['operators'];
 export const operatorsQuery = queryOptions({
   queryKey: operatorsKey,

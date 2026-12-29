@@ -125,6 +125,9 @@ const PAGES = [
   ['', 'Today', 'site:read'],
   ['timetable', 'Timetable', 'timetable:read'],
   ['notices', 'Notices', 'content:read'],
+  ['events', 'Events', 'content:read', 'community'],
+  ['bookings', 'Bookings', 'participation:manage', 'community'],
+  ['shifts', 'Shifts', 'shifts:manage', 'community'],
   ['details', 'Mosque details', 'site:profile'],
   ['people', 'People', 'site:grants'],
   ['services', 'Services', 'site:modules'],
@@ -162,7 +165,10 @@ export function SiteFrame({ children }: { children: ReactNode }) {
             )}
           </p>
           <ul className="-mx-3 mt-1 flex flex-wrap">
-            {PAGES.filter(([, , p]) => site.permissions.includes(p)).map(([path, name]) => {
+            {PAGES.filter(
+              ([, , p, service]) =>
+                site.permissions.includes(p) && (!service || site.services.includes(service)),
+            ).map(([path, name]) => {
               const here = open === path || (path === 'timetable' && open === 'drafts');
               return (
                 <li key={path}>

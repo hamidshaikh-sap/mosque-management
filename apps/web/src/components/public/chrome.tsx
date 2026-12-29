@@ -69,8 +69,13 @@ export async function Chrome({ slug, children }: { slug?: string; children: Reac
               <li key={key}>
                 <a
                   href={href}
-                  {...(path.pathname === href ? { 'aria-current': 'page' as const } : {})}
-                  className="inline-flex min-h-11 items-center border-b-3 border-transparent px-1.5 text-[0.94em] no-underline sm:px-2 sm:text-base hover:border-cream/50 aria-[current=page]:border-gold aria-[current=page]:font-semibold"
+                  {...(path.pathname === href
+                    ? { 'aria-current': 'page' as const }
+                    : // An event belongs under the events of its mosque.
+                      key === 'events' && path.pathname.startsWith(`${href}/`)
+                      ? { 'aria-current': 'true' as const }
+                      : {})}
+                  className="inline-flex min-h-11 items-center border-b-3 border-transparent px-1.5 text-[0.94em] no-underline sm:px-2 sm:text-base hover:border-cream/50 aria-[current]:border-gold aria-[current]:font-semibold"
                 >
                   {t(`nav.${key}`)}
                 </a>

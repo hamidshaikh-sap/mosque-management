@@ -49,6 +49,10 @@ describe.each(
       day: 9,
       month: 'm',
       year: 2027,
+      from: '21:00',
+      until: '08:00',
+      confirmed: 1,
+      people: 2,
     };
     for (const [key] of source) expect(t(key, values), key).not.toMatch(/[{}]/);
   });

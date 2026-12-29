@@ -17,6 +17,10 @@ z.config({
   customError: (issue) => {
     if (issue.code === 'invalid_type' || issue.code === 'invalid_union')
       return issue.input === undefined ? 'Fill this in.' : 'This is not in the right form.';
+    if (issue.origin === 'number' && issue.code === 'too_small')
+      return `Enter ${String(issue.minimum)} or more.`;
+    if (issue.origin === 'number' && issue.code === 'too_big')
+      return `Enter ${String(issue.maximum)} or less.`;
     if (issue.code === 'too_small')
       return Number(issue.minimum) > 1
         ? `Write at least ${String(issue.minimum)} characters.`

@@ -63,6 +63,9 @@
     font-weight: 600;
     text-wrap: balance;
   }
+  :is(h1, h2, h3) [lang] {
+    font-family: var(--font-head);
+  }
   a {
     color: var(--color-leaf);
     text-underline-offset: 0.2em;

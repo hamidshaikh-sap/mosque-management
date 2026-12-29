@@ -365,8 +365,8 @@ async function staffViews(tx: SiteTx, rows: ShiftRow[]) {
   return rows.map((row) => ({
     ...fields(row),
     calledAt: row.calledAt?.toISOString() ?? null,
-    helpers: people
-      .filter((h) => h.shiftId === row.id && h.status !== 'withdrawn')
-      .map(({ id, name, status }) => ({ id, name, status })),
+    helpers: people.flatMap(({ shiftId, id, name, status }) =>
+      shiftId === row.id && status !== 'withdrawn' ? [{ id, name, status }] : [],
+    ),
   }));
 }

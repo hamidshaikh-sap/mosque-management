@@ -6,6 +6,7 @@ import { audit } from '@mosque/db/schema/ops';
 import {
   invitation,
   loginAttempt,
+  moduleState,
   mosque,
   organisation,
   person,
@@ -197,7 +198,13 @@ export class IdentityService {
           .select({ name: mosque.name, slug: mosque.slug })
           .from(mosque)
           .where(eq(mosque.id, mosqueId));
-        if (m) sites.push({ mosqueId, orgId, ...m, permissions });
+        if (!m) continue;
+        const on = await db
+          .select({ module: moduleState.module })
+          .from(moduleState)
+          .where(and(eq(moduleState.mosqueId, mosqueId), eq(moduleState.enabled, true)));
+        const services = on.map((o) => o.module);
+        sites.push({ mosqueId, orgId, ...m, permissions, services });
       }
       const operators = [];
       for (const { orgId } of distinct(

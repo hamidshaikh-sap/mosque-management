@@ -331,6 +331,11 @@ describe('a booking', () => {
     expect(after).toHaveLength(mine.length + 1);
     expect(after[0]).toMatchObject({ status: 'booked', site: { slug: 'example-north' } });
     expect((await self('GET', '/bookings', null)).status).toBe(401);
+    // An event page asks only about its own date.
+    const about = async (date: string) =>
+      items<{ event: { id: string } }>(await self('GET', `/bookings?dateId=${date}`, 'hana'));
+    expect((await about(id)).map((b) => b.event.id)).toEqual([id]);
+    expect(await about(IDS.b1)).toEqual([]);
     // A staff cookie is no member session, and the member address does not exist on the staff host.
     expect((await h.call('GET', '/v1/me/bookings', { as: 'coordinator' })).status).toBe(404);
   });
@@ -562,6 +567,12 @@ describe('a mosque that has not switched this service on', () => {
     const west = `/v1/mosques/${IDS.a2}`;
     for (const path of ['/events', '/event-dates', '/shifts'])
       expect((await h.call('GET', west + path, { as: 'west' })).json.code).toBe('module_disabled');
+    // The workspace leaves out the pages of a service that is off.
+    const sites = async (as: string) => (await h.call('GET', '/v1/me', { as })).json.sites;
+    expect(await sites('west')).toMatchObject([{ mosqueId: IDS.a2, services: [] }]);
+    expect(await sites('coordinator')).toMatchObject([
+      { mosqueId: IDS.a1, services: ['community'] },
+    ]);
     const open = await self('GET', '/mosques/example-west/shifts', 'maryam');
     expect(open.json.code).toBe('module_disabled');
     expect((await visit('/v1/public/mosques/example-west')).json.services).toEqual([]);

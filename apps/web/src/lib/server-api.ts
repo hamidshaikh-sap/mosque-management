@@ -5,10 +5,12 @@ import { notFound } from 'next/navigation';
 import createClient from 'openapi-fetch';
 import type { components, paths } from '@mosque/contracts';
 import { addDays, localDateAt } from '@mosque/domain';
+import type { Language } from '@/i18n/names';
 import { OUTCOMES, type DayCheck } from './live-days';
 import { settings } from './settings';
 
 export type PublicSite = components['schemas']['PublicSite'];
+export type EventDate = components['schemas']['EventDate'];
 export type PublicNotice = components['schemas']['PublicNotice'];
 
 /** The API reached over the internal network, asked on behalf of this visitor. */
@@ -64,7 +66,7 @@ export async function loadLive(slug: string) {
   return { site, now, checks };
 }
 
-export async function loadNotices(slug: string, language: 'en' | 'ar' | 'ur' | 'bn') {
+export async function loadNotices(slug: string, language: Language) {
   const { data, response } = await (
     await api()
   ).GET('/v1/public/mosques/{slug}/notices', {
@@ -73,6 +75,29 @@ export async function loadNotices(slug: string, language: 'en' | 'ar' | 'ur' | '
   if (!data) throw new Error(`The API answered ${response.status}`);
   return data.items;
 }
+
+/** Coming dates, or null where the mosque has not switched the service on. */
+export async function loadEvents(site: PublicSite, language: Language) {
+  if (!site.services.includes('community')) return null;
+  const { data, response } = await (
+    await api()
+  ).GET('/v1/public/mosques/{slug}/events', {
+    params: { path: { slug: site.slug }, query: { language, limit: 20 } },
+  });
+  if (!data) throw new Error(`The API answered ${response.status}`);
+  return data;
+}
+
+export const loadEventDate = cache(async (slug: string, dateId: string, language: Language) => {
+  const { data, response } = await (
+    await api()
+  ).GET('/v1/public/mosques/{slug}/events/{dateId}', {
+    params: { path: { slug, dateId }, query: { language } },
+  });
+  if (response.status === 404 || response.status === 400) notFound();
+  if (!data) throw new Error(`The API answered ${response.status}`);
+  return data;
+});
 
 export async function findMosques(query: {
   q?: string;

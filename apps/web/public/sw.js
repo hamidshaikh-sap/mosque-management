@@ -1,5 +1,6 @@
 /**
- * Keeps only what a visitor saved, or one hall screen. It is registered by those actions alone.
+ * Keeps only what a visitor saved, or one hall screen, and shows the messages a person chose. It is
+ * registered by those actions alone.
  * Pages come from the network first. Times are never kept here: /v1 always goes to the server.
  */
 const PAGES = 'pages-1';
@@ -102,3 +103,31 @@ async function asset(request) {
   if (response.ok) await cache.put(request.url, response.clone());
   return response;
 }
+
+/** The server sends a general sentence and a page to open. Names and details stay on that page. */
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data?.json() ?? {};
+  } catch {
+    // Not from our server. The browser still expects something on the screen.
+  }
+  const path = /^\/[a-z][\w/-]*$/.test(message.path) ? message.path : '/account';
+  event.waitUntil(
+    self.registration.showNotification(String(message.title ?? 'UK Mosque Network'), {
+      icon: '/icon.svg',
+      data: { path },
+    }),
+  );
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const path = event.notification.data?.path ?? '/account';
+      const open = await self.clients.matchAll({ type: 'window' });
+      const there = open.find((c) => new URL(c.url).pathname === path);
+      await (there ? there.focus() : self.clients.openWindow(path));
+    })(),
+  );
+});

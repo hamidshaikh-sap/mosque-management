@@ -27,6 +27,11 @@ export function momentText(instant: string): string {
   const at = Date.parse(instant);
   return `${localClockAt(at, UK_ZONE)}, ${shortDate(localDateAt(at, UK_ZONE))}`;
 }
+/** Fri 9 Jul 2027, 14:05 to 16:00 */
+export function spanText(from: string, until: string): string {
+  const [start, end] = [Date.parse(from), Date.parse(until)];
+  return `${shortDate(localDateAt(start, UK_ZONE))}, ${localClockAt(start, UK_ZONE)} to ${localClockAt(end, UK_ZONE)}`;
+}
 export const today = () => localDateAt(Date.now(), UK_ZONE);
 
 /** "Until 31 July" means until that day is over. */

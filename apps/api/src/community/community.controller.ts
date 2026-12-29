@@ -56,7 +56,7 @@ export class CommunityController {
     @Cred() cred: Credential,
     @Input(routes.myBookings) { query }: InputOf<typeof routes.myBookings>,
   ) {
-    return this.bookings.mine(cred, query.language, query);
+    return this.bookings.mine(cred, query);
   }
   @Endpoint(routes.book)
   book(

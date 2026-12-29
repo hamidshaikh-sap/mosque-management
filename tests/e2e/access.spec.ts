@@ -25,7 +25,15 @@ const PAGES = [
   '/m/example-west',
   '/m/example-west/display',
   '/m/nobody',
+  '/m/example-north/volunteer',
+  '/m/example-west/volunteer',
+  '/account',
+  '/account?at=example-north',
+  '/sign-in?problem=expired',
+  `/stop/${'x'.repeat(43)}`,
 ];
+/** The events of the test, as pages and with someone signed in who takes part in them. */
+let dates: string[] = [];
 
 async function ready(world: World, page: Page, language: string, text = 'normal') {
   await sameClock(world, page, `${FRIDAY}T13:00:00Z`);
@@ -36,6 +44,13 @@ async function ready(world: World, page: Page, language: string, text = 'normal'
     urgent: true,
   });
   await world.notice('a1', { title: 'Book sale', body: 'After Asr in the side hall.' });
+  await world.community('a1');
+  const [open, full] = [
+    await world.event('a1', { startDate: '2027-07-14', title: 'Example class for beginners' }),
+    await world.event('a1', { startDate: '2027-07-15', title: 'Example lecture', capacity: null }),
+  ];
+  dates = [open[0], full[0]].map((id) => `/m/example-north/events/${id ?? ''}`);
+  await world.shift('a1', { startsAt: '2027-07-14T16:00:00Z', endsAt: '2027-07-14T18:00:00Z' });
   const url = world.publicOrigin;
   await page.context().addCookies([
     { name: 'lang', value: language, url },
@@ -49,7 +64,7 @@ for (const [language, direction] of LANGUAGES) {
     page,
   }) => {
     await ready(world, page, language);
-    for (const path of PAGES) {
+    for (const path of [...PAGES, ...dates]) {
       await page.goto(path);
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.locator('html')).toHaveAttribute('dir', direction);
@@ -69,7 +84,7 @@ for (const [language, direction] of LANGUAGES) {
   }) => {
     await ready(world, page, language, 'large');
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const path of PAGES.filter((p) => !p.endsWith('/display'))) {
+    for (const path of [...PAGES, ...dates].filter((p) => !p.endsWith('/display'))) {
       await page.goto(path);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       expect.soft(width, `${language} ${path}`).toBeLessThanOrEqual(320);

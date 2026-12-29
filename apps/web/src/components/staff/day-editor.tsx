@@ -15,19 +15,11 @@ import {
   type SlotKind,
 } from '@mosque/domain';
 import { slotName } from '@/lib/format';
-import {
-  copyForm,
-  dayInput,
-  emptyRow,
-  offsetsFor,
-  rowPaths,
-  tidyTime,
-  type DayForm,
-  type SlotRow,
-} from '@/lib/day-form';
+import { copyForm, dayInput, emptyRow, rowPaths, type DayForm, type SlotRow } from '@/lib/day-form';
 import type { Shape } from '@/lib/staff-api';
 import { dayQuery } from '@/lib/staff-queries';
 import { endOfDate, shortDate } from '@/lib/staff-time';
+import { ClockField } from './clock-field';
 import {
   AreaField,
   CheckField,
@@ -209,7 +201,7 @@ export function DayEditor({
         </SelectField>
       </Panel>
       <Panel title="About this day">
-        <TimeField
+        <ClockField
           form={form}
           date={date}
           name="sunrise"
@@ -334,7 +326,7 @@ function Service({
           {!row.notHeld &&
             times.map(([field, label]) => (
               <div key={field} className="w-32">
-                <TimeField
+                <ClockField
                   form={form}
                   date={date}
                   name={`slots.${index}.${field}`}
@@ -377,55 +369,6 @@ function Service({
           ))}
       </div>
     </fieldset>
-  );
-}
-
-type TimeName = 'sunrise' | `slots.${number}.${'adhan' | 'khutbah' | 'congregation'}`;
-function TimeField({
-  form,
-  date,
-  name,
-  value,
-  label,
-  hint,
-  error,
-}: {
-  form: Form;
-  date: string;
-  name: TimeName;
-  value: string;
-  label: string;
-  hint?: string;
-  error?: string | undefined;
-}) {
-  const offsets = offsetsFor(date, value);
-  const clock = tidyTime(value).slice(0, 5);
-  return (
-    <>
-      <TextField
-        label={label}
-        hint={hint}
-        inputMode="numeric"
-        maxLength={11}
-        {...form.register(name, {
-          onBlur: () => form.setValue(name, tidyTime(form.getValues(name)), { shouldDirty: true }),
-        })}
-        error={offsets ? undefined : error}
-      />
-      {offsets && (
-        <SelectField
-          label={`Which ${clock}?`}
-          hint="The clocks go back, so it happens twice."
-          value={value.slice(5)}
-          onChange={(e) => form.setValue(name, `${clock}${e.target.value}`, { shouldDirty: true })}
-          error={value.length > 5 ? undefined : 'Choose one.'}
-        >
-          <option value="">Choose…</option>
-          <option value={offsets[0]}>First, summer time (+01:00)</option>
-          <option value={offsets[1]}>Second, winter time (+00:00)</option>
-        </SelectField>
-      )}
-    </>
   );
 }
 

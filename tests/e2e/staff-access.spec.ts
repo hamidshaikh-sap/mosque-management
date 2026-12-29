@@ -18,6 +18,9 @@ const PAGES = [
   `${SITE}/details`,
   `${SITE}/people`,
   `${SITE}/services`,
+  `${SITE}/events`,
+  `${SITE}/bookings`,
+  `${SITE}/shifts`,
   `${SITE}/record`,
   `/operators/${IDS.orgA}`,
   '/network',
@@ -31,6 +34,13 @@ async function everything(world: World, browser: Browser, options = {}) {
   world.setNow(AT_TWO);
   await world.publish('a1', fridayInput());
   await world.notice('a1', { title: 'Book sale', body: 'After Asr in the side hall.' });
+  await world.community('a1');
+  await world.event('a1', {
+    startDate: '2027-07-14',
+    title: 'Example class',
+    weeklyUntil: '2027-08-25',
+  });
+  await world.shift('a1', { startsAt: '2027-07-14T16:00:00Z', endsAt: '2027-07-14T18:00:00Z' });
   const token = await world.person('Hafsa Everything', [
     { role: 'network_admin' },
     { role: 'operator_admin', at: 'orgA' },
@@ -38,6 +48,7 @@ async function everything(world: World, browser: Browser, options = {}) {
     { role: 'timetable_editor', at: 'a1' },
     { role: 'content_editor', at: 'a1' },
     { role: 'content_approver', at: 'a1' },
+    { role: 'coordinator', at: 'a1' },
   ]);
   const page = await colleague(world, browser, token, AT_TWO, options);
   const faults = watch(page);
@@ -69,6 +80,23 @@ test('every staff page passes the automatic accessibility rules', async ({ world
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByText('Correct these before you send the day:')).toBeVisible();
   await check('the editor with problems');
+  await page.goto(`${SITE}/bookings`);
+  await page
+    .getByRole('link', { name: /Example class/ })
+    .first()
+    .click();
+  await expect(page.getByRole('button', { name: 'Book', exact: true })).toBeVisible();
+  await check('the bookings of one date');
+  await page.goto(`${SITE}/shifts`);
+  await page.getByRole('button', { name: 'Ask for help' }).click();
+  await check('asking for help');
+  await page.goto(`${SITE}/events`);
+  await page.getByRole('button', { name: 'Prepare an event' }).click();
+  await page.getByLabel('Every week').check();
+  await page.getByLabel('People need to book').check();
+  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(page.getByText('Fill this in.').first()).toBeVisible();
+  await check('an event with problems');
   await page.goto(`${SITE}/notices`);
   await page.getByRole('button', { name: 'Take it down' }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();

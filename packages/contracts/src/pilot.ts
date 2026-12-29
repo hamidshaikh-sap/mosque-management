@@ -140,6 +140,7 @@ export const Me = z
         name: z.string(),
         slug: Slug,
         permissions: z.array(PermissionName),
+        services: z.array(ModuleName).meta({ description: 'Optional services switched on here.' }),
       }),
     ),
     operators: z.array(

@@ -53,6 +53,69 @@ test('screenshots', async ({ world, page }) => {
   await shoot('site-large', '/m/example-north', { width: 320, height: 640 });
 });
 
+test('screenshots of events and shifts', async ({ world, page, browser }) => {
+  const at = '2027-07-05T09:00:00Z';
+  await sameClock(world, page, at);
+  await world.community('a1');
+  const [date = ''] = await world.event('a1', {
+    startDate: '2027-07-14',
+    title: 'Example class for beginners',
+    weeklyUntil: '2027-08-18',
+    capacity: 12,
+  });
+  await world.event('a1', { startDate: '2027-07-16', title: 'Example lecture', capacity: null });
+  await world.shift('a1', { startsAt: '2027-07-14T16:00:00Z', endsAt: '2027-07-14T18:00:00Z' });
+  await world.notice('a1', { title: 'Book sale', body: 'After Asr in the side hall.' });
+  await world.member(page.context(), 'Maryam Member');
+  const shoot = async (p: Page, name: string, path: string) => {
+    await p.goto(path);
+    await expect(p.getByText('Loading…')).toHaveCount(0);
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  };
+  const event = `/m/example-north/events/${date}`;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await shoot(page, 'community-event-desk', event);
+  await page.getByRole('button', { name: 'Book', exact: true }).click();
+  await page.goto('/m/example-north/volunteer');
+  await page.getByRole('button', { name: 'I can help' }).click();
+  await expect(page.getByText('Waiting for the coordinator')).toBeVisible();
+  await shoot(page, 'community-list-desk', '/m/example-north/events');
+  await shoot(page, 'community-account-desk', '/account?at=example-north');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shoot(page, 'community-list-phone', '/m/example-north/events');
+  await shoot(page, 'community-event-phone', event);
+  await shoot(page, 'community-account-phone', '/account?at=example-north');
+  await shoot(page, 'community-volunteer-phone', '/m/example-north/volunteer');
+  await page.context().addCookies([{ name: 'lang', value: 'ar', url: world.publicOrigin }]);
+  await shoot(page, 'community-event-ar', event);
+  await shoot(page, 'community-account-ar', '/account?at=example-north');
+
+  const token = await world.person('Hafsa Everything', [
+    { role: 'content_editor', at: 'a1' },
+    { role: 'content_approver', at: 'a1' },
+    { role: 'coordinator', at: 'a1' },
+  ]);
+  const staff = await colleague(world, browser, token, at, {
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 2,
+  });
+  const site = `/sites/${IDS.a1}`;
+  await staff.goto(site);
+  await staff.getByRole('link', { name: 'Sign in' }).click();
+  await expect(staff.getByText('Hafsa Everything').first()).toBeVisible();
+  await shoot(staff, 'staff-events', `${site}/events`);
+  await staff.getByRole('button', { name: 'Prepare an event' }).click();
+  await staff.getByLabel('Every week').check();
+  await staff.getByLabel('First date').fill('2027-10-17');
+  await staff.getByLabel('Last date').fill('2027-11-07');
+  await staff.getByLabel('People need to book').check();
+  await staff.screenshot({ path: `${OUT}/staff-event-form.png`, fullPage: true });
+  await shoot(staff, 'staff-bookings', `${site}/bookings`);
+  await shoot(staff, 'staff-bookings-one', `${site}/bookings/${date}`);
+  await shoot(staff, 'staff-shifts', `${site}/shifts`);
+});
+
 test('screenshots of the staff workspace', async ({ world, browser }) => {
   const noon = '2027-07-09T11:00:00Z';
   world.setNow(noon);

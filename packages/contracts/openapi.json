@@ -1940,6 +1940,13 @@
                   "items": {
                     "$ref": "#/components/schemas/Permission"
                   }
+                },
+                "services": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModuleName"
+                  },
+                  "description": "Optional services switched on here."
                 }
               },
               "required": [
@@ -1947,7 +1954,8 @@
                 "orgId",
                 "name",
                 "slug",
-                "permissions"
+                "permissions",
+                "services"
               ],
               "additionalProperties": false
             }
@@ -3466,7 +3474,6 @@
                     "asked",
                     "confirmed",
                     "declined",
-                    "withdrawn",
                     "released"
                   ]
                 }
@@ -6557,6 +6564,17 @@
             },
             "required": false,
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Only for this date of an event."
+            },
+            "required": false,
+            "description": "Only for this date of an event.",
+            "name": "dateId",
             "in": "query"
           }
         ],

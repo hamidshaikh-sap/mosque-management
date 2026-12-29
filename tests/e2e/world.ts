@@ -7,6 +7,7 @@ import {
   test as base,
   expect,
   type Browser,
+  type BrowserContext,
   type BrowserContextOptions,
   type Locator,
   type Page,
@@ -16,13 +17,17 @@ import { createApp } from '@mosque/api/app';
 import { readConfig } from '@mosque/api/config';
 import {
   createTestDatabase,
+  enableModule,
   IDS,
+  insertEvent,
   insertGrant,
   insertNetwork,
   insertPerson,
   insertPublishedDay,
   insertSession,
+  insertShift,
   siteOf,
+  type EventFixture,
 } from '@mosque/db/testing';
 import { ROLES, type DayInput, type Role } from '@mosque/domain';
 
@@ -171,6 +176,30 @@ async function startWorld() {
       const token = randomUUID();
       await insertSession(t.admin, id, token, { at: now() });
       return token;
+    },
+    /** A mosque with events and shifts switched on, as after a recorded decision. */
+    community: (site: SiteKey) => enableModule(t.admin, site, 'community', approver),
+    event: (site: SiteKey, event: EventFixture) =>
+      insertEvent(t.admin, site, event, { author, approver }),
+    shift: (site: SiteKey, shift: Parameters<typeof insertShift>[2]) =>
+      insertShift(t.admin, site, shift, author),
+    /** Someone who is signed in to the public site. */
+    async member(context: BrowserContext, name: string) {
+      const token = randomUUID();
+      const id = await insertPerson(t.admin, randomUUID(), name);
+      await insertSession(t.admin, id, token, { at: now(), host: 'public' });
+      await context.addCookies([
+        {
+          name: '__Host-public',
+          value: token,
+          // Browsers trust localhost with a secure cookie. The tool that sets it does not.
+          url: publicOrigin.replace('http:', 'https:'),
+          secure: true,
+          httpOnly: true,
+          sameSite: 'Lax',
+        },
+      ]);
+      return id;
     },
     async stop() {
       await web.stop();

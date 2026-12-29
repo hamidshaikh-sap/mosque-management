@@ -1,7 +1,8 @@
 'use client';
-import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { isLocalDate } from '@mosque/domain';
+import { AskFirst } from '@/components/ask-first';
 import { Refused, signInLink } from '@/lib/staff-api';
 import { dateText } from '@/lib/staff-time';
 
@@ -287,71 +288,16 @@ export function Submit({ busy, children, ...rest }: { busy: boolean } & Componen
 }
 
 /** Asks before something that cannot be undone, and says what will happen. */
-export function Confirm({
-  open: label,
-  title,
-  children,
-  act,
-  busy = false,
-  run,
-}: {
-  open: ReactNode;
-  title: string;
-  children: ReactNode;
-  /** The word on the button that does it. */
-  act: string;
-  busy?: boolean;
-  run: () => Promise<unknown>;
-}) {
-  const id = useId();
-  const box = useRef<HTMLDialogElement>(null);
-  const [error, setError] = useState<unknown>(null);
-  // The browser's own dialog keeps the focus inside, closes on Escape and returns the focus.
-  return (
-    <>
-      <button
-        type="button"
-        className="button button-danger"
-        onClick={() => {
-          setError(null);
-          box.current?.showModal();
-        }}
-      >
-        {label}
-      </button>
-      <dialog
-        ref={box}
-        role="alertdialog"
-        aria-labelledby={`${id}-title`}
-        aria-describedby={`${id}-text`}
-        className="m-auto max-h-[80vh] w-[min(32rem,calc(100vw-2rem))] overflow-auto rounded-md bg-cream p-5 text-start text-ink backdrop:bg-ink/60 sm:p-6"
-      >
-        <h2 id={`${id}-title`} className="text-xl">
-          {title}
-        </h2>
-        <div id={`${id}-text`} className="my-3 grid gap-3">
-          {children}
-        </div>
-        <Refusal error={error} />
-        <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" autoFocus className="button" onClick={() => box.current?.close()}>
-            Go back
-          </button>
-          <button
-            type="button"
-            aria-disabled={busy}
-            className="button button-danger"
-            onClick={() => {
-              if (!busy) run().then(() => box.current?.close(), setError);
-            }}
-          >
-            {busy ? 'Working…' : act}
-          </button>
-        </div>
-      </dialog>
-    </>
-  );
-}
+export const Confirm = (
+  props: Omit<ComponentProps<typeof AskFirst>, 'back' | 'working' | 'problem'>,
+) => (
+  <AskFirst
+    {...props}
+    back="Go back"
+    working="Working…"
+    problem={(error) => <Refusal error={error} />}
+  />
+);
 
 export function More({
   query,
