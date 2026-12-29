@@ -839,6 +839,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/operators/{orgId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This operator and its mosques */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orgId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OperatorSites"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/operators/{orgId}/access": {
         parameters: {
             query?: never;
@@ -1688,6 +1735,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/mosques/{mosqueId}/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which days are live, withdrawn or waiting. Every date in the range is listed. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description First date. Today at the mosque if left out. */
+                    from?: string;
+                    count?: number;
+                };
+                header?: never;
+                path: {
+                    mosqueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["StaffDaySummary"][];
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/mosques/{mosqueId}/days/{date}": {
         parameters: {
             query?: never;
@@ -2249,6 +2349,33 @@ export interface components {
              * @description When the source stops being valid. Times are hidden from then on.
              */
             expiresAt?: string;
+        };
+        StaffDaySummary: {
+            date: components["schemas"]["LocalDate"];
+            revision: number;
+            /** @enum {string} */
+            status: "empty" | "live" | "withdrawn";
+            /** Format: date-time */
+            sourceExpiresAt: string | null;
+            /** @description Drafts waiting for a second person. */
+            waiting: number;
+        };
+        /** @description An operator’s own mosques. No site records. */
+        OperatorSites: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "pending" | "verified" | "suspended";
+            sites: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                locality: string;
+                /** @enum {string} */
+                status: "pending" | "listed" | "suspended";
+            }[];
         };
         InvitationInput: {
             role: components["schemas"]["Role"];

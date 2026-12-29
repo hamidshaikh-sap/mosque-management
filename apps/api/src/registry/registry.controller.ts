@@ -126,6 +126,13 @@ export class RegistryController {
   ) {
     return this.access.cancelForNetwork(cred, params.orgId, params.invitationId);
   }
+  @Endpoint(routes.getOperator)
+  getOperator(
+    @Cred() cred: Credential,
+    @Input(routes.getOperator) { params }: InputOf<typeof routes.getOperator>,
+  ) {
+    return this.access.operator(cred, params.orgId);
+  }
   @Endpoint(routes.operatorAccess)
   operatorAccess(
     @Cred() cred: Credential,

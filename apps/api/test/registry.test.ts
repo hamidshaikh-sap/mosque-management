@@ -204,6 +204,14 @@ describe('site administration', () => {
       ).json.code,
     ).toBe('role_not_yours');
   });
+  it('shows an operator its own mosques and nobody else’s', async () => {
+    const mine = await h.call('GET', `/v1/operators/${IDS.orgA}`, { as: 'operator-a' });
+    expect(mine.json).toMatchObject({ id: IDS.orgA, status: 'verified' });
+    const sites = mine.json.sites as { id: string }[];
+    expect(sites.map((s) => s.id).sort()).toEqual([IDS.a1, IDS.a2].sort());
+    const other = await h.call('GET', `/v1/operators/${IDS.orgB}`, { as: 'operator-a' });
+    expect(other.json.code).toBe('forbidden');
+  });
   it('keeps optional services off until evidence is recorded', async () => {
     const url = `/v1/mosques/${IDS.a1}/modules/community`;
     expect((await h.call('PUT', url, { as: 'admin-a1', body: { enabled: true } })).status).toBe(

@@ -45,6 +45,13 @@ export class WorshipController {
   ) {
     return this.worship.takeBack(cred, params.mosqueId, params.draftId);
   }
+  @Endpoint(routes.listStaffDays)
+  listStaffDays(
+    @Cred() cred: Credential,
+    @Input(routes.listStaffDays) { params, query }: InputOf<typeof routes.listStaffDays>,
+  ) {
+    return this.worship.days(cred, params.mosqueId, query);
+  }
   @Endpoint(routes.getStaffDay)
   async getStaffDay(
     @Cred() cred: Credential,

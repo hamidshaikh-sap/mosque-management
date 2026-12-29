@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DraftInput, ImportInput } from '@mosque/contracts';
 import { Database, once, type Credential, type SiteTx } from '@mosque/db';
@@ -175,6 +175,44 @@ export class WorshipService {
       }
       await tx.audit('draft.taken_back', draftId, { date: row.date });
       return { ok: true as const };
+    });
+  }
+
+  /** One line for each date, so a gap in the timetable is as visible as an entry. */
+  days(
+    credential: Credential,
+    mosqueId: string,
+    query: { from?: string | undefined; count: number },
+  ) {
+    return this.database.withSite(credential, mosqueId, 'timetable:read', async (tx) => {
+      const from = query.from ?? localDateAt(tx.now.getTime());
+      const dates = Array.from({ length: query.count }, (_, i) => addDays(from, i));
+      const live = await liveDays(tx, dates);
+      const waiting = await tx.db
+        .select({ date: draft.localDate, n: count() })
+        .from(draft)
+        .where(
+          and(
+            eq(draft.mosqueId, mosqueId),
+            eq(draft.status, 'submitted'),
+            gte(draft.localDate, from),
+            lte(draft.localDate, addDays(from, query.count - 1)),
+          ),
+        )
+        .groupBy(draft.localDate);
+      const drafts = new Map(waiting.map((w) => [w.date, w.n]));
+      return {
+        items: dates.map((date) => {
+          const { revision, status, sourceExpiresAt } = live.get(date) ?? EMPTY;
+          return {
+            date,
+            revision,
+            status,
+            sourceExpiresAt: sourceExpiresAt?.toISOString() ?? null,
+            waiting: drafts.get(date) ?? 0,
+          };
+        }),
+      };
     });
   }
 

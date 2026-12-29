@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, gt, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { InvitationInput } from '@mosque/contracts';
 import { Database, sha256, type Credential, type WideTx } from '@mosque/db';
@@ -75,6 +75,27 @@ export class AccessService {
   }
 
   // Site administrators, by their operator
+  operator(credential: Credential, orgId: string) {
+    return this.database.withOperator(credential, orgId, 'operator:policy', async (tx) => {
+      const [org] = await tx.db
+        .select({ id: organisation.id, name: organisation.name, status: organisation.status })
+        .from(organisation)
+        .where(eq(organisation.id, orgId));
+      if (!org) throw notFound('This operator');
+      const sites = await tx.db
+        .select({
+          id: mosque.id,
+          name: mosque.name,
+          slug: mosque.slug,
+          locality: mosque.locality,
+          status: mosque.status,
+        })
+        .from(mosque)
+        .where(eq(mosque.orgId, orgId))
+        .orderBy(asc(mosque.name));
+      return { ...org, sites };
+    });
+  }
   listForOperator(credential: Credential, orgId: string) {
     return this.database.withOperator(credential, orgId, 'operator:admins', (tx) =>
       list(tx, siteAdmins(orgId), adminInvitations(orgId)),

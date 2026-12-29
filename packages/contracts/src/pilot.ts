@@ -181,6 +181,22 @@ export const Operator = z
     ),
   })
   .meta({ id: 'Operator' });
+export const OperatorSites = z
+  .strictObject({
+    id: Id,
+    name: z.string(),
+    status: z.enum(['pending', 'verified', 'suspended']),
+    sites: z.array(
+      z.strictObject({
+        id: Id,
+        name: z.string(),
+        slug: Slug,
+        locality: z.string(),
+        status: z.enum(['pending', 'listed', 'suspended']),
+      }),
+    ),
+  })
+  .meta({ id: 'OperatorSites', description: 'An operator’s own mosques. No site records.' });
 export const SiteInput = z
   .strictObject({
     slug: Slug,
@@ -380,6 +396,15 @@ export const StaffDay = z
     ),
   })
   .meta({ id: 'StaffDay' });
+export const StaffDaySummary = z
+  .strictObject({
+    date: LocalDate,
+    revision: z.number().int(),
+    status: z.enum(['empty', 'live', 'withdrawn']),
+    sourceExpiresAt: Instant.nullable(),
+    waiting: z.number().int().meta({ description: 'Drafts waiting for a second person.' }),
+  })
+  .meta({ id: 'StaffDaySummary' });
 export const PublishInput = z.strictObject({ draftId: Id }).meta({ id: 'PublishInput' });
 export const PublishResult = z
   .strictObject({
@@ -648,6 +673,15 @@ export const pilotRoutes = {
     params: params({ orgId: Id, invitationId: Id }),
     responses: { 200: ok(Ok) },
   }),
+  getOperator: route({
+    method: 'get',
+    path: '/v1/operators/{orgId}',
+    tag: 'Operator',
+    summary: 'This operator and its mosques',
+    access: 'staff',
+    params: params({ orgId: Id }),
+    responses: { 200: ok(OperatorSites) },
+  }),
   operatorAccess: route({
     method: 'get',
     path: '/v1/operators/{orgId}/access',
@@ -820,6 +854,21 @@ export const pilotRoutes = {
     summary: 'Take back your own waiting draft',
     params: params({ mosqueId: Id, draftId: Id }),
     responses: { 200: ok(Ok) },
+  }),
+  listStaffDays: route({
+    method: 'get',
+    path: '/v1/mosques/{mosqueId}/days',
+    tag: 'Timetable',
+    summary: 'Which days are live, withdrawn or waiting. Every date in the range is listed.',
+    access: 'staff',
+    params: Site,
+    query: z.strictObject({
+      from: LocalDate.optional().meta({
+        description: 'First date. Today at the mosque if left out.',
+      }),
+      count: z.coerce.number().int().min(1).max(62).default(42),
+    }),
+    responses: { 200: ok(z.strictObject({ items: z.array(StaffDaySummary) })) },
   }),
   getStaffDay: route({
     method: 'get',

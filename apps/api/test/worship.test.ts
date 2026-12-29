@@ -535,6 +535,28 @@ describe('independent sites', () => {
     expect(await back('editor')).toEqual([409, 'draft_closed']);
     expect((await approve(date, draft.json.id, await tag(date))).json.code).toBe('draft_closed');
   });
+  it('lists every date of a month: live, withdrawn, waiting or missing', async () => {
+    const people = { author: h.personId('editor'), approver: h.personId('approver') };
+    await insertPublishedDay(h.t.admin, 'a1', ordinaryInput('2028-07-31'), people);
+    await insertPublishedDay(h.t.admin, 'a1', ordinaryInput('2028-08-01'), people);
+    await insertPublishedDay(h.t.admin, 'a1', { withdraw: '2028-08-01' }, people);
+    await insertPublishedDay(h.t.admin, 'a2', ordinaryInput('2028-08-02'), people);
+    expect((await submit(ordinaryInput('2028-08-03'))).status).toBe(201);
+    expect((await submit(ordinaryInput('2028-08-03'), 'editor2')).status).toBe(201);
+    const res = await h.call('GET', `${SITE}/days?from=2028-07-31&count=5`, { as: 'approver' });
+    const items = res.json.items as { date: string; status: string; waiting: number }[];
+    expect(items.map((d) => [d.date, d.status, d.waiting])).toEqual([
+      ['2028-07-31', 'live', 0],
+      ['2028-08-01', 'withdrawn', 0],
+      ['2028-08-02', 'empty', 0],
+      ['2028-08-03', 'empty', 2],
+      ['2028-08-04', 'empty', 0],
+    ]);
+    const plain = await h.call('GET', `${SITE}/days`, { as: 'editor' });
+    expect((plain.json.items as { date: string }[])[0]?.date).toBe('2027-07-08');
+    for (const bad of ['from=2027-02-30', 'count=63', 'count=0'])
+      expect((await h.call('GET', `${SITE}/days?${bad}`, { as: 'editor' })).status).toBe(400);
+  });
   it('network support sees how far ahead each site is approved, and nothing more', async () => {
     h.setNow(new Date('2027-07-15T10:00:00Z'));
     await h.person('support', [{ role: 'network_support' }]);
