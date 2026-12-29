@@ -139,7 +139,12 @@ export function useNow(drawnAt?: number): number {
     const look = () => setNow(Date.now());
     look();
     const timer = setInterval(look, 10_000);
-    return () => clearInterval(timer);
+    // A phone that was asleep must not show the time from before for a few seconds more.
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', look);
+    };
   }, []);
   return now;
 }

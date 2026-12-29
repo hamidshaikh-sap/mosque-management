@@ -81,8 +81,17 @@ export async function deliver(
   return tally;
 }
 
-function recipients(tx: JobTx, plan: Plan, id?: string) {
-  const roles = [...new Set(plan.permissions.flatMap((p): readonly Role[] => PERMISSIONS[p]))];
+const recipients = async (tx: JobTx, plan: Plan, id?: string) =>
+  (await holders(tx, plan.permissions)).filter(
+    (r) =>
+      r.id !== plan.except &&
+      (!plan.only || r.id === plan.only) &&
+      (id === undefined || r.id === id),
+  );
+
+/** Everybody at this mosque who may do one of these things now, and can still sign in. */
+export function holders(tx: JobTx, permissions: Plan['permissions']) {
+  const roles = [...new Set(permissions.flatMap((p): readonly Role[] => PERMISSIONS[p]))];
   return tx.db
     .selectDistinct({ id: person.id, email: person.email })
     .from(roleGrant)
@@ -94,10 +103,7 @@ function recipients(tx: JobTx, plan: Plan, id?: string) {
         isNull(roleGrant.revokedAt),
         gt(roleGrant.expiresAt, tx.now),
         isNull(person.disabledAt),
-        plan.only ? eq(person.id, plan.only) : undefined,
-        id ? eq(person.id, id) : undefined,
       ),
     )
-    .orderBy(asc(person.id))
-    .then((rows) => rows.filter((r) => r.id !== plan.except));
+    .orderBy(asc(person.id));
 }

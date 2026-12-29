@@ -34,11 +34,36 @@ type Facts = Pick<HelpRequest, 'safe' | 'language' | 'voice'>;
 /** Tue and Thu, 10:00 to 12:00. Speaks Urdu. Wants a woman to call. */
 export const factsText = ({ safe, language, voice }: Facts) =>
   `${daysText(safe.days)}, ${safe.from} to ${safe.to}. Language: ${NAMES[language]}. ${VOICE[voice]}.`;
-export const callText = ({
+export function callText({
   callBy,
   lastCallAt,
-}: Pick<HelpRequest, 'callBy' | 'lastCallAt'>): string =>
-  lastCallAt ? `Last call ${momentText(lastCallAt)}` : `Call by ${momentText(callBy)}`;
+  spokeAt,
+}: Pick<HelpRequest, 'callBy' | 'lastCallAt' | 'spokeAt'>): string {
+  if (spokeAt) return `Spoke to them ${momentText(spokeAt)}`;
+  return lastCallAt
+    ? `Last call ${momentText(lastCallAt)}. Call again by ${momentText(callBy)}`
+    : `Call by ${momentText(callBy)}`;
+}
+export const lateText = ({ late, spokeAt }: Pick<HelpRequest, 'late' | 'spokeAt'>) =>
+  late ? ` · Late${spokeAt ? ': they still wait for an answer' : ''}` : '';
+
+/** After this long without an answer from the service, nobody knows whether a call is safe. */
+const STALE_MS = 3 * 60_000;
+export const isStale = (loadedAt: number, now: number) => now - loadedAt > STALE_MS;
+/**
+ * Whether a call is safe at this moment. It follows the clock of the service, because that of the
+ * computer may be wrong, and it never guesses from an old page.
+ */
+export function callIsSafe(
+  { at, now: safe, from, until }: CaseFile['safety'],
+  loadedAt: number,
+  now: number,
+): boolean | null {
+  if (isStale(loadedAt, now)) return null;
+  const moment = Date.parse(at) + Math.max(0, now - loadedAt);
+  if (moment >= Date.parse(until)) return null;
+  return safe || (from !== null && moment >= Date.parse(from));
+}
 
 /** One key for each kind of staff, because one person can be several of them. */
 export const careKey = (mosqueId: string) => ['care', mosqueId];

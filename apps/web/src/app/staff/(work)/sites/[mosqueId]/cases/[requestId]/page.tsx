@@ -16,14 +16,16 @@ import {
   PageHead,
   Panel,
 } from '@/components/staff/kit';
+import { Private } from '@/components/staff/private';
 import { useSite } from '@/components/staff/shell';
-import { api, ask, useDecisionKey, useWrite, type Shape } from '@/lib/staff-api';
+import { api, ask, shown, useDecisionKey, useWrite, type Shape } from '@/lib/staff-api';
 import {
   callText,
   caseEntriesQuery,
   caseKey,
   casesKey,
   factsText,
+  lateText,
   myCaseQuery,
   OUTCOME,
   type CaseFile,
@@ -31,18 +33,27 @@ import {
 import { useStaffForm } from '@/lib/staff-form';
 
 export default function OneCase() {
+  return (
+    <Private title="Your case">
+      <Case />
+    </Private>
+  );
+}
+
+function Case() {
   const { requestId } = useParams<{ requestId: string }>();
   const { mosqueId, base } = useSite();
   const path = { mosqueId, requestId };
   const query = useQuery(myCaseQuery(mosqueId, requestId));
   const entries = useInfiniteQuery(caseEntriesQuery(mosqueId, requestId));
+  const open = shown(query);
   return (
     <>
-      <PageHead title={query.data?.name ?? 'Your case'}>
-        {query.data && (
+      <PageHead title={open?.name ?? 'Your case'} tab="Your case">
+        {open && (
           <p>
-            {callText(query.data)}
-            {query.data.late && <strong className="text-alert"> · Late</strong>}
+            {callText(open)}
+            {open.late && <strong className="text-alert">{lateText(open)}</strong>}
           </p>
         )}
         <Link href={`${base}/cases`}>All your cases</Link>
@@ -51,7 +62,7 @@ export default function OneCase() {
         {(file) => (
           <div className="grid items-start gap-x-8 lg:grid-cols-[2fr_3fr]">
             <div>
-              <SafeToCall file={file} />
+              <SafeToCall file={file} query={query} />
               <Panel title="What they told us">
                 <p>Safe times: {factsText(file)}</p>
                 {file.byPhone && <p>They called, and the care lead wrote this down for them.</p>}
@@ -104,15 +115,26 @@ function Finish({ path, file }: { path: Path; file: CaseFile }) {
   const form = useStaffForm<
     { outcome: string; reason: string; told: boolean },
     Shape<'CaseDecisionInput'>
-  >(CaseDecisionInput, { outcome: '', reason: '', told: false }, { refused: send.error });
+  >(
+    CaseDecisionInput,
+    { outcome: '', reason: '', told: false },
+    {
+      refused: send.error,
+      // Somebody who was never reached cannot have heard it, whatever was ticked before.
+      shape: ({ told, ...rest }) => ({ ...rest, told: told && rest.outcome !== 'not_reached' }),
+    },
+  );
   const { errors } = form.formState;
+  const { tries, spokeAt } = file;
   return (
     <Panel title="Finish this case">
       <p className="max-w-2xl">
-        You can finish after you have spoken to them, or after three calls that nobody answered.{' '}
-        {file.spoke
-          ? 'You have spoken to them.'
-          : `So far: ${file.noAnswers === 1 ? '1 call' : `${file.noAnswers} calls`} without an answer.`}
+        Speak to them, and tell them your answer. If nobody picks up, call at a safe time on at
+        least three days before you finish.
+      </p>
+      <p className="mt-1">
+        {spokeAt ? 'You have spoken to them.' : 'You have not spoken to them yet.'}
+        {tries > 0 && ` Days on which nobody answered: ${tries}.`}
       </p>
       {!open ? (
         <button type="button" className="button mt-3" onClick={() => setOpen(true)}>
@@ -140,7 +162,9 @@ function Finish({ path, file }: { path: Path; file: CaseFile }) {
             {...form.register('reason')}
             error={errors.reason?.message}
           />
-          <CheckField label="I told them the answer" {...form.register('told')} />
+          {form.watch('outcome') !== 'not_reached' && (
+            <CheckField label="I told them the answer" {...form.register('told')} />
+          )}
           <p className="mb-3 text-quiet">
             The case closes for you at once. They can ask for a review for 28 days.
           </p>

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, lt, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { LANGUAGES, type ModuleUpdate, type SiteProfileUpdate } from '@mosque/contracts';
 import { Database, type Credential, type Module, type Tx } from '@mosque/db';
@@ -93,6 +93,7 @@ export class SiteService {
     return this.database.withSite(credential, mosqueId, 'site:modules', async (tx) => {
       if (input.enabled && new Date(input.reviewDue) <= tx.now)
         throw new ApiProblem(422, 'review_in_past', 'Choose a future review date.');
+      if (module === 'care' && !input.enabled && !input.peopleWait) await nobodyWaits(tx.db);
       const approval = input.enabled
         ? {
             approvedByName: input.approvedByName,
@@ -122,6 +123,18 @@ async function one(db: Tx, mosqueId: string) {
   const [row] = await db.select().from(mosque).where(eq(mosque.id, mosqueId));
   if (!row) throw notFound('This mosque');
   return row;
+}
+
+/** Switched off, nobody can open a case or hears that a call is late. The number is all that shows. */
+async function nobodyWaits(db: Tx) {
+  const { rows } = await db.execute<{ open: number }>(sql`select app.open_cases() as open`);
+  const open = rows[0]?.open ?? 0;
+  if (open > 0)
+    throw new ApiProblem(
+      409,
+      'people_wait',
+      `Requests that are still open: ${open}. While this is off, nobody can call these people or see that they wait. Ask the care lead to finish or take back each one first.`,
+    );
 }
 
 const profile = (m: typeof mosque.$inferSelect) => ({

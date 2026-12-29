@@ -25,6 +25,13 @@ export const CallTimes = z
 const Voice = z.enum(CARE_VOICES).meta({ id: 'CareVoice', description: 'Who should call.' });
 const Stage = z.enum(CARE_STAGES).meta({ id: 'CareStage' });
 const Outcome = z.enum(CARE_OUTCOMES).meta({ id: 'CareOutcome' });
+const Late = z.boolean().meta({
+  description:
+    'The time of the next call has passed, or they were spoken to and wait too long for an answer.',
+});
+const Told = z.boolean().nullable().meta({
+  description: 'Whether the person has heard the answer. Null while it is open.',
+});
 const EntryKind = z.enum(CARE_ENTRIES).meta({ id: 'CareEntryKind' });
 
 // For anybody
@@ -79,8 +86,10 @@ export const HelpStatus = z
   .strictObject({
     stage: Stage,
     callBy: Instant,
-    late: z.boolean().meta({ description: 'The time has passed and nobody has called yet.' }),
+    late: Late,
     lastCallAt: Instant.nullable(),
+    spokeAt: Instant.nullable(),
+    told: Told,
     canWithdraw: z.boolean(),
     reviewUntil: Instant.nullable().meta({
       description: 'Until then somebody else can be asked to look again. Null when nobody can.',
@@ -99,7 +108,10 @@ export const HelpSettings = z
     reviewers: z.number().int(),
     ready: z.boolean().meta({
       description:
-        'A lead, a volunteer and a different person to review. Without them no form opens.',
+        'A lead, a volunteer who is somebody else, and a reviewer who is not that volunteer. Without them no form opens.',
+    }),
+    full: z.boolean().meta({
+      description: 'So many forms wait that no new one is taken. The number still works.',
     }),
   })
   .meta({ id: 'HelpSettings' });
@@ -111,9 +123,12 @@ const CaseFacts = {
   safe: CallTimes,
   byPhone: z.boolean(),
   askedAt: Instant,
-  callBy: Instant,
-  late: z.boolean(),
+  callBy: Instant.meta({ description: 'Moves to the next safe day when nobody answered.' }),
+  late: Late,
   lastCallAt: Instant.nullable(),
+  spokeAt: Instant.nullable().meta({
+    description: 'When the volunteer who has it now spoke to them.',
+  }),
 };
 export const HelpRequest = z
   .strictObject({
@@ -121,6 +136,11 @@ export const HelpRequest = z
     stage: Stage,
     holder: z.strictObject({ id: Id, name: z.string(), hasAccess: z.boolean() }).nullable().meta({
       description: 'The volunteer who has it. Without access they cannot open it any more.',
+    }),
+    told: Told,
+    hadIt: z.array(Id).meta({ description: 'Everybody who has it or had it.' }),
+    reviewers: z.array(Id).meta({
+      description: 'Who could review its answer now, because they never had it.',
     }),
     closedAt: Instant.nullable(),
     reviewUntil: Instant.nullable(),
@@ -134,6 +154,7 @@ export const Caseworker = z
 const PastReview = z.strictObject({
   result: z.enum(['stands', 'again']),
   reason: z.string(),
+  told: Told,
   by: z.string(),
   decidedAt: Instant,
 });
@@ -142,10 +163,16 @@ export const CaseFile = z
     ...CaseFacts,
     phone: z.string(),
     safety: z
-      .strictObject({ now: z.boolean(), from: Instant.nullable(), until: Instant })
+      .strictObject({
+        at: Instant.meta({ description: 'The moment this was worked out for.' }),
+        now: z.boolean(),
+        from: Instant.nullable(),
+        until: Instant,
+      })
       .meta({ description: 'Whether a call is safe now. If not, the next time it is.' }),
-    spoke: z.boolean().meta({ description: 'Since the last answer.' }),
-    noAnswers: z.number().int().meta({ description: 'Since the last answer.' }),
+    tries: z.number().int().meta({
+      description: 'On how many safe days you rang in vain since you have the case.',
+    }),
     answers: z
       .array(
         z.strictObject({
@@ -194,7 +221,14 @@ export const CaseReview = z
   })
   .meta({ id: 'CaseReview', description: 'Whose it is appears only after taking it.' });
 export const CaseReviewResult = z
-  .strictObject({ result: z.enum(['stands', 'again']), reason: text(2000) })
+  .discriminatedUnion('result', [
+    z.strictObject({
+      result: z.literal('stands'),
+      reason: text(2000),
+      told: z.boolean().meta({ description: 'Whether the person has heard that it stands.' }),
+    }),
+    z.strictObject({ result: z.literal('again'), reason: text(2000) }),
+  ])
   .meta({ id: 'CaseReviewResult' });
 
 const at = params({ slug: Slug });
@@ -250,7 +284,7 @@ export const careRoutes = {
     path: '/v1/public/mosques/{slug}/help/withdrawal',
     tag: 'Private help',
     access: 'public',
-    summary: 'No longer need a call. The name and the number are erased at once.',
+    summary: 'No longer need a call. The name, the number and the notes are erased at once.',
     params: at,
     body: HelpReference,
     responses: { 200: ok(HelpStatus) },
@@ -312,7 +346,7 @@ export const careRoutes = {
     path: '/v1/mosques/{mosqueId}/help-requests/{requestId}/assignment',
     tag: 'Private help',
     access: 'staff',
-    summary: 'Give a case to one volunteer. It closes for the one before at once.',
+    summary: 'Give a case to one volunteer, never to yourself. It closes for the one before.',
     params: oneRequest,
     body: z.strictObject({ personId: Id }).meta({ id: 'CaseAssignment' }),
     responses: { 200: ok(HelpRequest) },
@@ -414,7 +448,7 @@ export const careRoutes = {
     path: '/v1/mosques/{mosqueId}/reviews/{reviewId}/take',
     tag: 'Reviews',
     access: 'staff',
-    summary: 'Take a review. Whoever had the case cannot.',
+    summary: 'Take a review. Whoever had the case, or wrote the review down, cannot.',
     params: oneReview,
     body: z
       .strictObject({

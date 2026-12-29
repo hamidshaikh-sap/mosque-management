@@ -6840,7 +6840,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** No longer need a call. The name and the number are erased at once. */
+        /** No longer need a call. The name, the number and the notes are erased at once. */
         post: {
             parameters: {
                 query?: never;
@@ -7118,7 +7118,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Give a case to one volunteer. It closes for the one before at once. */
+        /** Give a case to one volunteer, never to yourself. It closes for the one before. */
         post: {
             parameters: {
                 query?: never;
@@ -7616,7 +7616,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Take a review. Whoever had the case cannot. */
+        /** Take a review. Whoever had the case, or wrote the review down, cannot. */
         post: {
             parameters: {
                 query?: never;
@@ -7966,11 +7966,6 @@ export interface components {
         };
         /** @description Counts people or families. Null means fewer than 10, who could be recognised. */
         People: 0 | number | null;
-        CaseReviewResult: {
-            /** @enum {string} */
-            result: "stands" | "again";
-            reason: string;
-        };
         ItemUpdate: {
             name: string;
             keptAt: string;
@@ -8011,12 +8006,6 @@ export interface components {
             /** Format: uuid */
             draftId: string;
         };
-        CounterAppointment: {
-            name: string;
-            phone: string | null;
-            /** @description How many people come. */
-            people: number;
-        };
         NoteInput: {
             audience: components["schemas"]["NoteAudience"];
             body: string;
@@ -8026,6 +8015,12 @@ export interface components {
             body: string;
             /** @description The version you started from. 0 when this language has no text yet. */
             from: number;
+        };
+        CounterAppointment: {
+            name: string;
+            phone: string | null;
+            /** @description How many people come. */
+            people: number;
         };
         RoomInput: {
             name: string;
@@ -8039,17 +8034,17 @@ export interface components {
             name: string;
             cases: number;
         };
-        LoanInput: {
-            borrower: string;
-            phone: string | null;
-            dueOn: components["schemas"]["LocalDate"];
-        };
         RoomUpdate: {
             name: string;
             /** @description How many people it holds. Null when nobody has checked. */
             holds: number | null;
             notes: string | null;
             inUse: boolean;
+        };
+        LoanInput: {
+            borrower: string;
+            phone: string | null;
+            dueOn: components["schemas"]["LocalDate"];
         };
         CaseDecisionInput: {
             outcome: components["schemas"]["CareOutcome"];
@@ -8067,6 +8062,17 @@ export interface components {
             outward: string;
             address: string;
             phone: string;
+        };
+        CaseReviewResult: {
+            /** @enum {string} */
+            result: "stands";
+            reason: string;
+            /** @description Whether the person has heard that it stands. */
+            told: boolean;
+        } | {
+            /** @enum {string} */
+            result: "again";
+            reason: string;
         };
         /** @description When a call is safe and somebody is there to make it. */
         CallTimes: {
@@ -8218,6 +8224,14 @@ export interface components {
             /** Format: date-time */
             writtenAt: string;
         };
+        /** @description The link is shown once. Share it privately with the named person. */
+        InvitationCreated: {
+            /** Format: uuid */
+            id: string;
+            link: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         HelpService: {
             phone: string;
             /** @description 1 is Monday, 7 is Sunday. */
@@ -8230,14 +8244,6 @@ export interface components {
             replyDays: number;
             /** @description False when the mosque cannot answer now. The number still works. */
             accepting: boolean;
-        };
-        /** @description The link is shown once. Share it privately with the named person. */
-        InvitationCreated: {
-            /** Format: uuid */
-            id: string;
-            link: string;
-            /** Format: date-time */
-            expiresAt: string;
         };
         ModuleView: {
             module: components["schemas"]["ModuleName"];
@@ -8292,17 +8298,19 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        ModuleUpdate: {
-            /** @enum {boolean} */
-            enabled: true;
-            approvedByName: string;
-            approvedByRole: string;
-            evidence: string;
-            /** Format: date-time */
-            reviewDue: string;
-        } | {
-            /** @enum {boolean} */
-            enabled: false;
+        ImportInput: {
+            csv: string;
+            source: components["schemas"]["Source"];
+            commit: boolean;
+        };
+        Source: {
+            /** @description Where the times came from, such as "Printed timetable, July 2027, p. 3". */
+            reference: string;
+            /**
+             * Format: date-time
+             * @description When the source stops being valid. Times are hidden from then on.
+             */
+            expiresAt?: string;
         };
         GuardianInput: {
             code: string;
@@ -8318,20 +8326,6 @@ export interface components {
         };
         /** @enum {string} */
         GuardianRelation: "parent" | "legal_guardian" | "carer";
-        ImportInput: {
-            csv: string;
-            source: components["schemas"]["Source"];
-            commit: boolean;
-        };
-        Source: {
-            /** @description Where the times came from, such as "Printed timetable, July 2027, p. 3". */
-            reference: string;
-            /**
-             * Format: date-time
-             * @description When the source stops being valid. Times are hidden from then on.
-             */
-            expiresAt?: string;
-        };
         RepairInput: {
             title: string;
             detail: string | null;
@@ -8360,6 +8354,20 @@ export interface components {
             minutes: number;
             /** @description How many times to offer, one after the other. */
             count: number;
+        };
+        ModuleUpdate: {
+            /** @enum {boolean} */
+            enabled: true;
+            approvedByName: string;
+            approvedByRole: string;
+            evidence: string;
+            /** Format: date-time */
+            reviewDue: string;
+        } | {
+            /** @enum {boolean} */
+            enabled: false;
+            /** @description Switch it off although people still wait for private help. */
+            peopleWait?: boolean;
         };
         ShiftInput: {
             role: string;
@@ -8444,6 +8452,17 @@ export interface components {
             venue?: string;
             priorServiceDate?: components["schemas"]["LocalDate"];
         };
+        NoticeInput: {
+            title: string;
+            body: string;
+            urgent: boolean;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validUntil: string;
+            /** @description Who is responsible for this notice. */
+            owner: string;
+        };
         /** @description It has no place for a reason, and refuses one. */
         HelpInput: {
             name: string;
@@ -8457,17 +8476,6 @@ export interface components {
          * @enum {string}
          */
         CareVoice: "either" | "woman" | "man";
-        NoticeInput: {
-            title: string;
-            body: string;
-            urgent: boolean;
-            /** Format: date-time */
-            validFrom: string;
-            /** Format: date-time */
-            validUntil: string;
-            /** @description Who is responsible for this notice. */
-            owner: string;
-        };
         MyChild: {
             /** Format: uuid */
             id: string;
@@ -8493,13 +8501,6 @@ export interface components {
             startsAt: string;
             /** Format: date-time */
             endsAt: string;
-        };
-        HelpSettings: {
-            service: components["schemas"]["HelpServiceInput"] | null;
-            caseworkers: number;
-            reviewers: number;
-            /** @description A lead, a volunteer and a different person to review. Without them no form opens. */
-            ready: boolean;
         };
         /** @description Whose it is appears only after taking it. */
         CaseReview: {
@@ -8587,6 +8588,15 @@ export interface components {
                 startsAt: string;
                 mark: components["schemas"]["AttendanceMark"];
             }[];
+        };
+        HelpSettings: {
+            service: components["schemas"]["HelpServiceInput"] | null;
+            caseworkers: number;
+            reviewers: number;
+            /** @description A lead, a volunteer who is somebody else, and a reviewer who is not that volunteer. Without them no form opens. */
+            ready: boolean;
+            /** @description So many forms wait that no new one is taken. The number still works. */
+            full: boolean;
         };
         InvitationView: {
             /** Format: uuid */
@@ -8715,24 +8725,6 @@ export interface components {
             hijriLabel?: string;
             slots: components["schemas"]["SlotInput"][];
         };
-        /** @description How far it is. No name, no number and no answer. */
-        HelpStatus: {
-            stage: components["schemas"]["CareStage"];
-            /** Format: date-time */
-            callBy: string;
-            /** @description The time has passed and nobody has called yet. */
-            late: boolean;
-            /** Format: date-time */
-            lastCallAt: string | null;
-            canWithdraw: boolean;
-            /**
-             * Format: date-time
-             * @description Until then somebody else can be asked to look again. Null when nobody can.
-             */
-            reviewUntil: string | null;
-        };
-        /** @enum {string} */
-        CareStage: "waiting" | "working" | "closed" | "review" | "withdrawn";
         RoomBooking: {
             /** Format: uuid */
             id: string;
@@ -9036,6 +9028,28 @@ export interface components {
                 status: "asked" | "confirmed" | "declined" | "released";
             }[];
         };
+        /** @description How far it is. No name, no number and no answer. */
+        HelpStatus: {
+            stage: components["schemas"]["CareStage"];
+            /** Format: date-time */
+            callBy: string;
+            /** @description The time of the next call has passed, or they were spoken to and wait too long for an answer. */
+            late: boolean;
+            /** Format: date-time */
+            lastCallAt: string | null;
+            /** Format: date-time */
+            spokeAt: string | null;
+            /** @description Whether the person has heard the answer. Null while it is open. */
+            told: boolean | null;
+            canWithdraw: boolean;
+            /**
+             * Format: date-time
+             * @description Until then somebody else can be asked to look again. Null when nobody can.
+             */
+            reviewUntil: string | null;
+        };
+        /** @enum {string} */
+        CareStage: "waiting" | "working" | "closed" | "review" | "withdrawn";
         SiteProfile: {
             /** Format: uuid */
             id: string;
@@ -9052,24 +9066,6 @@ export interface components {
             visit: components["schemas"]["VisitInfo"];
             /** @enum {string} */
             status: "pending" | "listed" | "suspended";
-        };
-        MyCase: {
-            /** Format: uuid */
-            id: string;
-            /** @description Null once they took the request back. */
-            name: string | null;
-            language: components["schemas"]["Language"];
-            voice: components["schemas"]["CareVoice"];
-            safe: components["schemas"]["CallTimes"];
-            byPhone: boolean;
-            /** Format: date-time */
-            askedAt: string;
-            /** Format: date-time */
-            callBy: string;
-            late: boolean;
-            /** Format: date-time */
-            lastCallAt: string | null;
-            safeNow: boolean;
         };
         EventInput: {
             kind: components["schemas"]["EventKind"];
@@ -9176,6 +9172,33 @@ export interface components {
             localDate: components["schemas"]["LocalDate"];
             congregation: components["schemas"]["NextCongregation"];
         };
+        MyCase: {
+            /** Format: uuid */
+            id: string;
+            /** @description Null once they took the request back. */
+            name: string | null;
+            language: components["schemas"]["Language"];
+            voice: components["schemas"]["CareVoice"];
+            safe: components["schemas"]["CallTimes"];
+            byPhone: boolean;
+            /** Format: date-time */
+            askedAt: string;
+            /**
+             * Format: date-time
+             * @description Moves to the next safe day when nobody answered.
+             */
+            callBy: string;
+            /** @description The time of the next call has passed, or they were spoken to and wait too long for an answer. */
+            late: boolean;
+            /** Format: date-time */
+            lastCallAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the volunteer who has it now spoke to them.
+             */
+            spokeAt: string | null;
+            safeNow: boolean;
+        };
         PublicDay: {
             slug: string;
             siteName: string;
@@ -9255,36 +9278,6 @@ export interface components {
                 given: number;
                 ended: number;
             };
-        };
-        /** @description For the lead: no number, note or answer. */
-        HelpRequest: {
-            /** Format: uuid */
-            id: string;
-            /** @description Null once they took the request back. */
-            name: string | null;
-            language: components["schemas"]["Language"];
-            voice: components["schemas"]["CareVoice"];
-            safe: components["schemas"]["CallTimes"];
-            byPhone: boolean;
-            /** Format: date-time */
-            askedAt: string;
-            /** Format: date-time */
-            callBy: string;
-            late: boolean;
-            /** Format: date-time */
-            lastCallAt: string | null;
-            stage: components["schemas"]["CareStage"];
-            /** @description The volunteer who has it. Without access they cannot open it any more. */
-            holder: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                hasAccess: boolean;
-            } | null;
-            /** Format: date-time */
-            closedAt: string | null;
-            /** Format: date-time */
-            reviewUntil: string | null;
         };
         MyChildRecord: {
             /** Format: uuid */
@@ -9454,6 +9447,51 @@ export interface components {
             liveRevision: number;
             upToDate: boolean;
         };
+        /** @description For the lead: no number, note or answer. */
+        HelpRequest: {
+            /** Format: uuid */
+            id: string;
+            /** @description Null once they took the request back. */
+            name: string | null;
+            language: components["schemas"]["Language"];
+            voice: components["schemas"]["CareVoice"];
+            safe: components["schemas"]["CallTimes"];
+            byPhone: boolean;
+            /** Format: date-time */
+            askedAt: string;
+            /**
+             * Format: date-time
+             * @description Moves to the next safe day when nobody answered.
+             */
+            callBy: string;
+            /** @description The time of the next call has passed, or they were spoken to and wait too long for an answer. */
+            late: boolean;
+            /** Format: date-time */
+            lastCallAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the volunteer who has it now spoke to them.
+             */
+            spokeAt: string | null;
+            stage: components["schemas"]["CareStage"];
+            /** @description The volunteer who has it. Without access they cannot open it any more. */
+            holder: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                hasAccess: boolean;
+            } | null;
+            /** @description Whether the person has heard the answer. Null while it is open. */
+            told: boolean | null;
+            /** @description Everybody who has it or had it. */
+            hadIt: string[];
+            /** @description Who could review its answer now, because they never had it. */
+            reviewers: string[];
+            /** Format: date-time */
+            closedAt: string | null;
+            /** Format: date-time */
+            reviewUntil: string | null;
+        };
         CaseFile: {
             /** Format: uuid */
             id: string;
@@ -9465,24 +9503,36 @@ export interface components {
             byPhone: boolean;
             /** Format: date-time */
             askedAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Moves to the next safe day when nobody answered.
+             */
             callBy: string;
+            /** @description The time of the next call has passed, or they were spoken to and wait too long for an answer. */
             late: boolean;
             /** Format: date-time */
             lastCallAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the volunteer who has it now spoke to them.
+             */
+            spokeAt: string | null;
             phone: string;
             /** @description Whether a call is safe now. If not, the next time it is. */
             safety: {
+                /**
+                 * Format: date-time
+                 * @description The moment this was worked out for.
+                 */
+                at: string;
                 now: boolean;
                 /** Format: date-time */
                 from: string | null;
                 /** Format: date-time */
                 until: string;
             };
-            /** @description Since the last answer. */
-            spoke: boolean;
-            /** @description Since the last answer. */
-            noAnswers: number;
+            /** @description On how many safe days you rang in vain since you have the case. */
+            tries: number;
             /** @description Earlier answers, newest first. */
             answers: {
                 outcome: components["schemas"]["CareOutcome"];
@@ -9495,6 +9545,8 @@ export interface components {
                     /** @enum {string} */
                     result: "stands" | "again";
                     reason: string;
+                    /** @description Whether the person has heard the answer. Null while it is open. */
+                    told: boolean | null;
                     by: string;
                     /** Format: date-time */
                     decidedAt: string;

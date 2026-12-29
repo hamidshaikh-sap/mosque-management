@@ -584,6 +584,16 @@ export async function insertCare(
           assigned_by: who.lead,
           assigned_at: at,
         });
+      const talk = (request: string) =>
+        add('entry', {
+          request_id: request,
+          kind: 'spoke',
+          body: 'Secret case words',
+          written_by: who.volunteer,
+          written_at: at,
+        });
+      const askReview = (request: string) =>
+        add('review', { request_id: request, by_phone: true, asked_at: at });
       const answered = async (name: string) => {
         const request = await add('request', {
           reference_hash: `${name} ${site}`,
@@ -600,13 +610,7 @@ export async function insertCare(
         const of = { request_id: request };
         await add('contact', { ...of, phone: '020 7946 0999' }, 'request_id');
         await give(request);
-        await add('entry', {
-          ...of,
-          kind: 'spoke',
-          body: 'Secret case words',
-          written_by: who.volunteer,
-          written_at: at,
-        });
+        await talk(request);
         await add('decision', {
           ...of,
           outcome: 'not_possible',
@@ -618,9 +622,21 @@ export async function insertCare(
         return request;
       };
       const waiting = await answered('review');
-      const review = await add('review', { request_id: waiting, by_phone: true, asked_at: at });
+      const review = await askReview(waiting);
       const open = await answered('open');
+      const earlier = await askReview(open);
+      await c.query('update care.review set taken_by = $1, taken_at = $2 where id = $3', [
+        who.lead,
+        at,
+        earlier,
+      ]);
+      await c.query(
+        `update care.review set result = 'again', reason = 'Secret review', decided_at = $1,
+                call_by = '2027-07-06T11:00:00Z' where id = $2`,
+        [at, earlier],
+      );
       await give(open);
+      await talk(open);
       return { waiting, review, open };
     },
     'care:triage',

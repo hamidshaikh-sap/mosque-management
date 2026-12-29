@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
-import { and, desc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, exists, gt, inArray, isNull, lt, or } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import type { SiteTx, Tx } from '@mosque/db';
+import type { HelpTx, SiteTx, Tx } from '@mosque/db';
 import { contact, decision, entry, request, review, service } from '@mosque/db/schema/care';
 import { person, roleGrant } from '@mosque/db/schema/registry';
 import {
+  ANSWER_AIM_DAYS,
   callBy,
   callTimesProblem,
+  nextTry,
   REVIEW_DAYS,
   safeToCall,
   type CallTimes,
@@ -79,9 +81,13 @@ export function newPromise(hours: ServiceRow | undefined, row: RequestRow, now: 
   return new Date(callBy(known, hours?.replyDays ?? 1, safe, now.getTime()));
 }
 
-/** Nobody has called although the time has passed. */
+/**
+ * The next call has not been made although its time has passed, or they were spoken to and still
+ * have no answer. A call that nobody answered only moves the time.
+ */
 export const isLate = (r: RequestRow, now: Date) =>
-  (r.stage === 'waiting' || r.stage === 'working') && r.calledAt === null && r.callBy < now;
+  (r.stage === 'waiting' || r.stage === 'working') &&
+  (r.spokeAt ? r.spokeAt.getTime() + ANSWER_AIM_DAYS * DAY_MS : r.callBy.getTime()) < now.getTime();
 export function reviewUntil(r: RequestRow, now: Date): string | null {
   if (r.stage !== 'closed' || r.final || !r.closedAt) return null;
   const end = new Date(r.closedAt.getTime() + REVIEW_DAYS * DAY_MS);
@@ -98,15 +104,22 @@ export const caseFacts = (r: RequestRow, now: Date) => ({
   callBy: r.callBy.toISOString(),
   late: isLate(r, now),
   lastCallAt: r.calledAt?.toISOString() ?? null,
+  spokeAt: r.spokeAt?.toISOString() ?? null,
 });
 
-/** Somebody who holds this role here at this moment. */
+/** Somebody who holds this role here at this moment, and can still sign in. */
 export const holdsNow = (tx: SiteTx, role: Role) =>
   and(
     eq(roleGrant.mosqueId, tx.mosqueId),
     eq(roleGrant.role, role),
     isNull(roleGrant.revokedAt),
     gt(roleGrant.expiresAt, tx.now),
+    exists(
+      tx.db
+        .select({ one: sql`1` })
+        .from(person)
+        .where(and(eq(person.id, roleGrant.personId), isNull(person.disabledAt))),
+    ),
   );
 export async function namesOf(tx: SiteTx, ids: (string | null)[]) {
   const wanted = [...new Set(ids.filter((id) => id !== null))];
@@ -126,6 +139,13 @@ export async function helpIsStaffed(db: Tx, mosqueId: string, now: Date): Promis
     sql`select app.help_staffed(${mosqueId}::uuid, ${now.toISOString()}::timestamptz) as ready`,
   );
   return rows[0]?.ready === true;
+}
+/** Whether one more form fits. The public login alone cannot count who waits. */
+export async function helpHasRoom(tx: HelpTx | SiteTx): Promise<boolean> {
+  const { rows } = await tx.db.execute<{ room: boolean }>(
+    sql`select app.help_room(${tx.mosqueId}::uuid) as room`,
+  );
+  return rows[0]?.room === true;
 }
 
 /** Requests by the time that was promised, earliest first. */
@@ -171,13 +191,10 @@ export async function caseFile(tx: SiteTx, requestId: string) {
     .where(eq(decision.requestId, requestId))
     .orderBy(desc(decision.round));
   const reviews = await tx.db.select().from(review).where(eq(review.requestId, requestId));
-  // Both numbers are made in order of time, so this is what happened since the last answer.
-  const since = await tx.db
-    .select({ kind: entry.kind })
-    .from(entry)
-    .where(
-      and(eq(entry.requestId, requestId), answers[0] ? gt(entry.id, answers[0].id) : undefined),
-    );
+  // Counted by the database, which also decides whether they are enough.
+  const { rows: counted } = await tx.db.execute<{ tries: number }>(
+    sql`select app.my_tries(${requestId}::uuid) as tries`,
+  );
   const name = await namesOf(tx, [
     ...answers.map((a) => a.decidedBy),
     ...reviews.map((r) => r.takenBy),
@@ -187,12 +204,12 @@ export async function caseFile(tx: SiteTx, requestId: string) {
     ...caseFacts(row, tx.now),
     phone,
     safety: {
+      at: tx.now.toISOString(),
       now: safety.now,
       from: safety.now ? null : new Date(safety.from).toISOString(),
       until: new Date(safety.until).toISOString(),
     },
-    spoke: since.some((e) => e.kind === 'spoke'),
-    noAnswers: since.filter((e) => e.kind === 'no_answer').length,
+    tries: counted[0]?.tries ?? 0,
     answers: answers.map((a) => {
       const looked = reviews.find((r) => r.decisionId === a.id);
       return {
@@ -206,6 +223,7 @@ export async function caseFile(tx: SiteTx, requestId: string) {
             ? {
                 result: looked.result,
                 reason: looked.reason,
+                told: looked.told,
                 by: name(looked.takenBy),
                 decidedAt: looked.decidedAt.toISOString(),
               }
@@ -245,6 +263,7 @@ export async function addEntry(
   requestId: string,
   input: { kind: (typeof entry.$inferInsert)['kind']; body: string | null },
 ) {
+  const [row] = await tx.db.select().from(request).where(eq(request.id, requestId));
   await tx.db.insert(entry).values({
     orgId: tx.orgId,
     mosqueId: tx.mosqueId,
@@ -253,6 +272,10 @@ export async function addEntry(
     body: input.body,
     writtenBy: tx.actor.personId,
     writtenAt: tx.now,
+    callBy:
+      row && input.kind === 'no_answer'
+        ? new Date(nextTry(safeTimes(row), tx.now.getTime()))
+        : null,
   });
   await tx.audit('case.entry_added', requestId);
 }
@@ -280,7 +303,12 @@ export function explain(error: unknown): never {
     case_not_open: new ApiProblem(
       409,
       'case_not_open',
-      'This case is under review or was taken back, so nobody can be given it now.',
+      'This case is finished, under review or was taken back, so nobody can be given it now.',
+    ),
+    case_to_oneself: new ApiProblem(
+      409,
+      'another_lead',
+      'You arrange the calls, so you cannot give a case to yourself. Choose somebody else, or ask another care lead to give it to you.',
     ),
     case_already_theirs: new ApiProblem(409, 'already_theirs', 'They have this case already.'),
     case_not_yours: new ApiProblem(
@@ -291,12 +319,17 @@ export function explain(error: unknown): never {
     decision_needs_calls: new ApiProblem(
       409,
       'more_calls',
-      'Call at least three times, at safe times, before you write that nobody could be reached.',
+      'Call on at least three days, at safe times, before you write that nobody could be reached. Three calls on one day count once.',
     ),
     decision_needs_talk: new ApiProblem(
       409,
       'talk_first',
       'Speak to the person first and write down the call. Then finish the case.',
+    ),
+    decision_needs_telling: new ApiProblem(
+      409,
+      'tell_first',
+      'Tell the person your answer first. If nobody picks up, call on at least three days, at safe times.',
     ),
     review_not_open: new ApiProblem(
       409,
@@ -312,6 +345,11 @@ export function explain(error: unknown): never {
       409,
       'had_this_case',
       'You had this case yourself, so another reviewer has to look at it.',
+    ),
+    reviewer_asked: new ApiProblem(
+      409,
+      'you_asked',
+      'You wrote this review down, so another reviewer has to look at it.',
     ),
     review_not_yours: new ApiProblem(409, 'take_first', 'Take this review first.'),
   };

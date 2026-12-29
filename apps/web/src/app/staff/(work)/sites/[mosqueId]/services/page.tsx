@@ -15,7 +15,7 @@ import {
   TextField,
 } from '@/components/staff/kit';
 import { useSite } from '@/components/staff/shell';
-import { api, ask, useWrite, type Shape } from '@/lib/staff-api';
+import { api, ask, Refused, useWrite, type Shape } from '@/lib/staff-api';
 import { useStaffForm } from '@/lib/staff-form';
 import { endOfDate, lastDateBefore, shortDate, today } from '@/lib/staff-time';
 
@@ -88,6 +88,7 @@ function OneService({
       shape: ({ review, ...rest }) => ({ ...rest, enabled: true, reviewDue: endOfDate(review) }),
     },
   );
+  const waiting = change.error instanceof Refused && change.error.code === 'people_wait';
   const errors = form.formState.errors as Record<string, { message?: string } | undefined>;
   return (
     <Panel title={name}>
@@ -103,11 +104,19 @@ function OneService({
           <Confirm
             open={`Switch ${name} off`}
             title={`Switch ${name} off?`}
-            act="Switch it off"
+            act={waiting ? 'Switch it off although people wait' : 'Switch it off'}
             busy={change.isPending}
-            run={() => change.mutateAsync({ enabled: false })}
+            run={() =>
+              change.mutateAsync({ enabled: false, ...(waiting ? { peopleWait: true } : {}) })
+            }
           >
             <p>Nobody can use it from that moment. Its records are kept.</p>
+            {waiting && (
+              <p>
+                <strong>People are waiting for a call.</strong> They could not follow their request
+                or take it back while this is off.
+              </p>
+            )}
           </Confirm>
         </>
       )}

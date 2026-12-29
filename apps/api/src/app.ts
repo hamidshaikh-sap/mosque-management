@@ -151,7 +151,7 @@ export async function createApp(
   await server.register(rateLimit, {
     // Many phones in one mosque share an address, so public pages get a high ceiling.
     max: (request) => LIMITS[kindOf(request)],
-    timeWindow: '1 minute',
+    timeWindow: (request) => (kindOf(request) === 'ask' ? 3_600_000 : 60_000),
     keyGenerator: (request) => `${kindOf(request)}:${request.ip}`,
   });
   server.decorateRequest('site', 'public');
@@ -211,13 +211,15 @@ export async function createApp(
 }
 
 /** The matched route, never the address: one route can be spelled in many ways. */
-const LIMITS = { auth: 60, help: 30, all: 6000 } as const;
+const LIMITS = { auth: 60, ask: 20, help: 30, all: 6000 } as const;
 const HELP = '/v1/public/mosques/:slug/help';
 function kindOf(request: FastifyRequest): keyof typeof LIMITS {
   const url = request.routeOptions.url ?? '';
   if (url.startsWith('/v1/auth/')) return 'auth';
-  // Asking for private help, or trying a reference, needs no account.
-  return request.method === 'POST' && url.startsWith(HELP) ? 'help' : 'all';
+  if (request.method !== 'POST' || !url.startsWith(HELP)) return 'all';
+  // Neither needs an account. New requests count by the hour, or one address could fill every
+  // place on the form within minutes.
+  return url === HELP ? 'ask' : 'help';
 }
 
 /** Framework messages in the same structured log. */

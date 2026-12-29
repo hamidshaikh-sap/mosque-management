@@ -9,8 +9,23 @@ export function LeavePage({ children }: { children: ReactNode }) {
     const again = (event: PageTransitionEvent) => {
       if (event.persisted) location.reload();
     };
+    // Another language, or a jump within the page, must not add a second entry to the history: the
+    // way out replaces only the last one.
+    const stay = (event: MouseEvent) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || !(event.target instanceof Element))
+        return;
+      const link = event.target.closest('a');
+      if (!link || link.target || link.origin !== location.origin) return;
+      if (link.pathname !== location.pathname) return;
+      event.preventDefault();
+      location.replace(link.href);
+    };
     addEventListener('pageshow', again);
-    return () => removeEventListener('pageshow', again);
+    document.addEventListener('click', stay, true);
+    return () => {
+      removeEventListener('pageshow', again);
+      document.removeEventListener('click', stay, true);
+    };
   }, []);
   return (
     <p className="leave-bar no-print sticky top-0 z-10 -mx-4 border-b border-line bg-cream px-4 py-2 text-end sm:-mx-6 sm:px-6">

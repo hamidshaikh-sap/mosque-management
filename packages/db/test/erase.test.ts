@@ -136,18 +136,39 @@ describe('erasing a record on request', () => {
     for (const open of [cases.open, cases.waiting])
       await expect(erase(`care.request/${open}`)).rejects.toThrow('Finish the case');
     copy = await t.copy();
+    // A reviewer finishes the one case, and the person takes the other back.
     await atSite(
       t.admin,
       'a1',
-      (c) => c.query('update care.request set withdrawn_at = now() where id = $1', [cases.open]),
+      async (c) => {
+        await c.query('update care.review set taken_by = $1, taken_at = now() where id = $2', [
+          staff,
+          cases.review,
+        ]);
+        await c.query(
+          `update care.review set result = 'stands', told = true, reason = 'Secret end',
+                  decided_at = now() where id = $1`,
+          [cases.review],
+        );
+        await c.query('update care.request set withdrawn_at = now() where id = $1', [cases.open]);
+      },
       'care:triage',
     );
+    expect((await erase(`care.request/${cases.waiting}`)).erased).toEqual({
+      'care.request': 1,
+      'care.contact': 1,
+      'care.assignment': 1,
+      'care.entry': 1,
+      'care.decision': 1,
+      'care.review': 1,
+    });
+    // Taking it back had erased the rest already.
     expect((await erase(`care.request/${cases.open}`)).erased).toEqual({
       'care.request': 1,
       'care.contact': 0,
       'care.assignment': 2,
-      'care.entry': 1,
-      'care.decision': 1,
+      'care.entry': 0,
+      'care.decision': 0,
       'care.review': 0,
     });
     await restoreSite({
@@ -156,10 +177,8 @@ describe('erasing a record on request', () => {
       slug: 'example-north',
       apply: true,
     });
-    for (const part of ['contact', 'entry', 'decision'])
-      expect((await t.admin.query(`select request_id from care.${part}`)).rows, part).toEqual([
-        { request_id: cases.waiting },
-      ]);
+    for (const part of ['request', 'contact', 'entry', 'decision', 'review', 'assignment'])
+      expect((await t.admin.query(`select 1 from care.${part}`)).rowCount, part).toBe(0);
   });
 
   it('erases a booking only after it was cancelled, so the count stays right', async () => {

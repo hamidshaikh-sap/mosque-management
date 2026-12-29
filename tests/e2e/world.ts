@@ -189,6 +189,12 @@ async function startWorld() {
       await insertSession(t.admin, id, token, { at: now() });
       return token;
     },
+    /** Somebody who is here already, on another day. */
+    async again(name: string) {
+      const token = randomUUID();
+      await insertSession(t.admin, await find(name), token, { at: now() });
+      return token;
+    },
     /** A mosque with events and shifts switched on, as after a recorded decision. */
     community: (site: SiteKey) => enableModule(t.admin, site, 'community', approver),
     /** The same for rooms, equipment, repairs and appointments. */

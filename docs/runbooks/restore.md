@@ -32,7 +32,8 @@ Never turn the whole database back to repair one mosque. The others would lose t
 
 6. If the numbers make sense, run it again with `--apply`. It works in one step: either all of it happens or nothing does, and it stops if another mosque would change.
 7. Compare the public page, the staff record and the paper timetable.
-8. Set both addresses back to `none` and delete the copy.
+8. **Private help.** Requests that come back are with nobody. Who had each one before is kept as a record. The care lead gives them out again.
+9. Set both addresses back to `none` and delete the copy.
 
 People's access never comes back this way. Invite them again.
 

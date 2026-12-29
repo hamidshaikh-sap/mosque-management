@@ -1,10 +1,10 @@
 import type { EventTx, JobTx } from '@mosque/db';
 import { assignment, request, review } from '@mosque/db/schema/care';
 import { delivery } from '@mosque/db/schema/ops';
-import { localClockAt, localDateAt, REVIEW_AIM_DAYS } from '@mosque/domain';
-import { and, eq, gt, inArray, isNull, lt, not, like, sql } from 'drizzle-orm';
+import { ANSWER_AIM_DAYS, localClockAt, localDateAt, REVIEW_AIM_DAYS } from '@mosque/domain';
+import { and, eq, gt, inArray, isNull, like, lt, not, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Plan } from './deliver.js';
+import { holders, type Plan } from './deliver.js';
 import { careWaiting } from './messages.js';
 import { siteName } from './timetable.js';
 
@@ -13,6 +13,7 @@ const Assigned = z.object({ requestId: z.uuid(), personId: z.uuid() });
 /** Invented requests must not fill a mailbox. The page lists every request anyway. */
 const MOST_AN_HOUR = 5;
 const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 
 /**
  * Staff learn that something waits, and nothing about it: this worker cannot read a name, a number
@@ -99,7 +100,10 @@ async function stageOf(tx: JobTx, requestId: string) {
   return row?.stage ?? null;
 }
 
-/** Somebody was promised a call and nobody has called. The lead hears it once a day. */
+/**
+ * Somebody was promised a call and nobody has called, or they were spoken to and wait too long for
+ * an answer. A call that nobody answered moves the promise, so it silences this for days at most.
+ */
 export async function callsOverdue(tx: JobTx, staffOrigin: string): Promise<Plan | null> {
   const overdue = (now: JobTx) =>
     now.db
@@ -108,8 +112,10 @@ export async function callsOverdue(tx: JobTx, staffOrigin: string): Promise<Plan
       .where(
         and(
           inArray(request.stage, ['waiting', 'working']),
-          isNull(request.calledAt),
-          lt(request.callBy, now.now),
+          or(
+            and(isNull(request.spokeAt), lt(request.callBy, now.now)),
+            lt(request.spokeAt, new Date(now.now.getTime() - ANSWER_AIM_DAYS * DAY_MS)),
+          ),
         ),
       )
       .limit(1);
@@ -127,7 +133,7 @@ export async function reviewsOverdue(tx: JobTx, staffOrigin: string): Promise<Pl
       .where(
         and(
           isNull(review.decidedAt),
-          lt(review.askedAt, new Date(now.now.getTime() - REVIEW_AIM_DAYS * 24 * HOUR_MS)),
+          lt(review.askedAt, new Date(now.now.getTime() - REVIEW_AIM_DAYS * DAY_MS)),
         ),
       )
       .limit(1);
@@ -137,6 +143,48 @@ export async function reviewsOverdue(tx: JobTx, staffOrigin: string): Promise<Pl
       await siteName(now),
       `${staffOrigin}/sites/${now.mosqueId}/reviews`,
     ),
+  );
+}
+
+/** People wait, and the last care lead has left. Those who give out roles are the only ones to tell. */
+export function nobodyArranges(tx: JobTx, staffOrigin: string): Promise<Plan | null> {
+  const alone = async (now: JobTx) => {
+    if ((await holders(now, ['care:triage'])).length > 0) return [];
+    return now.db
+      .select({ id: request.id })
+      .from(request)
+      .where(inArray(request.stage, ['waiting', 'working', 'review']))
+      .limit(1);
+  };
+  return daily(tx, 'help.nobody', ['site:grants'], alone, async (now) =>
+    careWaiting('nobody', await siteName(now), `${staffOrigin}/sites/${now.mosqueId}/people`),
+  );
+}
+
+/** Everybody who may review had the case, or wrote the review down. Somebody new has to be found. */
+export function nobodyReviews(tx: JobTx, staffOrigin: string): Promise<Plan | null> {
+  const stuck = async (now: JobTx) => {
+    const open = await now.db
+      .select({ requestId: review.requestId, askedBy: review.askedBy })
+      .from(review)
+      .where(isNull(review.decidedAt));
+    if (open.length === 0) return [];
+    const reviewers = (await holders(now, ['care:review'])).map((h) => h.id);
+    const had = await now.db
+      .select({ requestId: assignment.requestId, personId: assignment.personId })
+      .from(assignment)
+      .where(
+        inArray(
+          assignment.requestId,
+          open.map((o) => o.requestId),
+        ),
+      );
+    const barred = (o: (typeof open)[number], id: string) =>
+      id === o.askedBy || had.some((h) => h.requestId === o.requestId && h.personId === id);
+    return open.filter((o) => reviewers.every((id) => barred(o, id)));
+  };
+  return daily(tx, 'help.no_reviewer', ['care:triage', 'site:grants'], stuck, async (now) =>
+    careWaiting('no_reviewer', await siteName(now), `${staffOrigin}/sites/${now.mosqueId}/people`),
   );
 }
 

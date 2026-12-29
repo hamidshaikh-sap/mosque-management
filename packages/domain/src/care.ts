@@ -1,4 +1,4 @@
-import { addDays, localClockAt, localDateAt, resolveLocalTime } from './local-time.js';
+import { addDays, localDateAt, momentOf } from './local-time.js';
 
 /** What came of a case, without saying what the case was about. */
 export const CARE_OUTCOMES = ['helped', 'referred', 'not_possible', 'not_reached'] as const;
@@ -15,6 +15,10 @@ export type CareStage = (typeof CARE_STAGES)[number];
 export const REVIEW_DAYS = 28;
 /** How soon a review should be finished. Reviewers are reminded after that. */
 export const REVIEW_AIM_DAYS = 7;
+/** How soon after a conversation the person should have an answer. The lead is reminded after that. */
+export const ANSWER_AIM_DAYS = 7;
+/** Tries on this many days, before a case can end without having reached the person. */
+export const TRIES = 3;
 /** Shorter than this, and a volunteer with two calls to make would miss it. */
 export const SHORTEST_WINDOW_MINUTES = 60;
 
@@ -28,11 +32,11 @@ export type CallTimesProblem = 'day_not_staffed' | 'outside_hours' | 'too_short'
 
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
 const minutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
-const at = (date: string, clock: string): number => {
-  const found = resolveLocalTime(date, { time: clock });
-  // Calls are made in the daytime, when no clock change happens.
-  if (!found.ok) throw new Error(`${date} ${clock} is not one moment`);
-  return new Date(found.value.instant).getTime();
+/** The safe time on this date. Null on other days, and when a clock change leaves nothing of it. */
+const windowOn = (safe: CallTimes, date: string) => {
+  if (!safe.days.includes(weekday(date))) return null;
+  const [from, until] = [momentOf(date, safe.from), momentOf(date, safe.to)];
+  return from < until ? { from, until } : null;
 };
 
 /** Whether somebody is at the phone for all of the time that a person says is safe. */
@@ -61,22 +65,27 @@ export function callBy(
     date = addDays(date, 1);
     if (staffed.days.includes(weekday(date))) left -= 1;
   }
-  while (!safe.days.includes(weekday(date))) date = addDays(date, 1);
-  return at(date, safe.to);
+  let window = windowOn(safe, date);
+  while (!window) {
+    date = addDays(date, 1);
+    window = windowOn(safe, date);
+  }
+  return window.until;
 }
+
+/** After a call that nobody answered: by the end of the safe time on the next day that suits them. */
+export const nextTry = (safe: CallTimes, now: number): number => callBy(safe, 1, safe, now);
 
 export type Safety = { now: true; until: number } | { now: false; from: number; until: number };
 
 /** Whether a call is safe at this moment, and if not, when it next is. */
 export function safeToCall(safe: CallTimes, now: number): Safety {
   const today = localDateAt(now);
-  const clock = localClockAt(now);
-  if (safe.days.includes(weekday(today)) && clock >= safe.from && clock < safe.to)
-    return { now: true, until: at(today, safe.to) };
-  for (let n = 0; n <= 7; n += 1) {
-    const date = addDays(today, n);
-    if (!safe.days.includes(weekday(date)) || (n === 0 && clock >= safe.from)) continue;
-    return { now: false, from: at(date, safe.from), until: at(date, safe.to) };
+  // Two weeks, because a clock change can swallow a short safe time on its only day.
+  for (let n = 0; n <= 14; n += 1) {
+    const window = windowOn(safe, addDays(today, n));
+    if (!window || window.until <= now) continue;
+    return window.from <= now ? { now: true, until: window.until } : { now: false, ...window };
   }
   throw new Error('No day is safe');
 }
