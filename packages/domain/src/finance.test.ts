@@ -6,6 +6,7 @@ import {
   depositLines,
   fullPostcode,
   giftAidOn,
+  giftAidShares,
   isBalanced,
   penceOf,
   pounds,
@@ -177,5 +178,30 @@ describe('rows from a bank', () => {
       '2027-07-06,Only two',
     ].join('\n');
     expect(readStatement(pasted)).toEqual({ rows: [], wrong: [1, 2, 3, 4, 5, 6] });
+  });
+});
+
+describe('the Gift Aid of one claim', () => {
+  const share = (...pence: number[]) =>
+    giftAidShares(pence.map((p, i) => ({ fundId: `f${String(i)}`, pence: p }))).map((s) => s.pence);
+  it('gives the odd penny to the fund that is closest to it', () => {
+    expect(share()).toEqual([]);
+    expect(share(1000)).toEqual([250]);
+    // 10.01 + 10.02 + 10.01 make 30.04, so the claim asks for 7.51.
+    expect(share(1001, 1002, 1001)).toEqual([250, 251, 250]);
+    // Two that are equally close: the first one, always the same.
+    expect(share(1002, 1002)).toEqual([251, 250]);
+    expect(share(1, 1, 1)).toEqual([0, 0, 0]);
+  });
+  it('adds up to what the whole claim asks for', async () => {
+    await fc.assert(
+      fc.property(fc.array(fc.integer({ min: 0, max: 5_000_000 }), { maxLength: 20 }), (pence) => {
+        const shares = share(...pence);
+        expect(shares.reduce((n, s) => n + s, 0)).toBe(giftAidOn(pence.reduce((n, p) => n + p, 0)));
+        shares.forEach((s, i) => {
+          expect(Math.abs(s - (pence[i] ?? 0) / 4)).toBeLessThan(1);
+        });
+      }),
+    );
   });
 });

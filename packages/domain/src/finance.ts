@@ -37,6 +37,35 @@ export const LEAST_GIFT_PENCE = 100;
 export const MOST_GIFT_PENCE = 1_000_000;
 /** The payment page stays open this long, which is the shortest the company allows. */
 export const CHECKOUT_MINUTES = 30;
+/** So a second try to open the same page has these minutes. */
+export const TRY_AGAIN_MINUTES = 5;
+/** The company tries to deliver a message for three days. After that a person has to say what it was. */
+export const SIGNED_WAIT_DAYS = 3;
+
+/** Why a signed message is not in the book. A person reads about it and explains it. */
+export const PAYMENT_PROBLEMS = [
+  /** Not in a shape that we know. */
+  'unreadable',
+  'currency',
+  'amount',
+  /** Not one of our payment pages, for example a payment that somebody asked for in the dashboard. */
+  'no_gift',
+  'other_account',
+  'other_page',
+  'paid_twice',
+  /** Its payment or its deposit never arrived. */
+  'nothing_to_match',
+  /** Somebody had explained the movement by hand before the message came. */
+  'answered',
+  /** A deposit that somebody asked for by hand. The company does not say what is inside. */
+  'by_hand',
+  /** The book refused the entry. */
+  'not_accepted',
+] as const;
+export type PaymentProblem = (typeof PAYMENT_PROBLEMS)[number];
+/** Why a deposit stays open although nothing in it is unknown. */
+export const DEPOSIT_PROBLEMS = ['currency', 'sum', 'item_amount'] as const;
+export type DepositProblem = (typeof DEPOSIT_PROBLEMS)[number];
 
 const GBP = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
 /** 123450 is £1,234.50. */
@@ -53,6 +82,25 @@ export function penceOf(text: string): number | null {
 
 /** The tax a charity can ask for: 25p in the pound, worked out on the total. */
 export const giftAidOn = (pence: number): number => Math.floor(pence / 4);
+
+/**
+ * How the Gift Aid of one claim is shared between the funds that receive it. The shares add up to
+ * what the whole claim asks for, and none is more than its own part to the next penny.
+ */
+export function giftAidShares(
+  parts: readonly { fundId: string; pence: number }[],
+): { fundId: string; pence: number }[] {
+  const shares = parts.map((p) => ({ fundId: p.fundId, pence: Math.floor(p.pence / 4) }));
+  const rest = parts.map((p) => p.pence - 4 * Math.floor(p.pence / 4));
+  const asked = Math.trunc(parts.reduce((n, p) => n + p.pence, 0) / 4);
+  const left = asked - shares.reduce((n, s) => n + s.pence, 0);
+  const next = rest.map((_, i) => i).sort((a, b) => (rest[b] ?? 0) - (rest[a] ?? 0) || a - b);
+  for (const i of next.slice(0, left)) {
+    const share = shares[i];
+    if (share) share.pence += 1;
+  }
+  return shares;
+}
 
 export type CampaignState = 'waiting' | 'refused' | 'not_open' | 'open' | 'over' | 'stopped';
 export function campaignState(
