@@ -2082,61 +2082,77 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        DirectoryItem: {
-            slug: string;
-            name: string;
-            locality: string;
-            outward: string;
-            zone: string;
-            facilities: components["schemas"]["Facilities"];
-            localDate: components["schemas"]["LocalDate"];
-            congregation: components["schemas"]["NextCongregation"];
+        /** @enum {string} */
+        Language: "en" | "ar" | "ur" | "bn";
+        /** @enum {string} */
+        Occasion: "ramadan" | "eid_al_fitr" | "eid_al_adha";
+        /** @enum {string} */
+        SlotKind: "fajr" | "dhuhr" | "asr" | "maghrib" | "isha" | "jumuah" | "eid" | "taraweeh";
+        Ok: {
+            /** @enum {boolean} */
+            ok: true;
         };
-        Facilities: {
-            womensSpace: components["schemas"]["Confirmed"];
-            familySpace: components["schemas"]["Confirmed"];
-            stepFreeAccess: components["schemas"]["Confirmed"];
-            accessibleWashroom: components["schemas"]["Confirmed"];
-            parking: components["schemas"]["Confirmed"];
-            wudu: components["schemas"]["Confirmed"];
-        };
-        /**
-         * @description `unknown` means nobody has confirmed it. Show it as "not confirmed", never as "no".
-         * @enum {string}
-         */
-        Confirmed: "yes" | "no" | "unknown";
         /**
          * Format: date
          * @description Civil date at the mosque (Europe/London).
          */
         LocalDate: string;
-        NextCongregation: {
-            next: components["schemas"]["SlotOnDate"];
-            unconfirmedBefore: components["schemas"]["SlotOnDate"][];
+        /**
+         * @description `unknown` means nobody has confirmed it. Show it as "not confirmed", never as "no".
+         * @enum {string}
+         */
+        Confirmed: "yes" | "no" | "unknown";
+        DayIssue: {
             /** @enum {string} */
-            reason: "found" | "today_not_approved" | "tomorrow_not_approved" | "nothing_scheduled";
+            severity: "error" | "warning";
+            code: string;
+            path: string;
+            message: string;
         };
-        SlotOnDate: {
-            kind: components["schemas"]["SlotKind"];
-            seq: number;
-            notHeld: boolean;
-            adhan: components["schemas"]["ResolvedTime"];
-            khutbah: components["schemas"]["ResolvedTime"];
-            congregation: components["schemas"]["ResolvedTime"];
+        FieldChange: {
+            path: string;
             /** @enum {string} */
-            congregationLabel: "iqamah" | "prayer_start";
-            venue: string | null;
-            priorServiceDate: components["schemas"]["LocalDate"] & (string | null);
-            date: components["schemas"]["LocalDate"];
-        } | null;
-        /** @enum {string} */
-        SlotKind: "fajr" | "dhuhr" | "asr" | "maghrib" | "isha" | "jumuah" | "eid" | "taraweeh";
+            kind: "added" | "removed" | "changed";
+            before: string | null;
+            after: string | null;
+        };
+        TimeInput: {
+            time: string;
+            /** @description Required only when the clocks go back and the time happens twice. */
+            offset?: string;
+        };
+        PublishInput: {
+            /** Format: uuid */
+            draftId: string;
+        };
+        TranslationInput: {
+            title: string;
+            body: string;
+            /** @description The version you started from. 0 when this language has no text yet. */
+            from: number;
+        };
+        VisitInfo: {
+            mainEntrance?: string;
+            womensEntrance?: string;
+            stepFreeRoute?: string;
+            parking?: string;
+            firstVisit?: string;
+            urgentContact?: string;
+        };
+        SiteInput: {
+            slug: string;
+            name: string;
+            locality: string;
+            outward: string;
+            address: string;
+            phone: string;
+        };
         ResolvedTime: {
             /** Format: date-time */
             instant: string;
             local: string;
             offset: string;
-        } | null;
+        };
         /** @description Error body (RFC 9457). `code` is stable; `detail` is safe to show. */
         Problem: {
             type: string;
@@ -2151,64 +2167,124 @@ export interface components {
                 code?: string;
             }[];
         };
-        PublicSite: {
-            slug: string;
+        OperatorInput: {
             name: string;
-            operatorName: string;
-            locality: string;
-            outward: string;
-            address: string;
-            phone: string;
-            zone: string;
-            languages: components["schemas"]["Language"][];
-            facilities: components["schemas"]["Facilities"];
-            visit: components["schemas"]["VisitInfo"];
+            legalName: string;
+            /** @enum {string} */
+            nation: "england_wales" | "scotland" | "northern_ireland";
+            registerNumber?: string;
+            /** Format: email */
+            privacyContact: string;
+        };
+        Facilities: {
+            womensSpace: components["schemas"]["Confirmed"];
+            familySpace: components["schemas"]["Confirmed"];
+            stepFreeAccess: components["schemas"]["Confirmed"];
+            accessibleWashroom: components["schemas"]["Confirmed"];
+            parking: components["schemas"]["Confirmed"];
+            wudu: components["schemas"]["Confirmed"];
+        };
+        /** @description The link is shown once. Share it privately with the named person. */
+        InvitationCreated: {
+            /** Format: uuid */
+            id: string;
+            link: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ModuleView: {
+            module: components["schemas"]["ModuleName"];
+            enabled: boolean;
+            approvedByName: string | null;
+            approvedByRole: string | null;
+            evidence: string | null;
+            /** Format: date-time */
+            reviewDue: string | null;
         };
         /** @enum {string} */
-        Language: "en" | "ar" | "ur" | "bn";
-        VisitInfo: {
-            mainEntrance?: string;
-            womensEntrance?: string;
-            stepFreeRoute?: string;
-            parking?: string;
-            firstVisit?: string;
-            urgentContact?: string;
-        };
-        PublicDay: {
-            slug: string;
-            siteName: string;
-            locality: string;
-            phone: string;
+        ModuleName: "community" | "operations" | "education" | "care" | "finance";
+        PublishResult: {
             date: components["schemas"]["LocalDate"];
-            zone: string;
             revision: number;
+            /** @enum {string} */
+            status: "live" | "withdrawn";
+            etag: string;
             /** Format: date-time */
             publishedAt: string;
+        };
+        AuditEntry: {
+            /** Format: uuid */
+            id: string;
             /** Format: date-time */
-            sourceExpiresAt: string | null;
-            day: components["schemas"]["ResolvedDay"];
+            at: string;
+            actor: string | null;
+            action: string;
+            subject: string;
+            detail: {
+                [key: string]: unknown;
+            };
         };
-        ResolvedDay: {
-            date: components["schemas"]["LocalDate"];
-            zone: string;
-            sunrise: components["schemas"]["ResolvedTime"];
-            occasion: components["schemas"]["Occasion"];
-            hijriLabel: string | null;
-            slots: components["schemas"]["ResolvedSlot"][];
+        ModuleUpdate: {
+            /** @enum {boolean} */
+            enabled: true;
+            approvedByName: string;
+            approvedByRole: string;
+            evidence: string;
+            /** Format: date-time */
+            reviewDue: string;
+        } | {
+            /** @enum {boolean} */
+            enabled: false;
         };
-        /** @enum {string|null} */
-        Occasion: "ramadan" | "eid_al_fitr" | "eid_al_adha" | null;
-        ResolvedSlot: {
+        ImportInput: {
+            csv: string;
+            source: components["schemas"]["Source"];
+            commit: boolean;
+        };
+        Source: {
+            /** @description Where the times came from, such as "Printed timetable, July 2027, p. 3". */
+            reference: string;
+            /**
+             * Format: date-time
+             * @description When the source stops being valid. Times are hidden from then on.
+             */
+            expiresAt?: string;
+        };
+        InvitationInput: {
+            role: components["schemas"]["Role"];
+            /** Format: email */
+            email: string;
+            reason: string;
+            /** Format: date-time */
+            grantExpiresAt: string;
+        };
+        /** @enum {string} */
+        Role: "network_admin" | "network_support" | "operator_admin" | "site_admin" | "timetable_editor" | "timetable_approver" | "content_editor" | "content_approver" | "coordinator" | "caretaker" | "teacher" | "safeguarding_lead" | "care_lead" | "caseworker" | "care_reviewer" | "treasurer" | "finance_reviewer";
+        SlotInput: {
             kind: components["schemas"]["SlotKind"];
             seq: number;
-            notHeld: boolean;
-            adhan: components["schemas"]["ResolvedTime"];
-            khutbah: components["schemas"]["ResolvedTime"];
-            congregation: components["schemas"]["ResolvedTime"];
-            /** @enum {string} */
-            congregationLabel: "iqamah" | "prayer_start";
-            venue: string | null;
-            priorServiceDate: components["schemas"]["LocalDate"] & (string | null);
+            notHeld?: boolean;
+            adhan?: components["schemas"]["TimeInput"];
+            khutbah?: components["schemas"]["TimeInput"];
+            /** @description Iqamah for daily prayers and Jumu’ah; the start of the prayer for Eid and Taraweeh. Leave out if not confirmed. */
+            congregation?: {
+                time: string;
+                /** @description Required only when the clocks go back and the time happens twice. */
+                offset?: string;
+            };
+            venue?: string;
+            priorServiceDate?: components["schemas"]["LocalDate"];
+        };
+        NoticeInput: {
+            title: string;
+            body: string;
+            urgent: boolean;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validUntil: string;
+            /** @description Who is responsible for this notice. */
+            owner: string;
         };
         PublicNotice: {
             /** Format: uuid */
@@ -2222,31 +2298,180 @@ export interface components {
             /** Format: date-time */
             validUntil: string;
         };
-        Me: {
-            displayName: string;
-            mfa: boolean;
-            csrfToken: string;
+        DraftSummary: {
+            /** Format: uuid */
+            id: string;
+            date: components["schemas"]["LocalDate"];
+            /** @enum {string} */
+            action: "publish" | "withdraw";
+            /** @enum {string} */
+            status: "submitted" | "published" | "rejected" | "superseded";
+            author: string;
+            mine: boolean;
+            baseRevision: number;
             /** Format: date-time */
-            authenticatedAt: string;
-            sites: {
-                /** Format: uuid */
-                mosqueId: string;
-                /** Format: uuid */
-                orgId: string;
-                name: string;
-                slug: string;
-                permissions: components["schemas"]["Permission"][];
-            }[];
-            operators: {
-                /** Format: uuid */
-                orgId: string;
-                name: string;
-                permissions: components["schemas"]["Permission"][];
-            }[];
-            network: components["schemas"]["Permission"][];
+            createdAt: string;
+            warnings: number;
         };
-        /** @enum {string} */
-        Permission: "registry:verify" | "registry:suspend" | "registry:status" | "operator:policy" | "operator:admins" | "site:read" | "site:profile" | "site:grants" | "site:audit" | "site:modules" | "timetable:read" | "timetable:draft" | "timetable:approve" | "content:read" | "content:draft" | "content:approve" | "content:withdraw" | "participation:manage" | "shifts:manage" | "facilities:use" | "facilities:manage" | "appointments:manage" | "reports:read" | "education:teach" | "education:safeguard" | "care:triage" | "care:work" | "care:review" | "finance:read" | "finance:prepare" | "finance:review";
+        InvitationView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            mosqueId: string | null;
+            role: components["schemas"]["Role"];
+            email: string;
+            reason: string;
+            invitedBy: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ResolvedSlot: {
+            kind: components["schemas"]["SlotKind"];
+            seq: number;
+            notHeld: boolean;
+            adhan: components["schemas"]["ResolvedTime"] | null;
+            khutbah: components["schemas"]["ResolvedTime"] | null;
+            congregation: components["schemas"]["ResolvedTime"] | null;
+            /** @enum {string} */
+            congregationLabel: "iqamah" | "prayer_start";
+            venue: string | null;
+            priorServiceDate: components["schemas"]["LocalDate"] | null;
+        };
+        SlotOnDate: {
+            kind: components["schemas"]["SlotKind"];
+            seq: number;
+            notHeld: boolean;
+            adhan: components["schemas"]["ResolvedTime"] | null;
+            khutbah: components["schemas"]["ResolvedTime"] | null;
+            congregation: components["schemas"]["ResolvedTime"] | null;
+            /** @enum {string} */
+            congregationLabel: "iqamah" | "prayer_start";
+            venue: string | null;
+            priorServiceDate: components["schemas"]["LocalDate"] | null;
+            date: components["schemas"]["LocalDate"];
+        };
+        SiteProfileUpdate: {
+            name?: string;
+            locality?: string;
+            outward?: string;
+            address?: string;
+            phone?: string;
+            languages?: components["schemas"]["Language"][];
+            facilities?: components["schemas"]["Facilities"];
+            visit?: components["schemas"]["VisitInfo"];
+        };
+        ImportResult: {
+            committed: boolean;
+            days: number;
+            unchanged: number;
+            missingDates: components["schemas"]["LocalDate"][];
+            rowErrors: {
+                line: number;
+                message: string;
+            }[];
+            results: {
+                date: components["schemas"]["LocalDate"];
+                /** Format: uuid */
+                draftId: string | null;
+                changes: number;
+                issues: components["schemas"]["DayIssue"][];
+            }[];
+        };
+        DayInput: {
+            date: components["schemas"]["LocalDate"];
+            /** @enum {string} */
+            zone: "Europe/London";
+            sunrise?: components["schemas"]["TimeInput"];
+            occasion?: components["schemas"]["Occasion"];
+            /** @description Entered and confirmed by the mosque. Never calculated. */
+            hijriLabel?: string;
+            slots: components["schemas"]["SlotInput"][];
+        };
+        PublicSite: {
+            slug: string;
+            name: string;
+            operatorName: string;
+            locality: string;
+            outward: string;
+            address: string;
+            phone: string;
+            zone: string;
+            languages: components["schemas"]["Language"][];
+            facilities: components["schemas"]["Facilities"];
+            visit: components["schemas"]["VisitInfo"];
+        };
+        Notice: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "draft" | "approved" | "withdrawn";
+            urgent: boolean;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validUntil: string;
+            owner: string;
+            author: string;
+            mine: boolean;
+            texts: {
+                language: components["schemas"]["Language"];
+                title: string;
+                body: string;
+                version: number;
+                /** @enum {string} */
+                status: "draft" | "approved";
+                mine: boolean;
+                /** @description The English text changed after this translation was written. */
+                outdated: boolean;
+            }[];
+        };
+        NextCongregation: {
+            next: components["schemas"]["SlotOnDate"] | null;
+            unconfirmedBefore: components["schemas"]["SlotOnDate"][];
+            /** @enum {string} */
+            reason: "found" | "today_not_approved" | "tomorrow_not_approved" | "nothing_scheduled";
+        };
+        ResolvedDay: {
+            date: components["schemas"]["LocalDate"];
+            zone: string;
+            sunrise: components["schemas"]["ResolvedTime"] | null;
+            occasion: components["schemas"]["Occasion"] | null;
+            hijriLabel: string | null;
+            slots: components["schemas"]["ResolvedSlot"][];
+        };
+        SiteProfile: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            slug: string;
+            name: string;
+            locality: string;
+            outward: string;
+            address: string;
+            phone: string;
+            languages: components["schemas"]["Language"][];
+            facilities: components["schemas"]["Facilities"];
+            visit: components["schemas"]["VisitInfo"];
+            /** @enum {string} */
+            status: "pending" | "listed" | "suspended";
+        };
+        GrantView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            mosqueId: string | null;
+            person: string;
+            mine: boolean;
+            role: components["schemas"]["Role"];
+            reason: string;
+            /** Format: date-time */
+            grantedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+        };
         Operator: {
             /** Format: uuid */
             id: string;
@@ -2280,191 +2505,31 @@ export interface components {
              */
             approvedThrough: string | null;
         };
-        OperatorInput: {
-            name: string;
-            legalName: string;
-            /** @enum {string} */
-            nation: "england_wales" | "scotland" | "northern_ireland";
-            registerNumber?: string;
-            /** Format: email */
-            privacyContact: string;
-        };
-        Ok: {
-            /** @enum {boolean} */
-            ok: true;
-        };
-        OperatorStatusInput: {
-            /** @enum {string} */
-            status: "verified" | "suspended";
-            note: string;
-        };
-        SiteInput: {
-            slug: string;
-            name: string;
-            locality: string;
-            outward: string;
-            address: string;
-            phone: string;
-        };
-        SiteStatusInput: {
-            /** @enum {string} */
-            status: "listed" | "suspended";
-            note: string;
-        };
-        /** @description The link is shown once. Share it privately with the named person. */
-        InvitationCreated: {
-            /** Format: uuid */
-            id: string;
-            link: string;
+        Me: {
+            displayName: string;
+            mfa: boolean;
+            csrfToken: string;
             /** Format: date-time */
-            expiresAt: string;
-        };
-        InvitationInput: {
-            role: components["schemas"]["Role"];
-            /** Format: email */
-            email: string;
-            reason: string;
-            /** Format: date-time */
-            grantExpiresAt: string;
+            authenticatedAt: string;
+            sites: {
+                /** Format: uuid */
+                mosqueId: string;
+                /** Format: uuid */
+                orgId: string;
+                name: string;
+                slug: string;
+                permissions: components["schemas"]["Permission"][];
+            }[];
+            operators: {
+                /** Format: uuid */
+                orgId: string;
+                name: string;
+                permissions: components["schemas"]["Permission"][];
+            }[];
+            network: components["schemas"]["Permission"][];
         };
         /** @enum {string} */
-        Role: "network_admin" | "network_support" | "operator_admin" | "site_admin" | "timetable_editor" | "timetable_approver" | "content_editor" | "content_approver" | "coordinator" | "caretaker" | "teacher" | "safeguarding_lead" | "care_lead" | "caseworker" | "care_reviewer" | "treasurer" | "finance_reviewer";
-        /** @description Who has access, and links that are still unused. */
-        AccessList: {
-            grants: components["schemas"]["GrantView"][];
-            invitations: components["schemas"]["InvitationView"][];
-        };
-        GrantView: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            mosqueId: string | null;
-            person: string;
-            mine: boolean;
-            role: components["schemas"]["Role"];
-            reason: string;
-            /** Format: date-time */
-            grantedAt: string;
-            /** Format: date-time */
-            expiresAt: string;
-            /** Format: date-time */
-            revokedAt: string | null;
-        };
-        InvitationView: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            mosqueId: string | null;
-            role: components["schemas"]["Role"];
-            email: string;
-            reason: string;
-            invitedBy: string;
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        SiteProfile: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            orgId: string;
-            slug: string;
-            name: string;
-            locality: string;
-            outward: string;
-            address: string;
-            phone: string;
-            languages: components["schemas"]["Language"][];
-            facilities: components["schemas"]["Facilities"];
-            visit: components["schemas"]["VisitInfo"];
-            /** @enum {string} */
-            status: "pending" | "listed" | "suspended";
-        };
-        SiteProfileUpdate: {
-            name?: string;
-            locality?: string;
-            outward?: string;
-            address?: string;
-            phone?: string;
-            languages?: components["schemas"]["Language"][];
-            facilities?: components["schemas"]["Facilities"];
-            visit?: components["schemas"]["VisitInfo"];
-        };
-        AuditEntry: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            at: string;
-            actor: string | null;
-            action: string;
-            subject: string;
-            detail: {
-                [key: string]: unknown;
-            };
-        };
-        ModuleView: {
-            module: components["schemas"]["ModuleName"];
-            enabled: boolean;
-            approvedByName: string | null;
-            approvedByRole: string | null;
-            evidence: string | null;
-            /** Format: date-time */
-            reviewDue: string | null;
-        };
-        /** @enum {string} */
-        ModuleName: "community" | "operations" | "education" | "care" | "finance";
-        ModuleUpdate: {
-            /** @enum {boolean} */
-            enabled: true;
-            approvedByName: string;
-            approvedByRole: string;
-            evidence: string;
-            /** Format: date-time */
-            reviewDue: string;
-        } | {
-            /** @enum {boolean} */
-            enabled: false;
-        };
-        Draft: {
-            /** Format: uuid */
-            id: string;
-            date: components["schemas"]["LocalDate"];
-            /** @enum {string} */
-            action: "publish" | "withdraw";
-            /** @enum {string} */
-            status: "submitted" | "published" | "rejected" | "superseded";
-            author: string;
-            mine: boolean;
-            baseRevision: number;
-            /** Format: date-time */
-            createdAt: string;
-            warnings: number;
-            day: components["schemas"]["ResolvedDay"] & (Record<string, never> | null);
-            source: {
-                reference: string;
-                /** Format: date-time */
-                expiresAt: string | null;
-            } | null;
-            note: string | null;
-            rejection: string | null;
-            issues: components["schemas"]["DayIssue"][];
-            changes: components["schemas"]["FieldChange"][];
-            liveRevision: number;
-            upToDate: boolean;
-        };
-        DayIssue: {
-            /** @enum {string} */
-            severity: "error" | "warning";
-            code: string;
-            path: string;
-            message: string;
-        };
-        FieldChange: {
-            path: string;
-            /** @enum {string} */
-            kind: "added" | "removed" | "changed";
-            before: string | null;
-            after: string | null;
-        };
+        Permission: "registry:verify" | "registry:suspend" | "registry:status" | "operator:policy" | "operator:admins" | "site:read" | "site:profile" | "site:grants" | "site:audit" | "site:modules" | "timetable:read" | "timetable:draft" | "timetable:approve" | "content:read" | "content:draft" | "content:approve" | "content:withdraw" | "participation:manage" | "shifts:manage" | "facilities:use" | "facilities:manage" | "appointments:manage" | "reports:read" | "education:teach" | "education:safeguard" | "care:triage" | "care:work" | "care:review" | "finance:read" | "finance:prepare" | "finance:review";
         DraftInput: {
             /** @enum {string} */
             action: "publish";
@@ -2477,69 +2542,41 @@ export interface components {
             date: components["schemas"]["LocalDate"];
             note: string;
         };
-        DayInput: {
+        DirectoryItem: {
+            slug: string;
+            name: string;
+            locality: string;
+            outward: string;
+            zone: string;
+            facilities: components["schemas"]["Facilities"];
+            localDate: components["schemas"]["LocalDate"];
+            congregation: components["schemas"]["NextCongregation"];
+        };
+        PublicDay: {
+            slug: string;
+            siteName: string;
+            locality: string;
+            phone: string;
             date: components["schemas"]["LocalDate"];
-            /** @enum {string} */
-            zone: "Europe/London";
-            sunrise?: components["schemas"]["TimeInput"];
-            occasion?: components["schemas"]["Occasion"];
-            /** @description Entered and confirmed by the mosque. Never calculated. */
-            hijriLabel?: string;
-            slots: components["schemas"]["SlotInput"][];
-        };
-        TimeInput: {
-            time: string;
-            /** @description Required only when the clocks go back and the time happens twice. */
-            offset?: string;
-        };
-        SlotInput: {
-            kind: components["schemas"]["SlotKind"];
-            seq: number;
-            notHeld?: boolean;
-            adhan?: components["schemas"]["TimeInput"];
-            khutbah?: components["schemas"]["TimeInput"];
-            /** @description Iqamah for daily prayers and Jumu’ah; the start of the prayer for Eid and Taraweeh. Leave out if not confirmed. */
-            congregation?: {
-                time: string;
-                /** @description Required only when the clocks go back and the time happens twice. */
-                offset?: string;
-            };
-            venue?: string;
-            priorServiceDate?: components["schemas"]["LocalDate"];
-        };
-        Source: {
-            /** @description Where the times came from, such as "Printed timetable, July 2027, p. 3". */
-            reference: string;
-            /**
-             * Format: date-time
-             * @description When the source stops being valid. Times are hidden from then on.
-             */
-            expiresAt?: string;
-        };
-        DraftSummary: {
-            /** Format: uuid */
-            id: string;
-            date: components["schemas"]["LocalDate"];
-            /** @enum {string} */
-            action: "publish" | "withdraw";
-            /** @enum {string} */
-            status: "submitted" | "published" | "rejected" | "superseded";
-            author: string;
-            mine: boolean;
-            baseRevision: number;
+            zone: string;
+            revision: number;
             /** Format: date-time */
-            createdAt: string;
-            warnings: number;
+            publishedAt: string;
+            /** Format: date-time */
+            sourceExpiresAt: string | null;
+            day: components["schemas"]["ResolvedDay"];
         };
-        RejectionInput: {
-            reason: string;
+        /** @description Who has access, and links that are still unused. */
+        AccessList: {
+            grants: components["schemas"]["GrantView"][];
+            invitations: components["schemas"]["InvitationView"][];
         };
         StaffDay: {
             date: components["schemas"]["LocalDate"];
             revision: number;
             /** @enum {string} */
             status: "empty" | "live" | "withdrawn";
-            day: components["schemas"]["ResolvedDay"] & (Record<string, never> | null);
+            day: components["schemas"]["ResolvedDay"] | null;
             source: {
                 reference: string;
                 /** Format: date-time */
@@ -2559,82 +2596,45 @@ export interface components {
                 note: string | null;
             }[];
         };
-        PublishResult: {
-            date: components["schemas"]["LocalDate"];
-            revision: number;
-            /** @enum {string} */
-            status: "live" | "withdrawn";
-            etag: string;
-            /** Format: date-time */
-            publishedAt: string;
-        };
-        PublishInput: {
-            /** Format: uuid */
-            draftId: string;
-        };
-        ImportResult: {
-            committed: boolean;
-            days: number;
-            unchanged: number;
-            missingDates: components["schemas"]["LocalDate"][];
-            rowErrors: {
-                line: number;
-                message: string;
-            }[];
-            results: {
-                date: components["schemas"]["LocalDate"];
-                /** Format: uuid */
-                draftId: string | null;
-                changes: number;
-                issues: components["schemas"]["DayIssue"][];
-            }[];
-        };
-        ImportInput: {
-            csv: string;
-            source: components["schemas"]["Source"];
-            commit: boolean;
-        };
-        Notice: {
+        Draft: {
             /** Format: uuid */
             id: string;
+            date: components["schemas"]["LocalDate"];
             /** @enum {string} */
-            status: "draft" | "approved" | "withdrawn";
-            urgent: boolean;
-            /** Format: date-time */
-            validFrom: string;
-            /** Format: date-time */
-            validUntil: string;
-            owner: string;
+            action: "publish" | "withdraw";
+            /** @enum {string} */
+            status: "submitted" | "published" | "rejected" | "superseded";
             author: string;
             mine: boolean;
-            texts: {
-                language: components["schemas"]["Language"];
-                title: string;
-                body: string;
-                version: number;
-                /** @enum {string} */
-                status: "draft" | "approved";
-                mine: boolean;
-                /** @description The English text changed after this translation was written. */
-                outdated: boolean;
-            }[];
-        };
-        NoticeInput: {
-            title: string;
-            body: string;
-            urgent: boolean;
+            baseRevision: number;
             /** Format: date-time */
-            validFrom: string;
-            /** Format: date-time */
-            validUntil: string;
-            /** @description Who is responsible for this notice. */
-            owner: string;
+            createdAt: string;
+            warnings: number;
+            day: components["schemas"]["ResolvedDay"] | null;
+            source: {
+                reference: string;
+                /** Format: date-time */
+                expiresAt: string | null;
+            } | null;
+            note: string | null;
+            rejection: string | null;
+            issues: components["schemas"]["DayIssue"][];
+            changes: components["schemas"]["FieldChange"][];
+            liveRevision: number;
+            upToDate: boolean;
         };
-        TranslationInput: {
-            title: string;
-            body: string;
-            /** @description The version you started from. 0 when this language has no text yet. */
-            from: number;
+        OperatorStatusInput: {
+            /** @enum {string} */
+            status: "verified" | "suspended";
+            note: string;
+        };
+        SiteStatusInput: {
+            /** @enum {string} */
+            status: "listed" | "suspended";
+            note: string;
+        };
+        RejectionInput: {
+            reason: string;
         };
         NoticeApproval: {
             /** @description The version you read. */

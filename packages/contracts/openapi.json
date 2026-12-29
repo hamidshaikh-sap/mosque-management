@@ -31,191 +31,22 @@
       }
     },
     "schemas": {
-      "DirectoryItem": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "name": {
-            "type": "string"
-          },
-          "locality": {
-            "type": "string"
-          },
-          "outward": {
-            "type": "string"
-          },
-          "zone": {
-            "type": "string"
-          },
-          "facilities": {
-            "$ref": "#/components/schemas/Facilities"
-          },
-          "localDate": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "congregation": {
-            "$ref": "#/components/schemas/NextCongregation"
-          }
-        },
-        "required": [
-          "slug",
-          "name",
-          "locality",
-          "outward",
-          "zone",
-          "facilities",
-          "localDate",
-          "congregation"
-        ],
-        "additionalProperties": false
-      },
-      "Facilities": {
-        "type": "object",
-        "properties": {
-          "womensSpace": {
-            "$ref": "#/components/schemas/Confirmed"
-          },
-          "familySpace": {
-            "$ref": "#/components/schemas/Confirmed"
-          },
-          "stepFreeAccess": {
-            "$ref": "#/components/schemas/Confirmed"
-          },
-          "accessibleWashroom": {
-            "$ref": "#/components/schemas/Confirmed"
-          },
-          "parking": {
-            "$ref": "#/components/schemas/Confirmed"
-          },
-          "wudu": {
-            "$ref": "#/components/schemas/Confirmed"
-          }
-        },
-        "required": [
-          "womensSpace",
-          "familySpace",
-          "stepFreeAccess",
-          "accessibleWashroom",
-          "parking",
-          "wudu"
-        ],
-        "additionalProperties": false
-      },
-      "Confirmed": {
+      "Language": {
         "type": "string",
         "enum": [
-          "yes",
-          "no",
-          "unknown"
-        ],
-        "description": "`unknown` means nobody has confirmed it. Show it as \"not confirmed\", never as \"no\"."
+          "en",
+          "ar",
+          "ur",
+          "bn"
+        ]
       },
-      "LocalDate": {
+      "Occasion": {
         "type": "string",
-        "format": "date",
-        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-        "description": "Civil date at the mosque (Europe/London)."
-      },
-      "NextCongregation": {
-        "type": "object",
-        "properties": {
-          "next": {
-            "$ref": "#/components/schemas/SlotOnDate"
-          },
-          "unconfirmedBefore": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SlotOnDate"
-            }
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "found",
-              "today_not_approved",
-              "tomorrow_not_approved",
-              "nothing_scheduled"
-            ]
-          }
-        },
-        "required": [
-          "next",
-          "unconfirmedBefore",
-          "reason"
-        ],
-        "additionalProperties": false
-      },
-      "SlotOnDate": {
-        "type": [
-          "object",
-          "null"
-        ],
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/SlotKind"
-          },
-          "seq": {
-            "type": "integer"
-          },
-          "notHeld": {
-            "type": "boolean"
-          },
-          "adhan": {
-            "$ref": "#/components/schemas/ResolvedTime"
-          },
-          "khutbah": {
-            "$ref": "#/components/schemas/ResolvedTime"
-          },
-          "congregation": {
-            "$ref": "#/components/schemas/ResolvedTime"
-          },
-          "congregationLabel": {
-            "type": "string",
-            "enum": [
-              "iqamah",
-              "prayer_start"
-            ]
-          },
-          "venue": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "priorServiceDate": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LocalDate"
-              },
-              {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            ]
-          },
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          }
-        },
-        "required": [
-          "kind",
-          "seq",
-          "notHeld",
-          "adhan",
-          "khutbah",
-          "congregation",
-          "congregationLabel",
-          "venue",
-          "priorServiceDate",
-          "date"
-        ],
-        "additionalProperties": false
+        "enum": [
+          "ramadan",
+          "eid_al_fitr",
+          "eid_al_adha"
+        ]
       },
       "SlotKind": {
         "type": "string",
@@ -230,11 +61,237 @@
           "taraweeh"
         ]
       },
-      "ResolvedTime": {
-        "type": [
-          "object",
-          "null"
+      "Ok": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "ok"
         ],
+        "additionalProperties": false
+      },
+      "LocalDate": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "description": "Civil date at the mosque (Europe/London)."
+      },
+      "Confirmed": {
+        "type": "string",
+        "enum": [
+          "yes",
+          "no",
+          "unknown"
+        ],
+        "description": "`unknown` means nobody has confirmed it. Show it as \"not confirmed\", never as \"no\"."
+      },
+      "DayIssue": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "code",
+          "path",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "FieldChange": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed"
+            ]
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "after": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "kind",
+          "before",
+          "after"
+        ],
+        "additionalProperties": false
+      },
+      "TimeInput": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "offset": {
+            "type": "string",
+            "pattern": "^[+-]\\d{2}:\\d{2}$",
+            "description": "Required only when the clocks go back and the time happens twice."
+          }
+        },
+        "required": [
+          "time"
+        ],
+        "additionalProperties": false
+      },
+      "PublishInput": {
+        "type": "object",
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "draftId"
+        ],
+        "additionalProperties": false
+      },
+      "TranslationInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The version you started from. 0 when this language has no text yet."
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "from"
+        ],
+        "additionalProperties": false
+      },
+      "VisitInfo": {
+        "type": "object",
+        "properties": {
+          "mainEntrance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "womensEntrance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "stepFreeRoute": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "parking": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "firstVisit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "urgentContact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "additionalProperties": false
+      },
+      "SiteInput": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "locality": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "outward": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,2}\\d[A-Z\\d]?$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "locality",
+          "outward",
+          "address",
+          "phone"
+        ],
+        "additionalProperties": false
+      },
+      "ResolvedTime": {
+        "type": "object",
         "properties": {
           "instant": {
             "type": "string",
@@ -307,6 +364,936 @@
         ],
         "description": "Error body (RFC 9457). `code` is stable; `detail` is safe to show."
       },
+      "OperatorInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "nation": {
+            "type": "string",
+            "enum": [
+              "england_wales",
+              "scotland",
+              "northern_ireland"
+            ]
+          },
+          "registerNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "privacyContact": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "email"
+          }
+        },
+        "required": [
+          "name",
+          "legalName",
+          "nation",
+          "privacyContact"
+        ],
+        "additionalProperties": false
+      },
+      "Facilities": {
+        "type": "object",
+        "properties": {
+          "womensSpace": {
+            "$ref": "#/components/schemas/Confirmed"
+          },
+          "familySpace": {
+            "$ref": "#/components/schemas/Confirmed"
+          },
+          "stepFreeAccess": {
+            "$ref": "#/components/schemas/Confirmed"
+          },
+          "accessibleWashroom": {
+            "$ref": "#/components/schemas/Confirmed"
+          },
+          "parking": {
+            "$ref": "#/components/schemas/Confirmed"
+          },
+          "wudu": {
+            "$ref": "#/components/schemas/Confirmed"
+          }
+        },
+        "required": [
+          "womensSpace",
+          "familySpace",
+          "stepFreeAccess",
+          "accessibleWashroom",
+          "parking",
+          "wudu"
+        ],
+        "additionalProperties": false
+      },
+      "InvitationCreated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "link": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "link",
+          "expiresAt"
+        ],
+        "additionalProperties": false,
+        "description": "The link is shown once. Share it privately with the named person."
+      },
+      "ModuleView": {
+        "type": "object",
+        "properties": {
+          "module": {
+            "$ref": "#/components/schemas/ModuleName"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "approvedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approvedByRole": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewDue": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "module",
+          "enabled",
+          "approvedByName",
+          "approvedByRole",
+          "evidence",
+          "reviewDue"
+        ],
+        "additionalProperties": false
+      },
+      "ModuleName": {
+        "type": "string",
+        "enum": [
+          "community",
+          "operations",
+          "education",
+          "care",
+          "finance"
+        ]
+      },
+      "PublishResult": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "withdrawn"
+            ]
+          },
+          "etag": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "date",
+          "revision",
+          "status",
+          "etag",
+          "publishedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AuditEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "action",
+          "subject",
+          "detail"
+        ],
+        "additionalProperties": false
+      },
+      "ModuleUpdate": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "approvedByName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "approvedByRole": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 10,
+                "maxLength": 1000
+              },
+              "reviewDue": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "enabled",
+              "approvedByName",
+              "approvedByRole",
+              "evidence",
+              "reviewDue"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            },
+            "required": [
+              "enabled"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ImportInput": {
+        "type": "object",
+        "properties": {
+          "csv": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500000
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "commit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "csv",
+          "source",
+          "commit"
+        ],
+        "additionalProperties": false
+      },
+      "Source": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Where the times came from, such as \"Printed timetable, July 2027, p. 3\"."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the source stops being valid. Times are hidden from then on."
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "InvitationInput": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "email"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "grantExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "role",
+          "email",
+          "reason",
+          "grantExpiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "network_admin",
+          "network_support",
+          "operator_admin",
+          "site_admin",
+          "timetable_editor",
+          "timetable_approver",
+          "content_editor",
+          "content_approver",
+          "coordinator",
+          "caretaker",
+          "teacher",
+          "safeguarding_lead",
+          "care_lead",
+          "caseworker",
+          "care_reviewer",
+          "treasurer",
+          "finance_reviewer"
+        ]
+      },
+      "SlotInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SlotKind"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "notHeld": {
+            "type": "boolean"
+          },
+          "adhan": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "khutbah": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "congregation": {
+            "type": "object",
+            "properties": {
+              "time": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "offset": {
+                "type": "string",
+                "pattern": "^[+-]\\d{2}:\\d{2}$",
+                "description": "Required only when the clocks go back and the time happens twice."
+              }
+            },
+            "required": [
+              "time"
+            ],
+            "additionalProperties": false,
+            "description": "Iqamah for daily prayers and Jumu’ah; the start of the prayer for Eid and Taraweeh. Leave out if not confirmed."
+          },
+          "venue": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "priorServiceDate": {
+            "$ref": "#/components/schemas/LocalDate"
+          }
+        },
+        "required": [
+          "kind",
+          "seq"
+        ],
+        "additionalProperties": false
+      },
+      "NoticeInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "urgent": {
+            "type": "boolean"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Who is responsible for this notice."
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "urgent",
+          "validFrom",
+          "validUntil",
+          "owner"
+        ],
+        "additionalProperties": false
+      },
+      "PublicNotice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "urgent": {
+            "type": "boolean"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "language",
+          "title",
+          "body",
+          "urgent",
+          "validFrom",
+          "validUntil"
+        ],
+        "additionalProperties": false
+      },
+      "DraftSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "withdraw"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "submitted",
+              "published",
+              "rejected",
+              "superseded"
+            ]
+          },
+          "author": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "baseRevision": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "warnings": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "action",
+          "status",
+          "author",
+          "mine",
+          "baseRevision",
+          "createdAt",
+          "warnings"
+        ],
+        "additionalProperties": false
+      },
+      "InvitationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mosqueId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "email": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "invitedBy": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "mosqueId",
+          "role",
+          "email",
+          "reason",
+          "invitedBy",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "ResolvedSlot": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SlotKind"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "notHeld": {
+            "type": "boolean"
+          },
+          "adhan": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "khutbah": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "congregation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "congregationLabel": {
+            "type": "string",
+            "enum": [
+              "iqamah",
+              "prayer_start"
+            ]
+          },
+          "venue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorServiceDate": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "notHeld",
+          "adhan",
+          "khutbah",
+          "congregation",
+          "congregationLabel",
+          "venue",
+          "priorServiceDate"
+        ],
+        "additionalProperties": false
+      },
+      "SlotOnDate": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SlotKind"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "notHeld": {
+            "type": "boolean"
+          },
+          "adhan": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "khutbah": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "congregation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "congregationLabel": {
+            "type": "string",
+            "enum": [
+              "iqamah",
+              "prayer_start"
+            ]
+          },
+          "venue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorServiceDate": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "notHeld",
+          "adhan",
+          "khutbah",
+          "congregation",
+          "congregationLabel",
+          "venue",
+          "priorServiceDate",
+          "date"
+        ],
+        "additionalProperties": false
+      },
+      "SiteProfileUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "locality": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "outward": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,2}\\d[A-Z\\d]?$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "minItems": 1
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/Facilities"
+          },
+          "visit": {
+            "$ref": "#/components/schemas/VisitInfo"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ImportResult": {
+        "type": "object",
+        "properties": {
+          "committed": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "missingDates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalDate"
+            }
+          },
+          "rowErrors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line": {
+                  "type": "integer"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/components/schemas/LocalDate"
+                },
+                "draftId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "changes": {
+                  "type": "integer"
+                },
+                "issues": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayIssue"
+                  }
+                }
+              },
+              "required": [
+                "date",
+                "draftId",
+                "changes",
+                "issues"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "committed",
+          "days",
+          "unchanged",
+          "missingDates",
+          "rowErrors",
+          "results"
+        ],
+        "additionalProperties": false
+      },
+      "DayInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "zone": {
+            "type": "string",
+            "enum": [
+              "Europe/London"
+            ]
+          },
+          "sunrise": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "occasion": {
+            "$ref": "#/components/schemas/Occasion"
+          },
+          "hijriLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Entered and confirmed by the mosque. Never calculated."
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlotInput"
+            },
+            "minItems": 1,
+            "maxItems": 40
+          }
+        },
+        "required": [
+          "date",
+          "zone",
+          "slots"
+        ],
+        "additionalProperties": false
+      },
       "PublicSite": {
         "type": "object",
         "properties": {
@@ -364,103 +1351,132 @@
         ],
         "additionalProperties": false
       },
-      "Language": {
-        "type": "string",
-        "enum": [
-          "en",
-          "ar",
-          "ur",
-          "bn"
-        ]
-      },
-      "VisitInfo": {
+      "Notice": {
         "type": "object",
         "properties": {
-          "mainEntrance": {
+          "id": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 300
+            "format": "uuid"
           },
-          "womensEntrance": {
+          "status": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 300
+            "enum": [
+              "draft",
+              "approved",
+              "withdrawn"
+            ]
           },
-          "stepFreeRoute": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
+          "urgent": {
+            "type": "boolean"
           },
-          "parking": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "firstVisit": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000
-          },
-          "urgentContact": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          }
-        },
-        "additionalProperties": false
-      },
-      "PublicDay": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "siteName": {
-            "type": "string"
-          },
-          "locality": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "zone": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "integer"
-          },
-          "publishedAt": {
+          "validFrom": {
             "type": "string",
             "format": "date-time"
           },
-          "sourceExpiresAt": {
-            "type": [
-              "string",
-              "null"
-            ],
+          "validUntil": {
+            "type": "string",
             "format": "date-time"
           },
-          "day": {
-            "$ref": "#/components/schemas/ResolvedDay"
+          "owner": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "language": {
+                  "$ref": "#/components/schemas/Language"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "approved"
+                  ]
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "outdated": {
+                  "type": "boolean",
+                  "description": "The English text changed after this translation was written."
+                }
+              },
+              "required": [
+                "language",
+                "title",
+                "body",
+                "version",
+                "status",
+                "mine",
+                "outdated"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
-          "slug",
-          "siteName",
-          "locality",
-          "phone",
-          "date",
-          "zone",
-          "revision",
-          "publishedAt",
-          "sourceExpiresAt",
-          "day"
+          "id",
+          "status",
+          "urgent",
+          "validFrom",
+          "validUntil",
+          "owner",
+          "author",
+          "mine",
+          "texts"
+        ],
+        "additionalProperties": false
+      },
+      "NextCongregation": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SlotOnDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unconfirmedBefore": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlotOnDate"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "found",
+              "today_not_approved",
+              "tomorrow_not_approved",
+              "nothing_scheduled"
+            ]
+          }
+        },
+        "required": [
+          "next",
+          "unconfirmedBefore",
+          "reason"
         ],
         "additionalProperties": false
       },
@@ -474,10 +1490,24 @@
             "type": "string"
           },
           "sunrise": {
-            "$ref": "#/components/schemas/ResolvedTime"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "occasion": {
-            "$ref": "#/components/schemas/Occasion"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Occasion"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "hijriLabel": {
             "type": [
@@ -502,115 +1532,256 @@
         ],
         "additionalProperties": false
       },
-      "Occasion": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "enum": [
-          "ramadan",
-          "eid_al_fitr",
-          "eid_al_adha",
-          null
-        ]
-      },
-      "ResolvedSlot": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/SlotKind"
-          },
-          "seq": {
-            "type": "integer"
-          },
-          "notHeld": {
-            "type": "boolean"
-          },
-          "adhan": {
-            "$ref": "#/components/schemas/ResolvedTime"
-          },
-          "khutbah": {
-            "$ref": "#/components/schemas/ResolvedTime"
-          },
-          "congregation": {
-            "$ref": "#/components/schemas/ResolvedTime"
-          },
-          "congregationLabel": {
-            "type": "string",
-            "enum": [
-              "iqamah",
-              "prayer_start"
-            ]
-          },
-          "venue": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "priorServiceDate": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LocalDate"
-              },
-              {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            ]
-          }
-        },
-        "required": [
-          "kind",
-          "seq",
-          "notHeld",
-          "adhan",
-          "khutbah",
-          "congregation",
-          "congregationLabel",
-          "venue",
-          "priorServiceDate"
-        ],
-        "additionalProperties": false
-      },
-      "PublicNotice": {
+      "SiteProfile": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "language": {
-            "$ref": "#/components/schemas/Language"
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
           },
-          "title": {
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
             "type": "string"
           },
-          "body": {
+          "locality": {
             "type": "string"
           },
-          "urgent": {
+          "outward": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            }
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/Facilities"
+          },
+          "visit": {
+            "$ref": "#/components/schemas/VisitInfo"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "listed",
+              "suspended"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "orgId",
+          "slug",
+          "name",
+          "locality",
+          "outward",
+          "address",
+          "phone",
+          "languages",
+          "facilities",
+          "visit",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "GrantView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mosqueId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "person": {
+            "type": "string"
+          },
+          "mine": {
             "type": "boolean"
           },
-          "validFrom": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "grantedAt": {
             "type": "string",
             "format": "date-time"
           },
-          "validUntil": {
+          "expiresAt": {
             "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         },
         "required": [
           "id",
-          "language",
-          "title",
-          "body",
-          "urgent",
-          "validFrom",
-          "validUntil"
+          "mosqueId",
+          "person",
+          "mine",
+          "role",
+          "reason",
+          "grantedAt",
+          "expiresAt",
+          "revokedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Operator": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "nation": {
+            "type": "string",
+            "enum": [
+              "england_wales",
+              "scotland",
+              "northern_ireland"
+            ]
+          },
+          "registerNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "privacyContact": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "verified",
+              "suspended"
+            ]
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "locality": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "listed",
+                    "suspended"
+                  ]
+                },
+                "timetable": {
+                  "$ref": "#/components/schemas/TimetableHealth"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "locality",
+                "status",
+                "timetable"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "legalName",
+          "nation",
+          "registerNumber",
+          "privacyContact",
+          "status",
+          "verifiedAt",
+          "sites"
+        ],
+        "additionalProperties": false
+      },
+      "TimetableHealth": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "withdrawn",
+              "expired",
+              "missing"
+            ]
+          },
+          "approvedThrough": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Last date of the unbroken run of approved days that starts today."
+          }
+        },
+        "required": [
+          "today",
+          "approvedThrough"
         ],
         "additionalProperties": false
       },
@@ -749,926 +1920,6 @@
           "finance:review"
         ]
       },
-      "Operator": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "legalName": {
-            "type": "string"
-          },
-          "nation": {
-            "type": "string",
-            "enum": [
-              "england_wales",
-              "scotland",
-              "northern_ireland"
-            ]
-          },
-          "registerNumber": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "privacyContact": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "verified",
-              "suspended"
-            ]
-          },
-          "verifiedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "sites": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "slug": {
-                  "type": "string",
-                  "maxLength": 80,
-                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                },
-                "locality": {
-                  "type": "string"
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "pending",
-                    "listed",
-                    "suspended"
-                  ]
-                },
-                "timetable": {
-                  "$ref": "#/components/schemas/TimetableHealth"
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "slug",
-                "locality",
-                "status",
-                "timetable"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "legalName",
-          "nation",
-          "registerNumber",
-          "privacyContact",
-          "status",
-          "verifiedAt",
-          "sites"
-        ],
-        "additionalProperties": false
-      },
-      "TimetableHealth": {
-        "type": "object",
-        "properties": {
-          "today": {
-            "type": "string",
-            "enum": [
-              "approved",
-              "withdrawn",
-              "expired",
-              "missing"
-            ]
-          },
-          "approvedThrough": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "Last date of the unbroken run of approved days that starts today."
-          }
-        },
-        "required": [
-          "today",
-          "approvedThrough"
-        ],
-        "additionalProperties": false
-      },
-      "OperatorInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "legalName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "nation": {
-            "type": "string",
-            "enum": [
-              "england_wales",
-              "scotland",
-              "northern_ireland"
-            ]
-          },
-          "registerNumber": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 20
-          },
-          "privacyContact": {
-            "type": "string",
-            "maxLength": 200,
-            "format": "email"
-          }
-        },
-        "required": [
-          "name",
-          "legalName",
-          "nation",
-          "privacyContact"
-        ],
-        "additionalProperties": false
-      },
-      "Ok": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          }
-        },
-        "required": [
-          "ok"
-        ],
-        "additionalProperties": false
-      },
-      "OperatorStatusInput": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "verified",
-              "suspended"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "minLength": 10,
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "status",
-          "note"
-        ],
-        "additionalProperties": false
-      },
-      "SiteInput": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "locality": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "outward": {
-            "type": "string",
-            "pattern": "^[A-Z]{1,2}\\d[A-Z\\d]?$"
-          },
-          "address": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "phone": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 30
-          }
-        },
-        "required": [
-          "slug",
-          "name",
-          "locality",
-          "outward",
-          "address",
-          "phone"
-        ],
-        "additionalProperties": false
-      },
-      "SiteStatusInput": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "listed",
-              "suspended"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "minLength": 10,
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "status",
-          "note"
-        ],
-        "additionalProperties": false
-      },
-      "InvitationCreated": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "link": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "link",
-          "expiresAt"
-        ],
-        "additionalProperties": false,
-        "description": "The link is shown once. Share it privately with the named person."
-      },
-      "InvitationInput": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "$ref": "#/components/schemas/Role"
-          },
-          "email": {
-            "type": "string",
-            "maxLength": 200,
-            "format": "email"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "grantExpiresAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "role",
-          "email",
-          "reason",
-          "grantExpiresAt"
-        ],
-        "additionalProperties": false
-      },
-      "Role": {
-        "type": "string",
-        "enum": [
-          "network_admin",
-          "network_support",
-          "operator_admin",
-          "site_admin",
-          "timetable_editor",
-          "timetable_approver",
-          "content_editor",
-          "content_approver",
-          "coordinator",
-          "caretaker",
-          "teacher",
-          "safeguarding_lead",
-          "care_lead",
-          "caseworker",
-          "care_reviewer",
-          "treasurer",
-          "finance_reviewer"
-        ]
-      },
-      "AccessList": {
-        "type": "object",
-        "properties": {
-          "grants": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GrantView"
-            }
-          },
-          "invitations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InvitationView"
-            }
-          }
-        },
-        "required": [
-          "grants",
-          "invitations"
-        ],
-        "additionalProperties": false,
-        "description": "Who has access, and links that are still unused."
-      },
-      "GrantView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "mosqueId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "person": {
-            "type": "string"
-          },
-          "mine": {
-            "type": "boolean"
-          },
-          "role": {
-            "$ref": "#/components/schemas/Role"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "grantedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "revokedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "mosqueId",
-          "person",
-          "mine",
-          "role",
-          "reason",
-          "grantedAt",
-          "expiresAt",
-          "revokedAt"
-        ],
-        "additionalProperties": false
-      },
-      "InvitationView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "mosqueId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "role": {
-            "$ref": "#/components/schemas/Role"
-          },
-          "email": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "invitedBy": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "mosqueId",
-          "role",
-          "email",
-          "reason",
-          "invitedBy",
-          "expiresAt"
-        ],
-        "additionalProperties": false
-      },
-      "SiteProfile": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orgId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "slug": {
-            "type": "string",
-            "maxLength": 80,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-          },
-          "name": {
-            "type": "string"
-          },
-          "locality": {
-            "type": "string"
-          },
-          "outward": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "languages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Language"
-            }
-          },
-          "facilities": {
-            "$ref": "#/components/schemas/Facilities"
-          },
-          "visit": {
-            "$ref": "#/components/schemas/VisitInfo"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "listed",
-              "suspended"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "orgId",
-          "slug",
-          "name",
-          "locality",
-          "outward",
-          "address",
-          "phone",
-          "languages",
-          "facilities",
-          "visit",
-          "status"
-        ],
-        "additionalProperties": false
-      },
-      "SiteProfileUpdate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "locality": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "outward": {
-            "type": "string",
-            "pattern": "^[A-Z]{1,2}\\d[A-Z\\d]?$"
-          },
-          "address": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "phone": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 30
-          },
-          "languages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Language"
-            },
-            "minItems": 1
-          },
-          "facilities": {
-            "$ref": "#/components/schemas/Facilities"
-          },
-          "visit": {
-            "$ref": "#/components/schemas/VisitInfo"
-          }
-        },
-        "additionalProperties": false
-      },
-      "AuditEntry": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "actor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "action": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "detail": {
-            "type": "object",
-            "additionalProperties": {}
-          }
-        },
-        "required": [
-          "id",
-          "at",
-          "actor",
-          "action",
-          "subject",
-          "detail"
-        ],
-        "additionalProperties": false
-      },
-      "ModuleView": {
-        "type": "object",
-        "properties": {
-          "module": {
-            "$ref": "#/components/schemas/ModuleName"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "approvedByName": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "approvedByRole": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "evidence": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "reviewDue": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "module",
-          "enabled",
-          "approvedByName",
-          "approvedByRole",
-          "evidence",
-          "reviewDue"
-        ],
-        "additionalProperties": false
-      },
-      "ModuleName": {
-        "type": "string",
-        "enum": [
-          "community",
-          "operations",
-          "education",
-          "care",
-          "finance"
-        ]
-      },
-      "ModuleUpdate": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "enabled": {
-                "type": "boolean",
-                "enum": [
-                  true
-                ]
-              },
-              "approvedByName": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              "approvedByRole": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              "evidence": {
-                "type": "string",
-                "minLength": 10,
-                "maxLength": 1000
-              },
-              "reviewDue": {
-                "type": "string",
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "enabled",
-              "approvedByName",
-              "approvedByRole",
-              "evidence",
-              "reviewDue"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "enabled": {
-                "type": "boolean",
-                "enum": [
-                  false
-                ]
-              }
-            },
-            "required": [
-              "enabled"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      },
-      "Draft": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "publish",
-              "withdraw"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "submitted",
-              "published",
-              "rejected",
-              "superseded"
-            ]
-          },
-          "author": {
-            "type": "string"
-          },
-          "mine": {
-            "type": "boolean"
-          },
-          "baseRevision": {
-            "type": "integer"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "warnings": {
-            "type": "integer"
-          },
-          "day": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ResolvedDay"
-              },
-              {
-                "type": [
-                  "object",
-                  "null"
-                ]
-              }
-            ]
-          },
-          "source": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "reference": {
-                "type": "string"
-              },
-              "expiresAt": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "reference",
-              "expiresAt"
-            ],
-            "additionalProperties": false
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "rejection": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "issues": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DayIssue"
-            }
-          },
-          "changes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldChange"
-            }
-          },
-          "liveRevision": {
-            "type": "integer"
-          },
-          "upToDate": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "date",
-          "action",
-          "status",
-          "author",
-          "mine",
-          "baseRevision",
-          "createdAt",
-          "warnings",
-          "day",
-          "source",
-          "note",
-          "rejection",
-          "issues",
-          "changes",
-          "liveRevision",
-          "upToDate"
-        ],
-        "additionalProperties": false
-      },
-      "DayIssue": {
-        "type": "object",
-        "properties": {
-          "severity": {
-            "type": "string",
-            "enum": [
-              "error",
-              "warning"
-            ]
-          },
-          "code": {
-            "type": "string"
-          },
-          "path": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "severity",
-          "code",
-          "path",
-          "message"
-        ],
-        "additionalProperties": false
-      },
-      "FieldChange": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "added",
-              "removed",
-              "changed"
-            ]
-          },
-          "before": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "after": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "path",
-          "kind",
-          "before",
-          "after"
-        ],
-        "additionalProperties": false
-      },
       "DraftInput": {
         "oneOf": [
           {
@@ -1726,207 +1977,125 @@
           }
         ]
       },
-      "DayInput": {
+      "DirectoryItem": {
         "type": "object",
         "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locality": {
+            "type": "string"
+          },
+          "outward": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/Facilities"
+          },
+          "localDate": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "congregation": {
+            "$ref": "#/components/schemas/NextCongregation"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "locality",
+          "outward",
+          "zone",
+          "facilities",
+          "localDate",
+          "congregation"
+        ],
+        "additionalProperties": false
+      },
+      "PublicDay": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "siteName": {
+            "type": "string"
+          },
+          "locality": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
           "date": {
             "$ref": "#/components/schemas/LocalDate"
           },
           "zone": {
-            "type": "string",
-            "enum": [
-              "Europe/London"
-            ]
-          },
-          "sunrise": {
-            "$ref": "#/components/schemas/TimeInput"
-          },
-          "occasion": {
-            "$ref": "#/components/schemas/Occasion"
-          },
-          "hijriLabel": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60,
-            "description": "Entered and confirmed by the mosque. Never calculated."
-          },
-          "slots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SlotInput"
-            },
-            "minItems": 1,
-            "maxItems": 40
-          }
-        },
-        "required": [
-          "date",
-          "zone",
-          "slots"
-        ],
-        "additionalProperties": false
-      },
-      "TimeInput": {
-        "type": "object",
-        "properties": {
-          "time": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-          },
-          "offset": {
-            "type": "string",
-            "pattern": "^[+-]\\d{2}:\\d{2}$",
-            "description": "Required only when the clocks go back and the time happens twice."
-          }
-        },
-        "required": [
-          "time"
-        ],
-        "additionalProperties": false
-      },
-      "SlotInput": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/SlotKind"
-          },
-          "seq": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9
-          },
-          "notHeld": {
-            "type": "boolean"
-          },
-          "adhan": {
-            "$ref": "#/components/schemas/TimeInput"
-          },
-          "khutbah": {
-            "$ref": "#/components/schemas/TimeInput"
-          },
-          "congregation": {
-            "type": "object",
-            "properties": {
-              "time": {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              "offset": {
-                "type": "string",
-                "pattern": "^[+-]\\d{2}:\\d{2}$",
-                "description": "Required only when the clocks go back and the time happens twice."
-              }
-            },
-            "required": [
-              "time"
-            ],
-            "additionalProperties": false,
-            "description": "Iqamah for daily prayers and Jumu’ah; the start of the prayer for Eid and Taraweeh. Leave out if not confirmed."
-          },
-          "venue": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "priorServiceDate": {
-            "$ref": "#/components/schemas/LocalDate"
-          }
-        },
-        "required": [
-          "kind",
-          "seq"
-        ],
-        "additionalProperties": false
-      },
-      "Source": {
-        "type": "object",
-        "properties": {
-          "reference": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300,
-            "description": "Where the times came from, such as \"Printed timetable, July 2027, p. 3\"."
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the source stops being valid. Times are hidden from then on."
-          }
-        },
-        "required": [
-          "reference"
-        ],
-        "additionalProperties": false
-      },
-      "DraftSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "publish",
-              "withdraw"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "submitted",
-              "published",
-              "rejected",
-              "superseded"
-            ]
-          },
-          "author": {
             "type": "string"
           },
-          "mine": {
-            "type": "boolean"
-          },
-          "baseRevision": {
+          "revision": {
             "type": "integer"
           },
-          "createdAt": {
+          "publishedAt": {
             "type": "string",
             "format": "date-time"
           },
-          "warnings": {
-            "type": "integer"
+          "sourceExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "day": {
+            "$ref": "#/components/schemas/ResolvedDay"
           }
         },
         "required": [
-          "id",
+          "slug",
+          "siteName",
+          "locality",
+          "phone",
           "date",
-          "action",
-          "status",
-          "author",
-          "mine",
-          "baseRevision",
-          "createdAt",
-          "warnings"
+          "zone",
+          "revision",
+          "publishedAt",
+          "sourceExpiresAt",
+          "day"
         ],
         "additionalProperties": false
       },
-      "RejectionInput": {
+      "AccessList": {
         "type": "object",
         "properties": {
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantView"
+            }
+          },
+          "invitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvitationView"
+            }
           }
         },
         "required": [
-          "reason"
+          "grants",
+          "invitations"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Who has access, and links that are still unused."
       },
       "StaffDay": {
         "type": "object",
@@ -1946,15 +2115,12 @@
             ]
           },
           "day": {
-            "allOf": [
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/ResolvedDay"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ]
+                "type": "null"
               }
             ]
           },
@@ -2050,184 +2216,31 @@
         ],
         "additionalProperties": false
       },
-      "PublishResult": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "revision": {
-            "type": "integer"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "live",
-              "withdrawn"
-            ]
-          },
-          "etag": {
-            "type": "string"
-          },
-          "publishedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "date",
-          "revision",
-          "status",
-          "etag",
-          "publishedAt"
-        ],
-        "additionalProperties": false
-      },
-      "PublishInput": {
-        "type": "object",
-        "properties": {
-          "draftId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "draftId"
-        ],
-        "additionalProperties": false
-      },
-      "ImportResult": {
-        "type": "object",
-        "properties": {
-          "committed": {
-            "type": "boolean"
-          },
-          "days": {
-            "type": "integer"
-          },
-          "unchanged": {
-            "type": "integer"
-          },
-          "missingDates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LocalDate"
-            }
-          },
-          "rowErrors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "line": {
-                  "type": "integer"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "line",
-                "message"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "results": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "date": {
-                  "$ref": "#/components/schemas/LocalDate"
-                },
-                "draftId": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "uuid"
-                },
-                "changes": {
-                  "type": "integer"
-                },
-                "issues": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/DayIssue"
-                  }
-                }
-              },
-              "required": [
-                "date",
-                "draftId",
-                "changes",
-                "issues"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "committed",
-          "days",
-          "unchanged",
-          "missingDates",
-          "rowErrors",
-          "results"
-        ],
-        "additionalProperties": false
-      },
-      "ImportInput": {
-        "type": "object",
-        "properties": {
-          "csv": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500000
-          },
-          "source": {
-            "$ref": "#/components/schemas/Source"
-          },
-          "commit": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "csv",
-          "source",
-          "commit"
-        ],
-        "additionalProperties": false
-      },
-      "Notice": {
+      "Draft": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
+          "date": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "withdraw"
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
-              "draft",
-              "approved",
-              "withdrawn"
+              "submitted",
+              "published",
+              "rejected",
+              "superseded"
             ]
-          },
-          "urgent": {
-            "type": "boolean"
-          },
-          "validFrom": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "validUntil": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "owner": {
-            "type": "string"
           },
           "author": {
             "type": "string"
@@ -2235,128 +2248,156 @@
           "mine": {
             "type": "boolean"
           },
-          "texts": {
+          "baseRevision": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "warnings": {
+            "type": "integer"
+          },
+          "day": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedDay"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "reference": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "reference",
+              "expiresAt"
+            ],
+            "additionalProperties": false
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rejection": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issues": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "language": {
-                  "$ref": "#/components/schemas/Language"
-                },
-                "title": {
-                  "type": "string"
-                },
-                "body": {
-                  "type": "string"
-                },
-                "version": {
-                  "type": "integer"
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "draft",
-                    "approved"
-                  ]
-                },
-                "mine": {
-                  "type": "boolean"
-                },
-                "outdated": {
-                  "type": "boolean",
-                  "description": "The English text changed after this translation was written."
-                }
-              },
-              "required": [
-                "language",
-                "title",
-                "body",
-                "version",
-                "status",
-                "mine",
-                "outdated"
-              ],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/DayIssue"
             }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          },
+          "liveRevision": {
+            "type": "integer"
+          },
+          "upToDate": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
+          "date",
+          "action",
           "status",
-          "urgent",
-          "validFrom",
-          "validUntil",
-          "owner",
           "author",
           "mine",
-          "texts"
+          "baseRevision",
+          "createdAt",
+          "warnings",
+          "day",
+          "source",
+          "note",
+          "rejection",
+          "issues",
+          "changes",
+          "liveRevision",
+          "upToDate"
         ],
         "additionalProperties": false
       },
-      "NoticeInput": {
+      "OperatorStatusInput": {
         "type": "object",
         "properties": {
-          "title": {
+          "status": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 120
+            "enum": [
+              "verified",
+              "suspended"
+            ]
           },
-          "body": {
+          "note": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          },
-          "urgent": {
-            "type": "boolean"
-          },
-          "validFrom": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "validUntil": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "owner": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120,
-            "description": "Who is responsible for this notice."
+            "minLength": 10,
+            "maxLength": 1000
           }
         },
         "required": [
-          "title",
-          "body",
-          "urgent",
-          "validFrom",
-          "validUntil",
-          "owner"
+          "status",
+          "note"
         ],
         "additionalProperties": false
       },
-      "TranslationInput": {
+      "SiteStatusInput": {
         "type": "object",
         "properties": {
-          "title": {
+          "status": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 120
+            "enum": [
+              "listed",
+              "suspended"
+            ]
           },
-          "body": {
+          "note": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          },
-          "from": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "The version you started from. 0 when this language has no text yet."
+            "minLength": 10,
+            "maxLength": 1000
           }
         },
         "required": [
-          "title",
-          "body",
-          "from"
+          "status",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "RejectionInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
         ],
         "additionalProperties": false
       },

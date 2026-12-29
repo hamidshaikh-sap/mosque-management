@@ -1,3 +1,4 @@
+import { LANGUAGES } from './languages.js';
 import { z } from 'zod';
 import { isLocalDate, SLOT_KINDS, OCCASIONS } from '@mosque/domain';
 
@@ -25,7 +26,7 @@ export const isPlainText = (v: string) =>
 export const text = (max: number, min = 1) =>
   z.string().trim().min(min).max(max).refine(isPlainText, 'Remove hidden characters.');
 
-export const LANGUAGES = ['en', 'ar', 'ur', 'bn'] as const;
+export { LANGUAGES };
 export const Language = z.enum(LANGUAGES).meta({ id: 'Language' });
 
 export const Confirmed = z.enum(['yes', 'no', 'unknown']).meta({

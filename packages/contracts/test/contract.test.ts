@@ -5,6 +5,9 @@ import { allRoutes, DayInput, text } from '../src/index.js';
 const doc = JSON.parse(await readFile(new URL('../openapi.json', import.meta.url), 'utf8')) as {
   openapi: string;
   paths: Record<string, Record<string, { security?: Record<string, unknown>[] }>>;
+  components: {
+    schemas: Record<string, { type?: string | string[]; properties?: Record<string, unknown> }>;
+  };
 };
 
 describe('contract', () => {
@@ -14,6 +17,19 @@ describe('contract', () => {
     expect(new Set(keys).size).toBe(keys.length);
     for (const r of allRoutes)
       expect(doc.paths[r.path]?.[r.method], `${r.method} ${r.path}`).toBeDefined();
+  });
+  it('says "may be null" where a shape is used, never in the shape itself', () => {
+    const { schemas } = doc.components;
+    expect(Object.keys(schemas).length).toBeGreaterThan(30);
+    expect(Object.keys(schemas).filter((k) => [schemas[k]?.type].flat().includes('null'))).toEqual(
+      [],
+    );
+    // allOf would ask one value to be the shape and null at the same time.
+    const text = JSON.stringify(doc);
+    expect(text).not.toMatch(/"allOf":\[[^\]]*"null"/);
+    expect(schemas.NextCongregation?.properties?.next).toEqual({
+      oneOf: [{ $ref: '#/components/schemas/SlotOnDate' }, { type: 'null' }],
+    });
   });
   it('keeps the five timetable routes from the blueprint', () => {
     for (const [m, p] of [
