@@ -18,6 +18,7 @@ import {
   type FastifyRequest,
 } from 'fastify';
 import { Database, UnsafeRole } from '@mosque/db';
+import { Payments } from '@mosque/payments';
 import { Telemetry } from '@mosque/telemetry';
 import { CONFIG, type Config } from './config.js';
 import { checkResponse } from './http/conformance.js';
@@ -33,6 +34,12 @@ import { CareController } from './care/care.controller.js';
 import { CasesService } from './care/cases.service.js';
 import { HelpService } from './care/help.service.js';
 import { ReviewsService } from './care/reviews.service.js';
+import { BookService } from './finance/book.service.js';
+import { ClaimsService } from './finance/claims.service.js';
+import { FinanceController } from './finance/finance.controller.js';
+import { GivingService } from './finance/giving.service.js';
+import { SetupService } from './finance/setup.service.js';
+import { StatementsService } from './finance/statements.service.js';
 import { ChildrenService } from './education/children.service.js';
 import { ClassesService } from './education/classes.service.js';
 import { EducationController } from './education/education.controller.js';
@@ -77,10 +84,12 @@ export class AppModule implements OnApplicationShutdown {
         OperationsController,
         EducationController,
         CareController,
+        FinanceController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: Database, useValue: database },
+        { provide: Payments, useValue: new Payments(config) },
         OidcProvider,
         IdentityService,
         AccessService,
@@ -100,6 +109,11 @@ export class AppModule implements OnApplicationShutdown {
         HelpService,
         CasesService,
         ReviewsService,
+        GivingService,
+        SetupService,
+        BookService,
+        ClaimsService,
+        StatementsService,
         RoomsService,
         EquipmentService,
         ReportService,
@@ -194,7 +208,8 @@ export async function createApp(
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.with(config, database),
     adapter,
-    { logger: new PinoBridge(server.log), bodyParser: true },
+    // The payment company signs the exact bytes, so they are kept until the answer is sent.
+    { logger: new PinoBridge(server.log), bodyParser: true, rawBody: true },
   );
   app.useGlobalFilters(new ProblemFilter());
   app.enableShutdownHooks();
@@ -211,11 +226,14 @@ export async function createApp(
 }
 
 /** The matched route, never the address: one route can be spelled in many ways. */
-const LIMITS = { auth: 60, ask: 20, help: 30, all: 6000 } as const;
+const LIMITS = { auth: 60, ask: 20, help: 30, gift: 60, all: 6000 } as const;
 const HELP = '/v1/public/mosques/:slug/help';
+const GIFTS = '/v1/public/mosques/:slug/gifts';
 function kindOf(request: FastifyRequest): keyof typeof LIMITS {
   const url = request.routeOptions.url ?? '';
   if (url.startsWith('/v1/auth/')) return 'auth';
+  // Each one asks the payment company for a page, or looks for a reference.
+  if (url.startsWith(GIFTS)) return 'gift';
   if (request.method !== 'POST' || !url.startsWith(HELP)) return 'all';
   // Neither needs an account. New requests count by the hour, or one address could fill every
   // place on the form within minutes.

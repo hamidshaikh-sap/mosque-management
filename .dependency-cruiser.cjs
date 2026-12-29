@@ -49,9 +49,9 @@ module.exports = {
       from: {
         path: '^(apps|packages)/[^/]+/src',
         pathNot:
-          '^packages/db/src/(testing|test-setup|fixtures|seed|cli)|^packages/telemetry/src/testing|\\.test\\.ts$',
+          '^packages/db/src/(testing|test-setup|fixtures|seed|cli)|^packages/telemetry/src/testing|^packages/payments/src/stand-in|\\.test\\.ts$',
       },
-      to: { path: '^packages/[^/]+/(src|dist)/(testing|test-setup|fixtures)' },
+      to: { path: '^packages/[^/]+/(src|dist)/(testing|test-setup|fixtures|stand-in)' },
     },
   ],
   options: {

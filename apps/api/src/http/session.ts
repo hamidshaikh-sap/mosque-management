@@ -66,7 +66,7 @@ export function guardRequest(config: Config, request: FastifyRequest, reply: Fas
   }
   if (route.access === 'staff' && request.site !== 'staff')
     throw new ApiProblem(404, 'not_found', 'There is nothing at this address.');
-  if (route.access === 'member' && request.site !== 'public')
+  if ((route.access === 'member' || route.access === 'provider') && request.site !== 'public')
     throw new ApiProblem(404, 'not_found', 'There is nothing at this address.');
   if (route.access !== 'public') void reply.header('cache-control', 'no-store');
   const signedIn =

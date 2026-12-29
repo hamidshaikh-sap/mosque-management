@@ -1,4 +1,5 @@
 import { isVerifiedConnection } from '@mosque/db';
+import { PAYMENT_SETTINGS, paymentProblems } from '@mosque/payments';
 import { z } from 'zod';
 
 const Origin = z
@@ -35,6 +36,8 @@ const Env = z
       .string()
       .regex(/^[\w-]{87}$/, 'Use the public key that web-push generated.')
       .optional(),
+    /** Without an account here, no mosque can take a gift. */
+    ...PAYMENT_SETTINGS,
   })
   .superRefine((env, ctx) => {
     // Cookies ignore the port, so a second port on one name is not a separate host.
@@ -44,6 +47,7 @@ const Env = z
         path: ['STAFF_ORIGIN'],
         message: 'Staff need a separate host.',
       });
+    for (const issue of paymentProblems(env)) ctx.addIssue({ code: 'custom', ...issue });
     if (env.NODE_ENV !== 'production') return;
     for (const name of ['PUBLIC_ORIGIN', 'STAFF_ORIGIN', 'OIDC_ISSUER'] as const) {
       if (!env[name].startsWith('https://'))

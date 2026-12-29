@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { and, desc, eq, exists, gt, inArray, isNull, lt, or } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import type { HelpTx, SiteTx, Tx } from '@mosque/db';
@@ -20,6 +19,7 @@ import {
   DATE_CURSOR,
   datePage,
   decodeCursor,
+  namesOf,
   pageOf,
   ruleOf,
   UUID,
@@ -29,23 +29,6 @@ import {
 export type RequestRow = typeof request.$inferSelect;
 export type ServiceRow = typeof service.$inferSelect;
 const DAY_MS = 86_400_000;
-const GONE = 'Former colleague';
-
-/** No letters or numbers that look alike when somebody reads them out. All 32 are used evenly. */
-const LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-/**
- * The reference comes from the key and the details, so sending the same form twice after a lost
- * answer gives the same reference and one request. The key is random and stays in the browser.
- */
-export function referenceFor(key: string, details: unknown): string {
-  const bytes = createHash('sha256')
-    .update(JSON.stringify(['help', key, details]))
-    .digest();
-  const letters = [...bytes.subarray(0, 12)].map((b) => LETTERS[b % 32] ?? '').join('');
-  return `${letters.slice(0, 4)}-${letters.slice(4, 8)}-${letters.slice(8)}`;
-}
-/** People copy it with spaces, dashes or neither. */
-export const plainReference = (written: string) => written.replace(/[\s-]/g, '');
 
 export const staffed = (s: Pick<ServiceRow, 'weekdays' | 'opens' | 'closes'>): CallTimes => ({
   days: s.weekdays,
@@ -121,17 +104,6 @@ export const holdsNow = (tx: SiteTx, role: Role) =>
         .where(and(eq(person.id, roleGrant.personId), isNull(person.disabledAt))),
     ),
   );
-export async function namesOf(tx: SiteTx, ids: (string | null)[]) {
-  const wanted = [...new Set(ids.filter((id) => id !== null))];
-  const rows = wanted.length
-    ? await tx.db
-        .select({ id: person.id, name: person.displayName })
-        .from(person)
-        .where(inArray(person.id, wanted))
-    : [];
-  const known = new Map(rows.map((r) => [r.id, r.name]));
-  return (id: string | null) => (id === null ? '' : (known.get(id) ?? GONE));
-}
 
 /** Whether the form can open now, asked by the database, which alone may read who holds a role. */
 export async function helpIsStaffed(db: Tx, mosqueId: string, now: Date): Promise<boolean> {

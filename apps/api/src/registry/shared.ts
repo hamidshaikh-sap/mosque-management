@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { Database, type Credential, type Module, type SiteTx, type Tx } from '@mosque/db';
 import { site } from '@mosque/db/schema/pub';
+import { person } from '@mosque/db/schema/registry';
 import { resolveLocalTime, type TimeInput } from '@mosque/domain';
 import { eq, inArray } from 'drizzle-orm';
 import { ApiProblem, notFound } from '../http/problem.js';
@@ -99,14 +101,7 @@ export async function siteNames(database: Database, mosqueIds: string[]) {
   return new Map(rows.map((r) => [r.id, { slug: r.slug, name: r.name }]));
 }
 
-/** The database's own name for the rule that refused, if a rule did. */
-export function ruleOf(error: unknown): string | null {
-  for (let e = error; e instanceof Error; e = e.cause) {
-    const name = (e as { constraint?: unknown }).constraint;
-    if (typeof name === 'string') return name;
-  }
-  return null;
-}
+export { ruleOf } from '@mosque/db';
 
 /**
  * A date and time that a person chose on the mosque's own clock, and that is still to come. With
@@ -139,3 +134,32 @@ export function chosenTime(
     ]);
   return moment;
 }
+
+/** Names of colleagues. Somebody who holds no role here any more may have none. */
+export async function namesOf(tx: SiteTx, ids: (string | null)[]) {
+  const wanted = [...new Set(ids.filter((id) => id !== null))];
+  const rows = wanted.length
+    ? await tx.db
+        .select({ id: person.id, name: person.displayName })
+        .from(person)
+        .where(inArray(person.id, wanted))
+    : [];
+  const known = new Map(rows.map((r) => [r.id, r.name]));
+  return (id: string | null) => (id === null ? '' : (known.get(id) ?? 'Former colleague'));
+}
+
+/** No letters or numbers that look alike when somebody reads them out. All 32 are used evenly. */
+const LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+/**
+ * The reference comes from the key and the details, so sending the same form twice after a lost
+ * answer gives the same reference and one record. The key is random and stays in the browser.
+ */
+export function referenceFor(what: 'help' | 'gift', key: string, details: unknown): string {
+  const bytes = createHash('sha256')
+    .update(JSON.stringify([what, key, details]))
+    .digest();
+  const letters = [...bytes.subarray(0, 12)].map((b) => LETTERS[b % 32] ?? '').join('');
+  return `${letters.slice(0, 4)}-${letters.slice(4, 8)}-${letters.slice(8)}`;
+}
+/** People copy it with spaces, dashes or neither. */
+export const plainReference = (written: string) => written.replace(/[\s-]/g, '');
