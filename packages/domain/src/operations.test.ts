@@ -15,12 +15,12 @@ describe('totals in a report', () => {
     expect(shareable({})).toEqual({ groups: {}, total: 0 });
   });
 
-  it('never let a reader work out a hidden number', () => {
+  it('never let a reader work out a hidden number', async () => {
     const counts = fc.dictionary(
       fc.string({ minLength: 1 }),
       fc.oneof(fc.integer({ min: 0, max: 12 }), fc.integer({ min: 0, max: 5000 })),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(counts, fc.integer({ min: 1, max: SMALLEST_GROUP - 1 }), (groups, other) => {
         const seen = shareable(groups);
         for (const [name, n] of Object.entries(groups)) {

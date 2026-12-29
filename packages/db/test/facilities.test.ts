@@ -290,6 +290,7 @@ describe('a repair', () => {
           mosqueId: tx.mosqueId,
           title: 'Example leak',
           danger: true,
+          barrier: false,
           reportedBy: tx.actor.personId,
           reportedAt: NOW,
         })

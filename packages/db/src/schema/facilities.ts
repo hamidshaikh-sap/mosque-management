@@ -174,6 +174,8 @@ export const issue = facilities.table(
     detail: text('detail'),
     /** Somebody could be hurt. Shown first. */
     danger: boolean('danger').notNull(),
+    /** It keeps someone from getting in or taking part, such as a broken lift or hearing loop. */
+    barrier: boolean('barrier').notNull(),
     status: text('status', { enum: ISSUE_STATUS }).notNull().default('open'),
     reportedBy: by('reported_by').notNull(),
     reportedAt: at('reported_at').notNull(),

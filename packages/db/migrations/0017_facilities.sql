@@ -42,6 +42,7 @@ CREATE TABLE "facilities"."issue" (
 	"title" text NOT NULL,
 	"detail" text,
 	"danger" boolean NOT NULL,
+	"barrier" boolean NOT NULL,
 	"status" text DEFAULT 'open' NOT NULL,
 	"reported_by" uuid NOT NULL,
 	"reported_at" timestamp with time zone NOT NULL,

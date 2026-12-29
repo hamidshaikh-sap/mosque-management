@@ -120,10 +120,10 @@ export class WorkerDatabase {
   }
 
   /**
-   * Every site, or every one with this service switched on, for a round of checks. Each check then
-   * opens its own transaction.
+   * Every site, or every one with one of these services switched on, for a round of checks. Each
+   * check then opens its own transaction.
    */
-  sites(module?: Module): Promise<{ orgId: string; mosqueId: string }[]> {
+  sites(...services: Module[]): Promise<{ orgId: string; mosqueId: string }[]> {
     return this.root.transaction(async (db) => {
       await setContext(db, { scope: 'relay' });
       return db
@@ -132,9 +132,9 @@ export class WorkerDatabase {
         .where(
           and(
             eq(mosque.status, 'listed'),
-            module
+            services.length
               ? sql`exists (select from ${moduleState} where ${moduleState.mosqueId} = ${mosque.id}
-                  and ${moduleState.module} = ${module} and ${moduleState.enabled})`
+                  and ${inArray(moduleState.module, services)} and ${moduleState.enabled})`
               : undefined,
           ),
         )

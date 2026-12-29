@@ -1,5 +1,5 @@
 {
-  "id": "b5105e56-b20a-43dc-8850-93928ab6ddf5",
+  "id": "f78ec766-2bea-43cc-b743-85978fa98954",
   "prevId": "4c57674c-af8f-4aad-a64e-4759a4c43fb8",
   "version": "7",
   "dialect": "postgresql",
@@ -1156,6 +1156,12 @@
         },
         "danger": {
           "name": "danger",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "barrier": {
+          "name": "barrier",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true
