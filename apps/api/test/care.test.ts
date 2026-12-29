@@ -47,6 +47,15 @@ const itemsOf = async (as: string, path: string) =>
   ((await get(as, path)).json.items ?? []) as Json[];
 const status = async (reference: string) => (await open('/status', { reference })).json;
 
+/** What the worker is asked to tell staff about, for one request. */
+const eventsOf = async (id: string) => {
+  const { rows } = await h.t.admin.query<{ topic: string }>(
+    `select topic from ops.outbox where payload->>'requestId' = $1 order by id`,
+    [id],
+  );
+  return rows.map((r) => r.topic);
+};
+
 /** Somebody asks, and the lead sees it. Returns what each side holds. */
 async function asked(over: Json = {}) {
   const before = new Set((await itemsOf('lead', 'help-requests')).map((r) => r.id));
@@ -132,6 +141,20 @@ describe('W01 asking for a call', () => {
     expect(settings.json).toMatchObject({ caseworkers: 1, reviewers: 1, ready: false });
     const west = await h.call('GET', PAGE.replace('north', 'west'), { host: 'public' });
     expect(west.status, 'switched off there').toBe(404);
+  });
+
+  it('refuses hours in which nobody could choose an hour that is safe', async () => {
+    for (const [opens, closes, status] of [
+      ['10:00', '10:59', 422],
+      ['16:00', '10:00', 422],
+      ['10:00', '11:00', 200],
+    ] as const) {
+      const body = { ...HOURS, opens, closes };
+      const saved = await h.call('PUT', site('help-service'), { as: 'lead', body });
+      expect(saved.status, `${opens} to ${closes}`).toBe(status);
+      if (status === 422)
+        expect(saved.json).toMatchObject({ code: 'invalid_hours', issues: [{ path: 'closes' }] });
+    }
   });
 
   it('has no place for a reason and refuses one', async () => {
@@ -354,6 +377,8 @@ describe('W02 one volunteer has the case', () => {
       stage: 'waiting',
       holder: null,
     });
+    // The lead has to hear of it, or it would wait unseen.
+    expect(await eventsOf(id)).toEqual(['help.asked', 'help.assigned', 'help.asked']);
   });
 
   it('tells the volunteer whether a call is safe now', async () => {
@@ -491,14 +516,21 @@ describe('W03 the answer and its review', () => {
 
   it('starts afresh when the reviewer asks for it, and shows why to the next volunteer', async () => {
     const { review, reference, id } = await underReview();
+    await goTo(new Date(START.getTime() + 7 * DAY));
     await post('rev', `reviews/${review}/take`, { over: false });
     await post('rev', `reviews/${review}/result`, { result: 'again', reason: 'Look at the rent' });
     expect(await status(reference)).toMatchObject({
       stage: 'waiting',
       late: false,
       lastCallAt: null,
-      callBy: '2027-07-06T11:00:00.000Z',
+      callBy: '2027-07-13T11:00:00.000Z',
     });
+    expect(await eventsOf(id)).toEqual([
+      'help.asked',
+      'help.assigned',
+      'help.review_asked',
+      'help.asked',
+    ]);
     await give(id, 'bea');
     expect((await get('bea', `cases/${id}`)).json).toMatchObject({
       spoke: false,
@@ -514,10 +546,12 @@ describe('W03 the answer and its review', () => {
 
   it('promises a new call although the hours have changed since', async () => {
     const { review, reference } = await underReview();
+    await goTo(new Date(START.getTime() + 7 * DAY));
     await h.call('PUT', site('help-service'), { as: 'lead', body: { ...HOURS, weekdays: [1] } });
     await post('rev', `reviews/${review}/take`, { over: false });
-    await post('rev', `reviews/${review}/result`, { result: 'again', reason: 'x' });
-    expect(await status(reference)).toMatchObject({ callBy: '2027-07-06T11:00:00.000Z' });
+    const done = await post('rev', `reviews/${review}/result`, { result: 'again', reason: 'x' });
+    expect(done.status).toBe(201);
+    expect(await status(reference)).toMatchObject({ callBy: '2027-07-13T11:00:00.000Z' });
   });
 
   it('ends the right to ask after 28 days', async () => {
@@ -564,7 +598,12 @@ describe('what stays private', () => {
   it('records who gave, took and finished a case, without saying anything about it', async () => {
     const last = await h.t.admin.query<{ id: string }>('select max(id::text) as id from ops.audit');
     const { review, id } = await underReview();
-    await post('rev', `reviews/${review}/take`, { over: false });
+    for (let i = 0; i < 2; i += 1)
+      expect((await post('rev', `reviews/${review}/take`, { over: false })).status).toBe(200);
+    await h.call('PUT', site('help-service'), {
+      as: 'lead',
+      body: { ...HOURS, accepting: false },
+    });
     const { rows } = await h.t.admin.query<{ action: string; subject: string; detail: Json }>(
       'select action, subject, detail from ops.audit where id::text > $1 order by id',
       [last.rows[0]?.id],
@@ -574,6 +613,7 @@ describe('what stays private', () => {
       { action: 'case.entry_added', subject: id, detail: {} },
       { action: 'case.decided', subject: id, detail: {} },
       { action: 'review.taken', subject: review, detail: {} },
+      { action: 'help.hours_changed', subject: IDS.a1, detail: { accepting: false } },
     ]);
   });
 

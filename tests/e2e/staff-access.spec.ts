@@ -28,6 +28,9 @@ const PAGES = [
   `${SITE}/report`,
   `${SITE}/classes`,
   `${SITE}/teaching`,
+  `${SITE}/help`,
+  `${SITE}/cases`,
+  `${SITE}/reviews`,
   `${SITE}/record`,
   `/operators/${IDS.orgA}`,
   '/network',
@@ -44,6 +47,7 @@ async function everything(world: World, browser: Browser, options = {}) {
   await world.community('a1');
   await world.operations('a1');
   await world.education('a1');
+  await world.care('a1');
   await world.facilities('a1');
   await world.event('a1', {
     startDate: '2027-07-14',
@@ -62,18 +66,23 @@ async function everything(world: World, browser: Browser, options = {}) {
     { role: 'caretaker', at: 'a1' },
     { role: 'safeguarding_lead', at: 'a1' },
     { role: 'teacher', at: 'a1' },
+    { role: 'care_lead', at: 'a1' },
+    { role: 'caseworker', at: 'a1' },
+    { role: 'care_reviewer', at: 'a1' },
   ]);
   const school = await world.school('a1', {
     teacher: 'Hafsa Everything',
     guardian: 'Fixture Approver',
   });
   const teaching = `${SITE}/teaching/${school.course}`;
+  const care = await world.cases('a1', 'Hafsa Everything');
   const classes = [
     `${SITE}/classes/${school.course}`,
     `${SITE}/children/${school.child}`,
     teaching,
     `${teaching}/lessons/${school.lesson}`,
     `${teaching}/children/${school.child}`,
+    `${SITE}/cases/${care.open}`,
   ];
   const page = await colleague(world, browser, token, AT_TWO, options);
   const faults = watch(page);
@@ -154,6 +163,20 @@ test('so does every open form, also with mistakes in it', async ({ world, browse
   await page.getByRole('button', { name: 'Save the note' }).click();
   await expect(page.getByText('Fill this in.').first()).toBeVisible();
   await check('a note with problems');
+  await page.goto(`${SITE}/help`);
+  await page.getByRole('button', { name: 'Write down a request' }).click();
+  await page.getByRole('button', { name: 'Save the request' }).click();
+  await expect(page.getByText('Fill this in.').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Give it to somebody else' }).click();
+  await page.getByRole('button', { name: 'Change hours' }).click();
+  await check('private help with problems');
+  await page.goto(classes[5] ?? '');
+  await page.getByRole('button', { name: 'Write down a call or a note' }).click();
+  await page.getByRole('button', { name: 'Save it' }).click();
+  await page.getByRole('button', { name: 'Finish this case' }).click();
+  await page.getByRole('button', { name: 'Finish it now' }).click();
+  await expect(page.getByText('Choose one.')).toHaveCount(2);
+  await check('a case with problems');
   await page.goto(`${SITE}/events`);
   await page.getByRole('button', { name: 'Prepare an event' }).click();
   await page.getByLabel('Every week').check();

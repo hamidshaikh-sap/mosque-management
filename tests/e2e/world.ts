@@ -19,6 +19,7 @@ import {
   createTestDatabase,
   enableModule,
   IDS,
+  insertCare,
   insertEducation,
   insertEvent,
   insertFacilities,
@@ -116,6 +117,13 @@ async function startWorld() {
   const author = await insertPerson(t.admin, 'fixture-author', 'Fixture Author');
   const approver = await insertPerson(t.admin, 'fixture-approver', 'Fixture Approver');
   const web = await startWeb(webPort, apiPort, true);
+  const find = async (name: string) =>
+    (
+      await t.admin.query<{ id: string }>(
+        'select id from identity.person where display_name = $1',
+        [name],
+      )
+    ).rows[0]?.id ?? '';
 
   return {
     t,
@@ -188,15 +196,21 @@ async function startWorld() {
     facilities: (site: SiteKey) => insertFacilities(t.admin, site, author),
     /** The same for classes. */
     education: (site: SiteKey) => enableModule(t.admin, site, 'education', approver),
+    /** The same for private help. */
+    care: (site: SiteKey) => enableModule(t.admin, site, 'care', approver),
+    /** Without these three people the form stays closed. */
+    async helpers(site: SiteKey) {
+      for (const role of ['care_lead', 'caseworker', 'care_reviewer'] as const) {
+        const id = await insertPerson(t.admin, randomUUID(), `Fixture ${role}`);
+        const until = new Date(now().getTime() + 90 * 86_400_000);
+        await insertGrant(t.admin, id, role, siteOf(site), until, now());
+      }
+    },
+    /** One open request, and one with an answer that waits for a review. */
+    cases: async (site: SiteKey, volunteer: string) =>
+      insertCare(t.admin, site, { lead: author, volunteer: await find(volunteer) }),
     /** One class with one child, for people who are here already. */
     async school(site: SiteKey, who: { teacher?: string; guardian: string }) {
-      const find = async (name: string) =>
-        (
-          await t.admin.query<{ id: string }>(
-            'select id from identity.person where display_name = $1',
-            [name],
-          )
-        ).rows[0]?.id ?? '';
       const teacher = who.teacher ? await find(who.teacher) : approver;
       return insertEducation(t.admin, site, {
         lead: author,

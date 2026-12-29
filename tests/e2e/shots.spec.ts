@@ -239,6 +239,65 @@ test('screenshots of classes and children', async ({ world, browser, page }) => 
   }
 });
 
+test('screenshots of private help', async ({ world, browser, page }) => {
+  const at = '2027-07-05T09:30:00Z';
+  await sameClock(world, page, at);
+  await world.care('a1');
+  const token = await world.person('Hafsa Everything', [
+    { role: 'care_lead', at: 'a1' },
+    { role: 'caseworker', at: 'a1' },
+    { role: 'care_reviewer', at: 'a1' },
+  ]);
+  await world.helpers('a1');
+  const care = await world.cases('a1', 'Hafsa Everything');
+  const shoot = async (p: Page, name: string, path?: string) => {
+    if (path) await p.goto(path);
+    await expect(p.getByText('Loading…')).toHaveCount(0);
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  };
+  for (const [size, viewport, lang] of [
+    ['phone', { width: 390, height: 844 }, 'en'],
+    ['ar', { width: 390, height: 844 }, 'ar'],
+    ['desk', { width: 1280, height: 800 }, 'en'],
+  ] as const) {
+    await page.setViewportSize(viewport);
+    await page.context().addCookies([{ name: 'lang', value: lang, url: world.publicOrigin }]);
+    await page.goto('/m/example-north/help');
+    await page.locator('main input[type=checkbox]').first().check();
+    await shoot(page, `help-${size}`);
+    await page.locator('main form input').first().fill('Example Caller');
+    await page.locator('main input[type=tel]').fill('07700 900123');
+    await page.locator('main form button[type=submit]').first().click();
+    const reference = await page.locator('p.clock').innerText();
+    await page.locator('section[aria-labelledby=follow] input').fill(reference);
+    await page.locator('section[aria-labelledby=follow] button[type=submit]').click();
+    await expect(page.locator('section[aria-labelledby=follow] h3')).toBeVisible();
+    await shoot(page, `help-sent-${size}`);
+  }
+  const site = `/sites/${IDS.a1}`;
+  for (const [size, viewport] of [
+    ['desk', { width: 1280, height: 800 }],
+    ['phone', { width: 390, height: 844 }],
+  ] as const) {
+    const staff = await colleague(world, browser, token, at, { viewport, deviceScaleFactor: 2 });
+    await staff.goto(site);
+    await staff.getByRole('link', { name: 'Sign in' }).click();
+    await expect(staff.getByText('Hafsa Everything').first()).toBeVisible();
+    await shoot(staff, `staff-help-${size}`, `${site}/help`);
+    await staff.getByRole('button', { name: 'Write down a request' }).click();
+    await staff.getByRole('button', { name: 'Change hours' }).click();
+    await staff.getByRole('button', { name: 'Give it to somebody else' }).first().click();
+    await shoot(staff, `staff-help-forms-${size}`);
+    await shoot(staff, `staff-cases-${size}`, `${site}/cases`);
+    await staff.goto(`${site}/cases/${care.open}`);
+    await staff.getByRole('button', { name: 'Write down a call or a note' }).click();
+    await staff.getByRole('button', { name: 'Finish this case' }).click();
+    await shoot(staff, `staff-case-${size}`);
+    await shoot(staff, `staff-reviews-${size}`, `${site}/reviews`);
+  }
+});
+
 test('screenshots of the staff workspace', async ({ world, browser }) => {
   const noon = '2027-07-09T11:00:00Z';
   world.setNow(noon);

@@ -360,6 +360,8 @@ describe('W01 asking', () => {
       [IDS.orgA, IDS.a1, NOW],
     );
     await t.admin.query('update care.request set by_phone = false');
+    // What the lead writes down takes no place from the form.
+    await lead((tx) => tx.db.insert(request).values(asking(tx, 'earlier', { byPhone: true })));
     expect(await refusal(ask())).toBe('allowed');
     expect(await refusal(ask())).toBe('request_queue_full');
     await lead(async (tx) => {
@@ -616,6 +618,19 @@ describe('W03 an answer, a review and the end', () => {
     expect(await refusal(settle('rev', requestId, 'stands')), 'without taking it').not.toBe(
       'allowed',
     );
+    const atOnce = judge('rev', (tx) =>
+      tx.db
+        .update(review)
+        .set({
+          takenBy: tx.actor.personId,
+          takenAt: tx.now,
+          result: 'stands',
+          reason: 'x',
+          decidedAt: tx.now,
+        })
+        .where(eq(review.requestId, requestId)),
+    );
+    expect(await refusal(atOnce), 'without reading it').toBe('review_not_yours');
     await take('rev', requestId);
     expect(await judge('rev', seen)).toEqual({ ...ONE_CASE, decisions: 1, reviews: 1 });
     expect(await judge('both', seen), 'another reviewer').toEqual({ ...NOTHING, reviews: 1 });
