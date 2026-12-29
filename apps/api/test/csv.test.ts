@@ -65,6 +65,23 @@ describe('timetable file', () => {
     expect(file.rowErrors.map((e) => e.message).join(' ')).toContain(message);
     expect(file.days).toEqual([]);
   });
+  it('takes a label and a venue up to the length of the form, and refuses one more', () => {
+    const file = (label: number, venue: number) =>
+      `${HEAD},hijri_label,dhuhr_venue\n${row('2027-07-10')},${'a'.repeat(label)},${'b'.repeat(venue)}`;
+    expect(messages(file(60, 80))).toEqual([]);
+    expect(messages(file(61, 81))).toEqual([
+      '2: The Hijri label is longer than 60 characters. Shorten it.',
+      '2: Dhuhr venue is longer than 80 characters. Shorten it.',
+    ]);
+  });
+  it('asks about a venue that has no times, unless the service is not held', () => {
+    const file = (iqamah: string) =>
+      `${HEAD},jumuah_1_iqamah,jumuah_2_iqamah,jumuah_2_venue\n${row('2027-07-09')},13:30,${iqamah},Annexe`;
+    expect(messages(file(''))).toEqual([
+      '2: Jumu’ah session 2 has a venue but no times. Add a time, write "not held" or clear the venue.',
+    ]);
+    expect(messages(file('not held'))).toEqual([]);
+  });
   it('refuses more days than one import allows', () => {
     const rows = Array.from({ length: MAX_DAYS + 1 }, () => row('2027-07-10'));
     expect(messages([HEAD, ...rows].join('\n'))[0]).toContain('at most 400');

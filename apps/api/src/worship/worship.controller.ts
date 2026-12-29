@@ -38,6 +38,13 @@ export class WorshipController {
   ) {
     return this.worship.reject(cred, params.mosqueId, params.draftId, body.reason);
   }
+  @Endpoint(routes.takeBackDraft)
+  takeBackDraft(
+    @Cred() cred: Credential,
+    @Input(routes.takeBackDraft) { params }: InputOf<typeof routes.takeBackDraft>,
+  ) {
+    return this.worship.takeBack(cred, params.mosqueId, params.draftId);
+  }
   @Endpoint(routes.getStaffDay)
   async getStaffDay(
     @Cred() cred: Credential,

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull, lte, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { Database, IDLE_MS, setContext, sha256, type Credential, type Tx } from '@mosque/db';
 import { audit } from '@mosque/db/schema/ops';
 import {
@@ -325,6 +325,35 @@ async function accept(
   }
 }
 
+type HeldGrant = typeof roleGrant.$inferSelect;
+/**
+ * The grants held now that go back to `sentAt` without a gap. A renewal ends one grant and starts
+ * the next at the same moment, so it keeps the chain. Access given back after a removal does not,
+ * and must not revive links sent before it.
+ */
+export function unbrokenSince(all: HeldGrant[], sentAt: Date): HeldGrant[] {
+  const same = (a: HeldGrant, b: HeldGrant) =>
+    a.role === b.role && a.orgId === b.orgId && a.mosqueId === b.mosqueId;
+  const current: HeldGrant[] = [];
+  for (const start of all) {
+    if (start.grantedAt > sentAt || (start.revokedAt && start.revokedAt <= sentAt)) continue;
+    let grant: HeldGrant | undefined = start;
+    const visited = new Set<string>();
+    while (grant?.revokedAt && !visited.has(grant.id)) {
+      const ended: HeldGrant = grant;
+      visited.add(ended.id);
+      grant = all.find(
+        (g) =>
+          !visited.has(g.id) &&
+          same(g, ended) &&
+          g.grantedAt.getTime() === ended.revokedAt?.getTime(),
+      );
+    }
+    if (grant && !grant.revokedAt) current.push(grant);
+  }
+  return current;
+}
+
 /** A link is only as good as its sender's access today, and works only where work is allowed. */
 async function stillOffered(db: Tx, offer: Offer, now: Date): Promise<boolean> {
   const [sender] = await db
@@ -346,18 +375,8 @@ async function stillOffered(db: Tx, offer: Offer, now: Date): Promise<boolean> {
       .where(eq(mosque.id, offer.mosqueId));
     if (!site || site.status === 'suspended') return false;
   }
-  // Access given back after a removal must not revive links sent before it.
-  const held = await db
-    .select()
-    .from(roleGrant)
-    .where(
-      and(
-        eq(roleGrant.personId, offer.createdBy),
-        isNull(roleGrant.revokedAt),
-        lte(roleGrant.grantedAt, offer.createdAt),
-      ),
-    );
-  const grants = held.map((g) => ({
+  const all = await db.select().from(roleGrant).where(eq(roleGrant.personId, offer.createdBy));
+  const grants = unbrokenSince(all, offer.createdAt).map((g) => ({
     role: g.role as Role,
     orgId: g.orgId,
     mosqueId: g.mosqueId,

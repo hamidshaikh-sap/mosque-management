@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { sql } from 'drizzle-orm';
+import { fridayInput } from '@mosque/domain/testing';
 import { AccessError, Database } from '../src/index.js';
 import {
   createTestDatabase,
@@ -12,6 +13,7 @@ import {
   insertGrant,
   insertNetwork,
   insertPerson,
+  insertPublishedDay,
   insertSession,
   siteOf,
   type TestDatabase,
@@ -92,10 +94,10 @@ beforeAll(async () => {
        values ('mosque',$1,$2,'teacher','t@example.org','seed',$3,now()+interval '9 days',now()+interval '7 days',$4)`,
       [orgId, mosqueId, `hash-${key}`, people[`admin-${key}`]],
     );
-    await t.admin.query(
-      `insert into pub.day (mosque_id, org_id, local_date, revision, day, published_at) values ($1,$2,'2027-07-09',1,'{}',now())`,
-      [mosqueId, orgId],
-    );
+    await insertPublishedDay(t.admin, key, fridayInput(), {
+      author: people['editor-a1'] ?? '',
+      approver: people['admin-a1'] ?? '',
+    });
   }
   db = new Database({ url: t.url('mosque_api'), publicUrl: t.url('mosque_public'), poolSize: 4 });
 });

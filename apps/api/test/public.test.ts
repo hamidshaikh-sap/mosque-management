@@ -148,22 +148,14 @@ describe('one approved day', () => {
   });
 
   it('stops at the end of the approved source, in the day and in the directory', async () => {
-    const { rows } = await h.t.admin.query<{ source_expires_at: Date | null }>(
-      'select source_expires_at from pub.day where mosque_id = $1',
-      [IDS.a1],
-    );
-    await h.t.admin.query('update pub.day set source_expires_at = $2 where mosque_id = $1', [
-      IDS.a1,
-      TWO,
-    ]);
+    const at = h.now();
+    await insertPublishedDay(h.t.admin, 'a1', fridayInput(), people, { at, sourceExpiresAt: TWO });
     const ended = await get(DAY);
     expect([ended.status, ended.json.code]).toEqual([410, 'source_expired']);
     const { json } = await get('/v1/public/mosques?q=northtown');
     expect(json.items).toMatchObject([{ congregation: { next: null } }]);
-    await h.t.admin.query('update pub.day set source_expires_at = $2 where mosque_id = $1', [
-      IDS.a1,
-      rows[0]?.source_expires_at ?? null,
-    ]);
+    await publish();
+    expect((await get(DAY)).status).toBe(200);
   });
 
   it('has no entry for a day nobody approved, and refuses a date that does not exist', async () => {

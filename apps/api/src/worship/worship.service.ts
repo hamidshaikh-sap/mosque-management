@@ -13,6 +13,7 @@ import {
   localDateAt,
   startOfLocalDay,
   type DayIssue,
+  type FieldChange,
   type ResolvedDay,
 } from '@mosque/domain';
 import { ApiProblem, notFound } from '../http/problem.js';
@@ -43,6 +44,7 @@ export class WorshipService {
     return this.database.withSite(credential, mosqueId, 'timetable:draft', async (tx) => {
       const result = await once(tx, { key, route: 'createDraft', body: input }, async () => {
         const date = input.action === 'publish' ? input.day.date : input.date;
+        await lockHeads(tx, [date]);
         const live = await liveDay(tx, date);
         let proposal: Proposal;
         if (input.action === 'withdraw') {
@@ -146,6 +148,32 @@ export class WorshipService {
         throw new ApiProblem(409, 'draft_closed', 'This draft was already decided.');
       }
       await tx.audit('draft.rejected', draftId, { date: row.date });
+      return { ok: true as const };
+    });
+  }
+
+  /** An author takes back their own waiting draft. */
+  takeBack(credential: Credential, mosqueId: string, draftId: string) {
+    return this.database.withSite(credential, mosqueId, 'timetable:draft', async (tx) => {
+      const [row] = await tx.db
+        .update(draft)
+        .set({ status: 'superseded' })
+        .where(
+          and(
+            eq(draft.id, draftId),
+            eq(draft.mosqueId, mosqueId),
+            eq(draft.authorId, tx.actor.personId),
+            eq(draft.status, 'submitted'),
+          ),
+        )
+        .returning({ date: draft.localDate });
+      if (!row) {
+        const found = await view(tx, draftId); // 404 when it is not this site's draft
+        if (!found.mine)
+          throw new ApiProblem(403, 'not_your_draft', 'Only its author can take a draft back.');
+        throw new ApiProblem(409, 'draft_closed', 'This draft was already decided.');
+      }
+      await tx.audit('draft.taken_back', draftId, { date: row.date });
       return { ok: true as const };
     });
   }
@@ -333,6 +361,7 @@ export class WorshipService {
     const source = readSource(input.source);
     const rowErrors: RowError[] = [...file.rowErrors];
     const dates = file.days.map((d) => d.day.date).sort();
+    if (input.commit) await lockHeads(tx, dates);
     const live = await liveDays(tx, dates);
     const proposals: (Proposal & { baseRevision: number })[] = [];
     const results: { date: string; draftId: string | null; changes: number; issues: DayIssue[] }[] =
@@ -362,13 +391,16 @@ export class WorshipService {
       results.push({
         date: given.date,
         draftId: null,
-        changes: day ? diffDay(now.day, day).length : 0,
+        changes: day ? changesFrom(now, proposal).length : 0,
         issues,
       });
     }
     rowErrors.sort((a, b) => a.line - b.line);
     // All or nothing: half a timetable is harder to check than none.
-    const committed = input.commit && !refused && rowErrors.length === 0 && proposals.length > 0;
+    const accepted = input.commit && !refused && rowErrors.length === 0;
+    // A day the file leaves as it is may still have this author's earlier, different draft.
+    if (accepted) await retireMine(tx, dates);
+    const committed = accepted && proposals.length > 0;
     if (committed) {
       const ids = await submit(tx, proposals);
       results.forEach((r, i) => (r.draftId = ids[i] ?? null));
@@ -432,10 +464,33 @@ const EMPTY: Live = {
 };
 
 const sameAsLive = (live: Live, p: Proposal) =>
-  live.status === 'live' &&
-  diffDay(live.day, p.day).length === 0 &&
-  live.sourceReference === p.sourceReference &&
-  (live.sourceExpiresAt?.getTime() ?? null) === (p.sourceExpiresAt?.getTime() ?? null);
+  live.status === 'live' && changesFrom(live, p).length === 0;
+
+/**
+ * Everything an approver must see. A new source or an earlier end changes what visitors get
+ * even when every time stays the same.
+ */
+function changesFrom(
+  live: Live,
+  p: Pick<Proposal, 'action' | 'day' | 'sourceReference' | 'sourceExpiresAt'>,
+): FieldChange[] {
+  const changes = diffDay(live.day, p.day);
+  if (live.status !== 'live' || p.action !== 'publish') return changes;
+  const ends = (at: Date | null) => at?.toISOString() ?? null;
+  const pairs = [
+    ['source.reference', live.sourceReference, p.sourceReference],
+    ['source.expiresAt', ends(live.sourceExpiresAt), ends(p.sourceExpiresAt)],
+  ] as const;
+  for (const [path, before, after] of pairs)
+    if (before !== after)
+      changes.push({
+        path,
+        kind: before === null ? 'added' : after === null ? 'removed' : 'changed',
+        before,
+        after,
+      });
+  return changes;
+}
 
 async function liveDays(tx: SiteTx, dates: string[]): Promise<Map<string, Live>> {
   const [from, until] = [dates[0], dates.at(-1)];
@@ -470,25 +525,53 @@ async function liveDays(tx: SiteTx, dates: string[]): Promise<Map<string, Live>>
 }
 const liveDay = async (tx: SiteTx, date: string) => (await liveDays(tx, [date])).get(date) ?? EMPTY;
 
-/** One row per day exists before anything else happens, so the first publication locks too. */
-async function lockHead(tx: SiteTx, date: string) {
+/**
+ * Take the days one after another. A row for each day exists first, so the very first
+ * submission or publication locks too, and always in date order, so two imports cannot block
+ * each other.
+ */
+async function lockHeads(tx: SiteTx, dates: string[]) {
+  const inOrder = [...new Set(dates)].sort();
+  if (inOrder.length === 0) return [];
   await tx.db
     .insert(dayHead)
-    .values({
-      orgId: tx.orgId,
-      mosqueId: tx.mosqueId,
-      localDate: date,
-      revision: 0,
-      status: 'empty',
-    })
+    .values(
+      inOrder.map((localDate) => ({
+        orgId: tx.orgId,
+        mosqueId: tx.mosqueId,
+        localDate,
+        revision: 0,
+        status: 'empty' as const,
+      })),
+    )
     .onConflictDoNothing();
-  const [head] = await tx.db
+  return tx.db
     .select({ revision: dayHead.revision })
     .from(dayHead)
-    .where(and(eq(dayHead.mosqueId, tx.mosqueId), eq(dayHead.localDate, date)))
+    .where(and(eq(dayHead.mosqueId, tx.mosqueId), inArray(dayHead.localDate, inOrder)))
+    .orderBy(asc(dayHead.localDate))
     .for('update');
+}
+async function lockHead(tx: SiteTx, date: string) {
+  const [head] = await lockHeads(tx, [date]);
   if (!head) throw new Error('day head is missing');
   return head;
+}
+
+/** What this author last said about a day replaces what they said before. Days are locked first. */
+async function retireMine(tx: SiteTx, dates: string[]) {
+  if (dates.length === 0) return;
+  await tx.db
+    .update(draft)
+    .set({ status: 'superseded' })
+    .where(
+      and(
+        eq(draft.mosqueId, tx.mosqueId),
+        eq(draft.authorId, tx.actor.personId),
+        eq(draft.status, 'submitted'),
+        inArray(draft.localDate, dates),
+      ),
+    );
 }
 
 /** Store proposals and retire this author's earlier ones for the same days. */
@@ -497,13 +580,7 @@ async function submit(
   proposals: (Proposal & { baseRevision: number })[],
 ): Promise<string[]> {
   const dates = proposals.map((p) => p.localDate);
-  const mine = and(
-    eq(draft.mosqueId, tx.mosqueId),
-    eq(draft.authorId, tx.actor.personId),
-    eq(draft.status, 'submitted'),
-    inArray(draft.localDate, dates),
-  );
-  await tx.db.update(draft).set({ status: 'superseded' }).where(mine);
+  await retireMine(tx, dates);
   const rows = await tx.db
     .insert(draft)
     .values(
@@ -565,7 +642,7 @@ async function view(tx: SiteTx, draftId: string) {
     note: d.note,
     rejection: d.rejection,
     issues: d.issues,
-    changes: diffDay(live.day, d.day),
+    changes: changesFrom(live, d),
     liveRevision: live.revision,
     upToDate: live.revision === d.baseRevision,
   };

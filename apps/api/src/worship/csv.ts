@@ -24,6 +24,8 @@ export interface TimetableFile {
 
 export const MAX_DAYS = 400;
 const NOT_HELD = 'not held';
+/** The same limits as the form, so a file is refused where the form would be. */
+const LONGEST = { hijriLabel: 60, venue: 80 } as const;
 const TIME = /^([01]?\d|2[0-3]):([0-5]\d)([+-]\d{2}:\d{2})?$/;
 
 type Field = 'adhan' | 'khutbah' | 'congregation' | 'venue';
@@ -66,20 +68,26 @@ export function readTimetable(csv: string): TimetableFile {
     missingDates: [],
     rowErrors: [{ line, message }],
   });
-  let rows: { record: string[]; info: { lines: number } }[];
+  let rows: { record: string[]; line: number }[];
   try {
-    rows = parse(csv, {
+    const parsed = parse(csv, {
       bom: true,
       info: true,
       trim: true,
       skip_empty_lines: true,
+      relax_column_count: true,
       max_record_size: 10_000,
-    }) as unknown as typeof rows;
+    }) as unknown as { record: string[]; info: { bytes: number } }[];
+    const starts = startLines(
+      csv,
+      parsed.map((r) => r.info.bytes),
+    );
+    rows = parsed.map(({ record }, i) => ({ record, line: starts[i] ?? 1 }));
   } catch (error) {
     if (!(error instanceof CsvError)) throw error;
     const line = typeof error.lines === 'number' ? error.lines : 1;
     return failed(
-      'This line could not be read. Check that it has the same number of columns as the heading.',
+      'This line could not be read. Look for a quotation mark that is opened and not closed.',
       line,
     );
   }
@@ -87,7 +95,10 @@ export function readTimetable(csv: string): TimetableFile {
   if (!header || body.length === 0)
     return failed('The file has no days. It needs a heading line and one line for each day.');
   if (body.length > MAX_DAYS)
-    return failed(`The file has ${body.length} days. Import at most ${MAX_DAYS} at a time.`);
+    return failed(
+      `The file has ${body.length} days. Import at most ${MAX_DAYS} at a time.`,
+      header.line,
+    );
 
   const columns = header.record.map(readColumn);
   const problems = columns.flatMap((c) =>
@@ -103,14 +114,20 @@ export function readTimetable(csv: string): TimetableFile {
     return {
       days: [],
       missingDates: [],
-      rowErrors: problems.map((message) => ({ line: 1, message })),
+      rowErrors: problems.map((message) => ({ line: header.line, message })),
     };
 
   const rowErrors: RowError[] = [];
   const days: TimetableFile['days'] = [];
   const lineOf = new Map<string, number>();
-  for (const { record, info } of body) {
-    const line = info.lines;
+  for (const { record, line } of body) {
+    if (record.length !== columns.length) {
+      rowErrors.push({
+        line,
+        message: `This line could not be read. It has ${record.length} cells and the heading has ${columns.length}.`,
+      });
+      continue;
+    }
     const errors: string[] = [];
     const day = readRow(columns as Column[], record, errors);
     const earlier = lineOf.get(day.date);
@@ -130,8 +147,11 @@ function readRow(columns: Column[], cells: string[], errors: string[]): DayInput
     const value = cells[i] ?? '';
     if (value === '') return;
     if (column === 'date') day.date = value;
-    else if (column === 'hijri_label') day.hijriLabel = value.slice(0, 60);
-    else if (column === 'occasion') {
+    else if (column === 'hijri_label') {
+      if (value.length > LONGEST.hijriLabel)
+        errors.push(`The Hijri label is longer than ${LONGEST.hijriLabel} characters. Shorten it.`);
+      day.hijriLabel = value;
+    } else if (column === 'occasion') {
       const found = OCCASIONS.find((o) => o === value.toLowerCase().replace(/[\s-]+/g, '_'));
       if (found) day.occasion = found satisfies Occasion;
       else
@@ -146,8 +166,13 @@ function readRow(columns: Column[], cells: string[], errors: string[]): DayInput
       const id = `${column.kind}.${column.seq}`;
       const slot = slots.get(id) ?? { kind: column.kind, seq: column.seq };
       slots.set(id, slot);
-      if (column.field === 'venue') slot.venue = value.slice(0, 80);
-      else if (value.toLowerCase() === NOT_HELD) slot.notHeld = true;
+      if (column.field === 'venue') {
+        if (value.length > LONGEST.venue)
+          errors.push(
+            `${LABELS[column.kind]} venue is longer than ${LONGEST.venue} characters. Shorten it.`,
+          );
+        slot.venue = value;
+      } else if (value.toLowerCase() === NOT_HELD) slot.notHeld = true;
       else {
         const time = readTime(value);
         if (time) slot[column.field] = time;
@@ -158,11 +183,29 @@ function readRow(columns: Column[], cells: string[], errors: string[]): DayInput
       }
     }
   });
-  // A venue alone is a leftover from the heading, not a session.
-  day.slots = [...slots.values()].filter(
-    (s) => s.notHeld || s.adhan || s.khutbah || s.congregation,
-  );
+  day.slots = [...slots.values()];
+  for (const s of day.slots)
+    if (s.venue && !s.notHeld && !s.adhan && !s.khutbah && !s.congregation)
+      errors.push(
+        `${LABELS[s.kind]} session ${s.seq} has a venue but no times. Add a time, write "not held" or clear the venue.`,
+      );
   return day;
+}
+
+/** The line each record starts on, as an editor counts it. A quoted cell can hold line breaks. */
+function startLines(csv: string, ends: number[]): number[] {
+  const bytes = Buffer.from(csv);
+  const breaks = (text: string) => text.match(/\r\n|\n|\r/g)?.length ?? 0;
+  let from = 0;
+  let line = 1;
+  return ends.map((end) => {
+    const text = bytes.subarray(from, end).toString();
+    // What comes before the record: the end of the last line, and any blank lines.
+    const start = line + breaks(/^[\uFEFF\s]*/.exec(text)?.[0] ?? '');
+    line += breaks(text);
+    from = end;
+    return start;
+  });
 }
 
 function gaps(dates: string[]): string[] {

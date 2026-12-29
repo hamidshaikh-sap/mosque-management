@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { insertGrant, siteOf } from '@mosque/db/testing';
 import { IDS, PUBLIC, STAFF, startHarness, type Harness } from './harness.js';
 import { startProvider, type Account, type TestProvider } from './provider.js';
-import { safeReturnTo } from '../src/identity/identity.service.js';
+import { safeReturnTo, unbrokenSince } from '../src/identity/identity.service.js';
 
 let h: Harness;
 let idp: TestProvider;
@@ -287,6 +287,34 @@ describe('invitations', () => {
       `?invitation=${new URL(String(own.json.link)).searchParams.get('invitation')}`,
     );
     expect(done.headers.location).toBe(`${STAFF}/?invitation=invalid`);
+  });
+});
+
+describe('access held since a link was sent', () => {
+  const at = (hour: number) => new Date(Date.UTC(2027, 6, 1, hour));
+  type Grant = Parameters<typeof unbrokenSince>[0][number];
+  const grant = (id: string, from: number, until: number | null, extra: Partial<Grant> = {}) =>
+    ({
+      id,
+      role: 'site_admin',
+      orgId: IDS.orgA,
+      mosqueId: IDS.a1,
+      grantedAt: at(from),
+      revokedAt: until === null ? null : at(until),
+      ...extra,
+    }) as Grant;
+  const held = (...all: Grant[]) => unbrokenSince(all, at(5)).map((g) => g.id);
+
+  it('follows a renewal, which ends one grant and starts the next at the same moment', () => {
+    expect(held(grant('a', 1, null))).toEqual(['a']);
+    expect(held(grant('a', 1, 6), grant('b', 6, 7), grant('c', 7, null))).toEqual(['c']);
+  });
+  it('stops at a gap, at another role or place, and at access that began later', () => {
+    expect(held(grant('a', 1, 6), grant('b', 7, null))).toEqual([]);
+    expect(held(grant('a', 1, 6), grant('b', 6, null, { role: 'teacher' }))).toEqual([]);
+    expect(held(grant('a', 1, 6), grant('b', 6, null, { mosqueId: IDS.a2 }))).toEqual([]);
+    expect(held(grant('a', 1, 4), grant('b', 6, null))).toEqual([]);
+    expect(held()).toEqual([]);
   });
 });
 

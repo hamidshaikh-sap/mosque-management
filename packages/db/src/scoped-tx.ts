@@ -167,7 +167,13 @@ export class Database {
         // Hold the site and the grant until this commits. A suspension or a revocation
         // already under way finishes first and stops us; a later one waits for us.
         await holdSite(db, mosqueId, permission === 'site:profile');
-        const held = await ownGrants(db, actor.personId, mosqueId, true);
+        // Someone changing access takes their own grant fully, so two requests to end it wait.
+        const held = await ownGrants(
+          db,
+          actor.personId,
+          mosqueId,
+          permission === 'site:grants' ? 'update' : 'share',
+        );
         if (!isAllowed(held, permission, target, now.getTime())) throw new AccessError('forbidden');
       }
       await requireOpenSite(db, mosqueId, READ_ONLY.has(permission));
@@ -222,11 +228,16 @@ export class Database {
       }
       requireStepUp(permission, actor, now);
       await setContext(db, { scope: 'operator', orgId, actorId: actor.personId });
+      // As at a site: a suspension or a removal already under way finishes first and stops us.
       const [org] = await db
         .select({ status: organisation.status })
         .from(organisation)
-        .where(eq(organisation.id, orgId));
+        .where(eq(organisation.id, orgId))
+        .for('share');
       if (org?.status === 'suspended') throw new AccessError('suspended');
+      const held = await ownGrants(db, actor.personId, undefined, 'share');
+      if (!isAllowed(held, permission, { level: 'operator', orgId }, now.getTime()))
+        throw new AccessError('forbidden');
       return fn({
         db,
         actor,
@@ -252,6 +263,9 @@ export class Database {
         throw new AccessError('forbidden');
       requireStepUp(permission, actor, now);
       await setContext(db, { scope: 'network', actorId: actor.personId });
+      const held = await ownGrants(db, actor.personId, undefined, 'share');
+      if (!isAllowed(held, permission, { level: 'network' }, now.getTime()))
+        throw new AccessError('forbidden');
       return fn({
         db,
         actor,
@@ -347,7 +361,7 @@ async function ownGrants(
   db: Tx,
   personId: string,
   mosqueId?: string,
-  hold = false,
+  hold?: 'share' | 'update',
 ): Promise<Grant[]> {
   const query = db
     .select({
@@ -365,7 +379,7 @@ async function ownGrants(
         mosqueId ? eq(roleGrant.mosqueId, mosqueId) : undefined,
       ),
     );
-  const rows = hold ? await query.for('share') : await query;
+  const rows = hold ? await query.for(hold) : await query;
   return rows.map((r) => ({
     role: r.role as Role,
     orgId: r.orgId,

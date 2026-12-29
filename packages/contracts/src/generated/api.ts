@@ -1598,7 +1598,39 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /** Take back your own waiting draft */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mosqueId: string;
+                    draftId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ok"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -2241,7 +2273,7 @@ export interface components {
         };
         TimetableHealth: {
             /** @enum {string} */
-            today: "approved" | "withdrawn" | "missing";
+            today: "approved" | "withdrawn" | "expired" | "missing";
             /**
              * Format: date
              * @description Last date of the unbroken run of approved days that starts today.

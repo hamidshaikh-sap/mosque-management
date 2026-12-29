@@ -5,7 +5,7 @@ import type { OperatorInput, SiteInput } from '@mosque/contracts';
 import { Database, type Credential, type Tx } from '@mosque/db';
 import { mosque, organisation } from '@mosque/db/schema/registry';
 import { day, site } from '@mosque/db/schema/pub';
-import { addDays, localDateAt } from '@mosque/domain';
+import { addDays, endOfLocalDay, localDateAt } from '@mosque/domain';
 import { ApiProblem, notFound } from '../http/problem.js';
 import { uniqueAs } from './shared.js';
 
@@ -34,6 +34,7 @@ export class NetworkService {
           id: day.mosqueId,
           date: day.localDate,
           withdrawn: sql<boolean>`${day.day} is null`,
+          sourceExpiresAt: day.sourceExpiresAt,
         })
         .from(day)
         .where(gte(day.localDate, today))
@@ -59,6 +60,7 @@ export class NetworkService {
               timetable: health(
                 days.filter((d) => d.id === s.id),
                 today,
+                tx.now,
               ),
             })),
         })),
@@ -210,17 +212,31 @@ async function showOrHide(db: Tx, which: ReturnType<typeof eq>) {
   }
 }
 
+interface DayHealth {
+  date: string;
+  withdrawn: boolean;
+  sourceExpiresAt: Date | null;
+}
 /** How far ahead visitors can rely on this site. Dates and status only; no times. */
-export function health(days: { date: string; withdrawn: boolean }[], today: string) {
+export function health(days: DayHealth[], today: string, now: Date) {
   const first = days.find((d) => d.date === today);
   let next = today;
-  for (const d of days) if (d.date === next && !d.withdrawn) next = addDays(next, 1);
+  for (const d of days) {
+    // A source that ends during a day hides that day's times before it is over.
+    const lasts = !d.sourceExpiresAt || d.sourceExpiresAt.getTime() >= endOfLocalDay(d.date);
+    if (d.date === next && !d.withdrawn && lasts) next = addDays(next, 1);
+  }
   return {
-    today: !first
-      ? ('missing' as const)
-      : first.withdrawn
-        ? ('withdrawn' as const)
-        : ('approved' as const),
+    today: statusOf(first, now),
     approvedThrough: next === today ? null : addDays(next, -1),
   };
+}
+
+function statusOf(day: DayHealth | undefined, now: Date) {
+  if (!day) return 'missing' as const;
+  if (day.withdrawn) return 'withdrawn' as const;
+  // Visitors stop seeing the times at this moment, so the network must not call them approved.
+  return day.sourceExpiresAt && day.sourceExpiresAt <= now
+    ? ('expired' as const)
+    : ('approved' as const);
 }

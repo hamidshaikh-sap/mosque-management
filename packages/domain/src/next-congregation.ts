@@ -40,14 +40,29 @@ export function nextCongregation(
     const lastStarted = slots.findLastIndex(
       (s) => s.congregation !== null && Date.parse(s.congregation.instant) < now,
     );
-    for (const slot of slots.slice(lastStarted + 1)) {
+    for (const [i, slot] of slots.entries()) {
+      if (i <= lastStarted) continue;
       if (slot.congregation) {
         return { next: { ...slot, date }, unconfirmedBefore: unconfirmed, reason: 'found' };
       }
-      unconfirmed.push({ ...slot, date });
+      if (!isOver(slot, slots.slice(i + 1), day, now)) unconfirmed.push({ ...slot, date });
     }
   }
   return { next: null, unconfirmedBefore: unconfirmed, reason: 'nothing_scheduled' };
+}
+
+/**
+ * A service with no confirmed time is over once the mosque's own times show that its turn has
+ * passed: sunrise for Fajr, or the start of a later service. Nothing is worked out.
+ */
+function isOver(slot: ResolvedSlot, later: ResolvedSlot[], day: ResolvedDay, now: number): boolean {
+  const passed = (t: { instant: string } | null) => t !== null && Date.parse(t.instant) <= now;
+  if (slot.kind === 'fajr' && passed(day.sunrise)) return true;
+  return later.some(
+    // Dhuhr and Jumu'ah share one time of day, so one starting says nothing about the other.
+    (s) =>
+      !(slot.kind === 'dhuhr' && s.kind === 'jumuah') && (passed(s.adhan) || passed(s.khutbah)),
+  );
 }
 
 /** By time where both are known, otherwise by the usual order of the day. */

@@ -68,6 +68,7 @@ const BODIES: Record<string, unknown> = {
   'post /v1/mosques/{mosqueId}/notices/{noticeId}/texts/{language}/approval': { version: 1 },
 };
 const NO_BODY = new Set([
+  'delete /v1/mosques/{mosqueId}/drafts/{draftId}',
   'delete /v1/mosques/{mosqueId}/grants/{grantId}',
   'delete /v1/mosques/{mosqueId}/invitations/{invitationId}',
   'delete /v1/operators/{orgId}/grants/{grantId}',

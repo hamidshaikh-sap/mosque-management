@@ -82,6 +82,8 @@ export type DayIssueCode =
   | 'friday_without_jumuah'
   | 'occasion_required'
   | 'adhan_not_used'
+  | 'khutbah_not_used'
+  | 'morning_time'
   | 'times_on_unheld_slot'
   | 'time_order'
   | 'prior_service_date'
@@ -115,6 +117,23 @@ const ORDER: Record<SlotKind, number> = {
 export function slotOrder(s: Pick<ResolvedSlot, 'kind' | 'seq' | 'priorServiceDate'>): number {
   return (s.priorServiceDate ? -1000 : 0) + ORDER[s.kind] * 100 + s.seq;
 }
+
+const SERMON: ReadonlySet<SlotKind> = new Set<SlotKind>(['jumuah', 'eid']);
+/** The only services whose start can fall after midnight. */
+const EVENING: ReadonlySet<SlotKind> = new Set<SlotKind>(['isha', 'taraweeh']);
+/**
+ * Solar noon in the UK is never before 11:30, so an earlier time for these is a slip, most
+ * often 1:30 typed for 13:30. This refuses a time; it never supplies one.
+ */
+const AFTER_NOON: ReadonlySet<SlotKind> = new Set<SlotKind>([
+  'dhuhr',
+  'jumuah',
+  'asr',
+  'maghrib',
+  'isha',
+  'taraweeh',
+]);
+const EARLIEST_AFTER_NOON = '11:00';
 
 const DAILY_TIME_ORDER: readonly SlotKind[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -173,6 +192,9 @@ export function checkDay(input: DayInput): DayCheck {
         `${label(slot)} does not take an adhan time.`,
       );
     }
+    if (slot.khutbah && !SERMON.has(slot.kind)) {
+      add('error', 'khutbah_not_used', `${path}.khutbah`, `${label(slot)} has no khutbah.`);
+    }
     if (slot.notHeld && (slot.adhan || slot.khutbah || slot.congregation)) {
       add(
         'error',
@@ -190,6 +212,14 @@ export function checkDay(input: DayInput): DayCheck {
         'prior_service_date',
         path,
         'A carried-over service must link to the day before.',
+      );
+    }
+    if (slot.priorServiceDate !== undefined && !EVENING.has(slot.kind)) {
+      add(
+        'error',
+        'prior_service_date',
+        path,
+        `${label(slot)} cannot be carried over. Only Isha and Taraweeh can start after midnight.`,
       );
     }
 
@@ -219,14 +249,24 @@ export function checkDay(input: DayInput): DayCheck {
 
   checkSequences(slots, add);
   for (const kind of DAILY_PRAYERS) {
-    if (!slots.some((s) => s.kind === kind)) {
+    const same = slots.filter((s) => s.kind === kind);
+    if (same.some((s) => !s.priorServiceDate)) continue;
+    // Last night's service does not stand in for tonight's. Tonight's may itself start after
+    // midnight and belong on the next day, so the author is asked rather than stopped.
+    if (same.length)
+      add(
+        'warning',
+        'missing_daily_prayer',
+        kind,
+        `This lists last night’s ${LABELS[kind]} only. Add tonight’s, or put it on the next day if it starts after midnight.`,
+      );
+    else
       add(
         'error',
         'missing_daily_prayer',
         kind,
         `${LABELS[kind]} is missing. Mark it as not held if needed.`,
       );
-    }
   }
   checkOrderAcross(slots, sunrise, add);
   if (isFriday(input.date) && !slots.some((s) => s.kind === 'jumuah')) {
@@ -303,47 +343,83 @@ function checkSequences(slots: ResolvedSlot[], add: Add) {
   }
 }
 
+/** When a service begins. An Eid sermon follows the prayer, so it is never the start. */
+const startOf = (s: ResolvedSlot): ResolvedTime | null =>
+  s.adhan ?? (s.kind === 'eid' ? null : s.khutbah) ?? s.congregation;
+const endOf = (s: ResolvedSlot): ResolvedTime | null => s.congregation ?? startOf(s);
+
 function checkOrderAcross(slots: ResolvedSlot[], sunrise: ResolvedTime | null, add: Add) {
   // The day's own services in order; last night's carried-over service is excluded.
-  const own = slots.filter((s) => !s.priorServiceDate);
+  const own = slots.filter((s) => !s.priorServiceDate).sort((a, b) => slotOrder(a) - slotOrder(b));
+  // One message for each service: the first problem usually explains the others.
+  const told = new Set<string>();
+  const refuse = (slot: ResolvedSlot, message: string, code: DayIssueCode = 'time_order') => {
+    const path = `${slot.kind}.${slot.seq}`;
+    if (!told.has(path)) add('error', code, path, message);
+    told.add(path);
+  };
+
   let previous: { kind: SlotKind; at: string } | null = null;
   for (const kind of DAILY_TIME_ORDER) {
-    const slot = own.find((s) => s.kind === kind);
-    if (!slot) continue;
-    const first = slot.adhan ?? slot.congregation;
-    const last = slot.congregation ?? slot.adhan;
-    if (!first || !last) continue;
-    if (previous && first.instant <= previous.at) {
-      add(
-        'error',
-        'time_order',
-        `${kind}.${slot.seq}`,
-        `${LABELS[kind]} is not after ${LABELS[previous.kind]}.`,
-      );
+    const same = own.filter((s) => s.kind === kind);
+    // Later sessions are compared with the first by checkSequences.
+    for (const slot of same) {
+      const start = startOf(slot);
+      if (start && previous && start.instant <= previous.at)
+        refuse(slot, `${label(slot)} is not after ${LABELS[previous.kind]}.`);
     }
-    if (sunrise && kind === 'fajr' && last.instant >= sunrise.instant) {
-      add('error', 'time_order', `fajr.${slot.seq}`, 'Fajr is not before sunrise.');
-    }
-    if (sunrise && kind !== 'fajr' && first.instant <= sunrise.instant) {
-      add('error', 'time_order', `${kind}.${slot.seq}`, `${LABELS[kind]} is not after sunrise.`);
-    }
-    previous = { kind, at: last.instant };
+    const first = same.map(endOf).find((t) => t !== null);
+    if (first) previous = { kind, at: first.instant };
   }
-  const isha = own.find((s) => s.kind === 'isha')?.congregation;
+
+  const fajr = own.filter((s) => s.kind === 'fajr');
+  const lastFajr = fajr
+    .map(endOf)
+    .filter((t) => t !== null)
+    .at(-1);
   for (const slot of own) {
-    const start = slot.adhan ?? (slot.kind === 'eid' ? null : slot.khutbah) ?? slot.congregation;
+    const start = startOf(slot);
+    const end = endOf(slot);
+    if (!start || !end) continue;
+    if (slot.kind === 'fajr') {
+      if (sunrise && end.instant >= sunrise.instant)
+        refuse(slot, `${label(slot)} is not before sunrise.`);
+      continue;
+    }
+    if (sunrise && start.instant <= sunrise.instant)
+      refuse(slot, `${label(slot)} is not after sunrise.`);
+    if (lastFajr && start.instant <= lastFajr.instant)
+      refuse(slot, `${label(slot)} is not after Fajr.`);
+  }
+
+  const evening = (['isha', 'maghrib'] as const).flatMap((kind) =>
+    own.filter((s) => s.kind === kind).slice(0, 1),
+  );
+  const before = evening.find((s) => endOf(s) !== null);
+  const beforeEnd = before && endOf(before);
+  for (const slot of own) {
+    const start = startOf(slot);
     if (!start) continue;
-    const path = `${slot.kind}.${slot.seq}`;
-    if (
-      (slot.kind === 'eid' || slot.kind === 'jumuah') &&
-      sunrise &&
-      start.instant <= sunrise.instant
-    ) {
-      add('error', 'time_order', path, `${label(slot)} is not after sunrise.`);
-    }
-    if (slot.kind === 'taraweeh' && isha && start.instant < isha.instant) {
-      add('error', 'time_order', path, 'Taraweeh is before Isha.');
-    }
+    if (slot.kind === 'taraweeh' && before && beforeEnd && start.instant < beforeEnd.instant)
+      refuse(slot, `Taraweeh is before ${LABELS[before.kind]}.`);
+    if (AFTER_NOON.has(slot.kind) && start.local < EARLIEST_AFTER_NOON)
+      refuse(
+        slot,
+        `${label(slot)} at ${start.local} is in the morning. Use the 24-hour clock, such as 13:30.${
+          EVENING.has(slot.kind)
+            ? ' If it starts after midnight, put it on the next day and link it to this one.'
+            : ''
+        }`,
+        'morning_time',
+      );
+  }
+
+  const firstFajr = fajr.map(startOf).find((t) => t !== null) ?? sunrise;
+  for (const slot of slots.filter((s) => s.priorServiceDate)) {
+    const end = endOf(slot);
+    if (!end) continue;
+    if (firstFajr ? end.instant >= firstFajr.instant : end.local >= EARLIEST_AFTER_NOON)
+      refuse(slot, `${label(slot)} was carried over from last night, so it must be before Fajr.`);
   }
 }
 

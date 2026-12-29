@@ -171,7 +171,7 @@ export const Operator = z
         status: z.enum(['pending', 'listed', 'suspended']),
         timetable: z
           .strictObject({
-            today: z.enum(['approved', 'withdrawn', 'missing']),
+            today: z.enum(['approved', 'withdrawn', 'expired', 'missing']),
             approvedThrough: LocalDate.nullable().meta({
               description: 'Last date of the unbroken run of approved days that starts today.',
             }),
@@ -810,6 +810,15 @@ export const pilotRoutes = {
     summary: 'Send a draft back with a reason',
     params: params({ mosqueId: Id, draftId: Id }),
     body: z.strictObject({ reason: text(500) }).meta({ id: 'RejectionInput' }),
+    responses: { 200: ok(Ok) },
+  }),
+  takeBackDraft: route({
+    method: 'delete',
+    path: '/v1/mosques/{mosqueId}/drafts/{draftId}',
+    tag: 'Timetable',
+    access: 'staff',
+    summary: 'Take back your own waiting draft',
+    params: params({ mosqueId: Id, draftId: Id }),
     responses: { 200: ok(Ok) },
   }),
   getStaffDay: route({

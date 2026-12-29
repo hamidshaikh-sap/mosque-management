@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "draft_one_open" ON "worship"."draft" USING btree ("mosque_id","local_date","author_id") WHERE "worship"."draft"."status" = 'submitted';

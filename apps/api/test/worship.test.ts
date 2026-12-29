@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DayInput } from '@mosque/domain';
 import { FRIDAY, fridayInput, ordinaryInput } from '@mosque/domain/testing';
 import { insertPublishedDay } from '@mosque/db/testing';
+import { health } from '../src/registry/network.service.js';
 import { IDS, startHarness, type Harness } from './harness.js';
 
 let h: Harness;
@@ -67,7 +68,10 @@ const shown = async (date: string, site: string = IDS.a1) =>
 describe('the Friday correction', () => {
   it('moves only the second session, after a second person approves', async () => {
     const people = { author: h.personId('editor'), approver: h.personId('approver') };
-    for (let i = 0; i < 7; i++) await insertPublishedDay(h.t.admin, 'a1', fridayInput(), people);
+    for (let i = 0; i < 7; i++)
+      await insertPublishedDay(h.t.admin, 'a1', fridayInput(), people, {
+        source: source.reference,
+      });
     expect(await tag(FRIDAY)).toBe(`"d-${FRIDAY}-r7"`);
 
     const draft = await submit(fridayInput('14:30', '14:45'), 'editor', {
@@ -516,6 +520,21 @@ describe('independent sites', () => {
       ).status,
     ).toBe(404);
   });
+  it('an author can take back their own waiting draft, once, and nobody else’s', async () => {
+    const date = '2027-07-27';
+    const draft = await submit(ordinaryInput(date));
+    const back = (as: string) =>
+      h
+        .call('DELETE', `${SITE}/drafts/${idOf(draft)}`, { as })
+        .then((r) => [r.status, r.json.code]);
+    await h.person('other-editor', [{ role: 'timetable_editor', at: 'a1' }]);
+    expect(await back('other-editor')).toEqual([403, 'not_your_draft']);
+    expect(await back('approver')).toEqual([403, 'forbidden']);
+    expect(await back('b1-both')).toEqual([403, 'forbidden']);
+    expect(await back('editor')).toEqual([200, undefined]);
+    expect(await back('editor')).toEqual([409, 'draft_closed']);
+    expect((await approve(date, draft.json.id, await tag(date))).json.code).toBe('draft_closed');
+  });
   it('network support sees how far ahead each site is approved, and nothing more', async () => {
     h.setNow(new Date('2027-07-15T10:00:00Z'));
     await h.person('support', [{ role: 'network_support' }]);
@@ -532,5 +551,26 @@ describe('independent sites', () => {
       approvedThrough: null,
     });
     expect(res.text).not.toMatch(/13:30|jumuah|Fictional printed/);
+  });
+  it('does not count a day whose source ends before the day does', () => {
+    const now = new Date('2027-07-15T10:00:00Z');
+    const day = (date: string, sourceExpiresAt: string | null) => ({
+      date,
+      withdrawn: false,
+      sourceExpiresAt: sourceExpiresAt ? new Date(sourceExpiresAt) : null,
+    });
+    const of = (...days: ReturnType<typeof day>[]) => health(days, '2027-07-15', now);
+    // Midnight in London is 23:00 UTC.
+    const [full, short] = ['2027-07-16T23:00:00Z', '2027-07-16T22:59:59Z'];
+    expect(of(day('2027-07-15', null), day('2027-07-16', full))).toEqual({
+      today: 'approved',
+      approvedThrough: '2027-07-16',
+    });
+    expect(of(day('2027-07-15', null), day('2027-07-16', short)).approvedThrough).toBe(
+      '2027-07-15',
+    );
+    expect(of(day('2027-07-15', '2027-07-15T10:00:00Z')).today).toBe('expired');
+    expect(of(day('2027-07-15', '2027-07-15T10:00:01Z')).today).toBe('approved');
+    expect(of().today).toBe('missing');
   });
 });

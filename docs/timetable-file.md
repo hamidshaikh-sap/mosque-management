@@ -29,9 +29,10 @@ Write `not held` in a time cell if a congregation does not take place that day.
 
 ## Rules
 
-- Use 24-hour times, such as `13:15`.
+- Use 24-hour times, such as `13:15`. An afternoon or evening service before 11:00 is refused, because `01:30` is usually a mistyped `13:30`.
 - Each date may appear once. The check lists every missing date between the first and the last.
 - A column name that the system does not know stops the import, so a spelling mistake cannot hide a column.
+- A venue needs a time, or `not held`. A venue may have 80 characters and a Hijri label 60. Longer text is refused, never cut.
 - One wrong line stops the whole file. Nothing is saved until every line passes.
 - When the clocks go forward, a time inside the missing hour is refused.
 - When the clocks go back, a time inside the repeated hour needs its offset: `01:30+01:00` for the first, `01:30+00:00` for the second.

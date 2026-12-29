@@ -190,35 +190,27 @@ export async function insertPublishedDay(
   const action = day ? 'publish' : 'withdraw';
   const source = day ? (options.source ?? 'Fictional timetable for testing') : null;
   const expires = options.sourceExpiresAt ?? null;
-  const { rows } = await db.query<{ revision: number }>(
-    `with head as (
-       insert into worship.day_head (org_id, mosque_id, local_date, revision, status)
-       values ($1,$2,$3,1,$4)
-       on conflict (mosque_id, local_date) do update set revision = day_head.revision + 1, status = excluded.status
-       returning revision),
-     d as (
-       insert into worship.draft (org_id, mosque_id, local_date, action, status, author_id, base_revision, day, issues, source_reference, source_expires_at, note, decided_by, decided_at, created_at)
-       select $1,$2,$3,$5,'published',$6,revision - 1,$7,'[]',$8,$9,'Fixture',$10,$11,$11 from head
-       returning id)
-     insert into worship.day_revision (org_id, mosque_id, local_date, revision, action, draft_id, day, source_reference, source_expires_at, note, author_id, approver_id, published_at)
-     select $1,$2,$3,head.revision,$5,d.id,$7,$8,$9,'Fixture',$6,$10,$11 from head, d
-     returning revision`,
-    [
-      orgId,
-      mosqueId,
-      date,
-      day ? 'live' : 'withdrawn',
-      action,
-      people.author,
-      day,
-      source,
-      expires,
-      people.approver,
-      at,
-    ],
+  const where = [mosqueId, date];
+  await db.query(
+    `insert into worship.day_head (org_id, mosque_id, local_date, revision, status)
+     values ($1,$2,$3,0,'empty') on conflict do nothing`,
+    [orgId, ...where],
   );
-  const revision = rows[0]?.revision;
-  if (!revision) throw new Error('day was not published');
+  const { rows } = await db.query<{ id: string; base_revision: number }>(
+    `insert into worship.draft (org_id, mosque_id, local_date, action, author_id, base_revision, day, issues, source_reference, source_expires_at, note, created_at)
+     select $1,$2,$3,$4,$5,revision,$6,'[]',$7,$8,'Fixture',$9 from worship.day_head where mosque_id = $2 and local_date = $3
+     returning id, base_revision`,
+    [orgId, ...where, action, people.author, day, source, expires, at],
+  );
+  const draft = rows[0];
+  if (!draft) throw new Error('day was not published');
+  const revision = draft.base_revision + 1;
+  await db.query(
+    `insert into worship.day_revision (org_id, mosque_id, local_date, revision, action, draft_id, day, source_reference, source_expires_at, note, author_id, approver_id, published_at)
+     select org_id, mosque_id, local_date, $2, action, id, day, source_reference, source_expires_at, note, author_id, $3, $4
+     from worship.draft where id = $1`,
+    [draft.id, revision, people.approver, at],
+  );
   for (const s of day?.slots ?? []) {
     await db.query(
       `insert into worship.slot (org_id, mosque_id, local_date, revision, kind, seq, adhan_at, khutbah_at, congregation_at, venue)
@@ -237,6 +229,14 @@ export async function insertPublishedDay(
       ],
     );
   }
+  await db.query(
+    `update worship.day_head set revision = $3, status = $4 where mosque_id = $1 and local_date = $2`,
+    [...where, revision, day ? 'live' : 'withdrawn'],
+  );
+  await db.query(
+    `update worship.draft set status = 'published', decided_by = $2, decided_at = $3 where id = $1`,
+    [draft.id, people.approver, at],
+  );
   await db.query(
     `insert into pub.day (org_id, mosque_id, local_date, revision, day, source_expires_at, published_at)
      values ($1,$2,$3,$4,$5,$6,$7)

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, gt, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { InvitationInput } from '@mosque/contracts';
 import { Database, sha256, type Credential, type WideTx } from '@mosque/db';
@@ -58,9 +58,20 @@ export class AccessService {
     });
   }
   cancelAtSite(credential: Credential, mosqueId: string, id: string) {
-    return this.database.withSite(credential, mosqueId, 'site:grants', (tx) =>
-      cancel(tx, id, eq(invitation.mosqueId, mosqueId)),
-    );
+    return this.database.withSite(credential, mosqueId, 'site:grants', async (tx) => {
+      const here = eq(invitation.mosqueId, mosqueId);
+      const [row] = await tx.db
+        .select({ role: invitation.role })
+        .from(invitation)
+        .where(and(eq(invitation.id, id), here));
+      if (row?.role === 'site_admin')
+        throw new ApiProblem(
+          403,
+          'role_not_yours',
+          'The operator sent this invitation. Ask them to cancel it.',
+        );
+      return cancel(tx, id, here);
+    });
   }
 
   // Site administrators, by their operator
@@ -246,44 +257,73 @@ async function list(tx: WideTx, grants: SQL | undefined, invitations: SQL | unde
 }
 
 async function revoke(tx: WideTx, grantId: string, within: SQL | undefined) {
-  const [row] = await tx.db
-    .update(roleGrant)
-    .set({ revokedAt: tx.now, revokedBy: tx.actor.personId })
-    .where(and(eq(roleGrant.id, grantId), within, isNull(roleGrant.revokedAt)))
-    .returning({
+  const [held] = await tx.db
+    .select({
       role: roleGrant.role,
       personId: roleGrant.personId,
       orgId: roleGrant.orgId,
       mosqueId: roleGrant.mosqueId,
-    });
-  if (!row?.orgId) throw notFound('This active grant');
-  // Links this person sent, or was sent, end with the access they came from.
+    })
+    .from(roleGrant)
+    .where(and(eq(roleGrant.id, grantId), within, isNull(roleGrant.revokedAt)));
+  if (!held?.orgId) throw notFound('This active grant');
+  // Links this person sent, or was sent, end with the access they came from. They are taken
+  // before the grant, as accepting one does, so a removal and an acceptance cannot block each
+  // other.
   const [who] = await tx.db
     .select({ email: person.email })
     .from(person)
-    .where(eq(person.id, row.personId));
+    .where(eq(person.id, held.personId));
   const theirs = [
     ...(who?.email ? [eq(invitation.email, who.email)] : []),
-    ...(row.role === 'site_admin' ? [eq(invitation.createdBy, row.personId)] : []),
+    ...(held.role === 'site_admin' ? [eq(invitation.createdBy, held.personId)] : []),
   ];
   if (theirs.length)
     await cancelOpen(
       tx,
       and(
-        eq(invitation.orgId, row.orgId),
-        sql`${invitation.mosqueId} is not distinct from ${row.mosqueId}`,
+        eq(invitation.orgId, held.orgId),
+        sql`${invitation.mosqueId} is not distinct from ${held.mosqueId}`,
         or(...theirs),
       ),
     );
-  await tx.audit('grant.revoked', grantId, { role: row.role });
+  // A renewal accepted a moment ago replaced the grant that was asked about. End that one too.
+  const ended = await tx.db
+    .update(roleGrant)
+    .set({ revokedAt: tx.now, revokedBy: tx.actor.personId })
+    .where(
+      and(
+        within,
+        eq(roleGrant.personId, held.personId),
+        eq(roleGrant.role, held.role),
+        sql`${roleGrant.mosqueId} is not distinct from ${held.mosqueId}`,
+        isNull(roleGrant.revokedAt),
+      ),
+    )
+    .returning({ id: roleGrant.id });
+  if (ended.length === 0) throw notFound('This active grant');
+  for (const { id } of ended) await tx.audit('grant.revoked', id, { role: held.role });
   return { ok: true as const };
 }
 
 async function cancelOpen(tx: WideTx, which: SQL | undefined): Promise<number> {
+  // Taken in one order, so two removals that share links wait for each other.
+  const found = await tx.db
+    .select({ id: invitation.id })
+    .from(invitation)
+    .where(and(which, open))
+    .orderBy(invitation.id)
+    .for('update');
+  if (found.length === 0) return 0;
   const rows = await tx.db
     .update(invitation)
     .set({ cancelledAt: tx.now, cancelledBy: tx.actor.personId })
-    .where(and(which, open))
+    .where(
+      inArray(
+        invitation.id,
+        found.map((f) => f.id),
+      ),
+    )
     .returning({ id: invitation.id });
   for (const row of rows) await tx.audit('invitation.cancelled', row.id);
   return rows.length;

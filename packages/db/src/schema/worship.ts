@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { DayIssue, ResolvedDay } from '@mosque/domain';
@@ -58,6 +59,9 @@ export const draft = worship.table(
     }),
     unique('draft_of_day').on(t.mosqueId, t.localDate, t.id),
     index('draft_queue').on(t.mosqueId, t.status, t.id),
+    uniqueIndex('draft_one_open')
+      .on(t.mosqueId, t.localDate, t.authorId)
+      .where(sql`${t.status} = 'submitted'`),
     check(
       'draft_content',
       sql`(${t.action} = 'publish' and ${t.day} is not null and ${t.day}->>'date' = ${t.localDate}::text and ${t.sourceReference} is not null)

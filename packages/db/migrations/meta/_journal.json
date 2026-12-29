@@ -78,6 +78,20 @@
       "when": 1798522677861,
       "tag": "0010_content_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798523745135,
+      "tag": "0011_one_open_draft",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798523745751,
+      "tag": "0012_publication_chain",
+      "breakpoints": true
     }
   ]
 }

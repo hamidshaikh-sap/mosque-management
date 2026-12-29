@@ -63,6 +63,83 @@ describe('never infers a time', () => {
   });
 });
 
+describe('order when sunrise or an iqamah is not known', () => {
+  const DATE = '2027-07-10';
+  it('Eid is after Fajr even without a sunrise', () => {
+    const day = (time: string): DayInput => ({
+      ...withSlot(ordinaryInput(DATE), { kind: 'eid', seq: 1, congregation: { time } }),
+      occasion: 'eid_al_adha',
+      sunrise: undefined,
+    });
+    expect(errors(day('04:00'))).toEqual(['time_order']);
+    expect(errors(day('08:00'))).toEqual([]);
+  });
+  it('Taraweeh is after Isha’s adhan, or after Maghrib when Isha has no time', () => {
+    const day = (time: string, isha: SlotInput): DayInput => ({
+      ...withSlot(ordinaryInput(DATE, { isha }), {
+        kind: 'taraweeh',
+        seq: 1,
+        congregation: { time },
+      }),
+      occasion: 'ramadan',
+    });
+    const adhan = { kind: 'isha' as const, seq: 1, adhan: { time: '22:45' } };
+    expect(errors(day('22:44', adhan))).toEqual(['time_order']);
+    expect(errors(day('22:45', adhan))).toEqual([]);
+    const none = { kind: 'isha' as const, seq: 1 };
+    expect(errors(day('21:34', none))).toEqual(['time_order']);
+    expect(errors(day('21:36', none))).toEqual([]);
+  });
+});
+
+describe('a time typed on a 12-hour clock', () => {
+  const DATE = '2027-07-10';
+  it.each([
+    ['dhuhr', '1:30'],
+    ['asr', '6:30'],
+    ['maghrib', '9:35'],
+    ['isha', '10:59'],
+  ] as const)('%s at %s is refused even when nothing else is known', (kind, time) => {
+    const base = ordinaryInput(DATE);
+    const input = {
+      ...base,
+      sunrise: undefined,
+      slots: base.slots.map((s) =>
+        s.kind === kind
+          ? { kind, seq: 1, congregation: { time: time.padStart(5, '0') } }
+          : { kind: s.kind, seq: 1, notHeld: true },
+      ),
+    };
+    expect(errors(input)).toEqual(['morning_time']);
+  });
+  it('leaves an early winter Dhuhr and Jumu’ah alone', () => {
+    const dhuhr = { kind: 'dhuhr' as const, seq: 1, congregation: { time: '11:45' } };
+    expect(errors(ordinaryInput(DATE, { dhuhr }))).toEqual([]);
+  });
+});
+
+describe('a carried-over service', () => {
+  const DATE = '2027-07-10';
+  const last = (slot: Partial<SlotInput>): SlotInput => ({
+    kind: 'taraweeh',
+    seq: 1,
+    priorServiceDate: '2027-07-09',
+    ...slot,
+  });
+  const ramadan = { ...ordinaryInput(DATE), occasion: 'ramadan' as const };
+  it('is Isha or Taraweeh and ends before Fajr begins', () => {
+    expect(errors(withSlot(ramadan, last({ congregation: { time: '00:30' } })))).toEqual([]);
+    expect(errors(withSlot(ramadan, last({ congregation: { time: '03:11' } })))).toEqual([]);
+    expect(errors(withSlot(ramadan, last({ congregation: { time: '03:12' } })))).toEqual([
+      'time_order',
+    ]);
+  });
+  it.each(['fajr', 'dhuhr', 'asr', 'maghrib'] as const)('is never %s', (kind) => {
+    const slot = last({ kind, congregation: { time: '00:30' } });
+    expect(errors(ordinaryInput(DATE, { [kind]: slot }))).toContain('prior_service_date');
+  });
+});
+
 describe('must be refused', () => {
   const day = ordinaryInput('2027-07-10');
   const cases: [string, DayInput, DayIssueCode][] = [
@@ -94,6 +171,18 @@ describe('must be refused', () => {
       'time_order',
     ],
     ['iqamah before khutbah', fridayInput('14:45', '14:30'), 'time_order'],
+    [
+      'a khutbah on a daily prayer',
+      ordinaryInput('2027-07-10', {
+        dhuhr: {
+          kind: 'dhuhr',
+          seq: 1,
+          khutbah: { time: '13:15' },
+          congregation: { time: '13:30' },
+        },
+      }),
+      'khutbah_not_used',
+    ],
     ['sessions out of order', fridayInput('13:00', '13:10'), 'time_order'],
     [
       'Fajr after sunrise',
@@ -184,7 +273,10 @@ it('puts an Isha after midnight on its real civil day, linked to the evening bef
     ],
   };
   const { day, issues } = checkDay(input);
-  expect(issues).toEqual([]);
+  // Tonight's Isha may also start after midnight, so its absence is a question, not a refusal.
+  expect(issues).toMatchObject([
+    { severity: 'warning', code: 'missing_daily_prayer', path: 'isha' },
+  ]);
   expect(day?.slots[0]).toMatchObject({
     kind: 'isha',
     priorServiceDate: '2027-06-20',
