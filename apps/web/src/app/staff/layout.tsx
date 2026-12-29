@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Viewport } from 'next';
 import { connection } from 'next/server';
 import { NextIntlClientProvider } from 'next-intl';
+import { Demonstration } from '@/components/demonstration';
 import { Providers } from '@/components/staff/shell';
 import '../globals.css';
 
@@ -18,6 +19,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
   return (
     <html lang="en" dir="ltr">
       <body>
+        <Demonstration />
         <NextIntlClientProvider>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>

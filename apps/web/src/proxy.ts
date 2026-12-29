@@ -6,7 +6,8 @@ const YEAR = 365 * 24 * 60 * 60;
 
 /** Two hosts, one application. Everything a host must not serve stops here. */
 export function proxy(request: NextRequest) {
-  const { PUBLIC_ORIGIN, STAFF_ORIGIN, API_INTERNAL_URL, SHOW_DRAFT_TRANSLATIONS } = settings();
+  const { PUBLIC_ORIGIN, STAFF_ORIGIN, API_INTERNAL_URL, SHOW_DRAFT_TRANSLATIONS, DEMONSTRATION } =
+    settings();
   const host = request.headers.get('host')?.toLowerCase();
   const staff = host === new URL(STAFF_ORIGIN).host;
   if (!staff && host !== new URL(PUBLIC_ORIGIN).host)
@@ -74,7 +75,7 @@ export function proxy(request: NextRequest) {
     'cross-origin-opener-policy': 'same-origin',
     ...(secure ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}),
     ...(quiet ? { 'cache-control': 'no-store' } : {}),
-    ...(staff ? { 'x-robots-tag': 'noindex' } : {}),
+    ...(staff || DEMONSTRATION === 'true' ? { 'x-robots-tag': 'noindex' } : {}),
   }))
     response.headers.set(name, value);
   return response;

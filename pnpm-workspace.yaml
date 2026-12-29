@@ -29,6 +29,7 @@ catalog:
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   fastify: 5.12.10
+  jose: 6.3.1
   nodemailer: 11.4.1
   oidc-provider: 9.16.4
   openapi-fetch: 0.17.0

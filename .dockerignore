@@ -8,6 +8,7 @@
 !apps
 !packages
 !tests/package.json
+!tests/demonstration/start.mjs
 **/node_modules
 **/dist
 **/.next

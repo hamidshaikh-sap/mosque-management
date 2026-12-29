@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { Demonstration } from '@/components/demonstration';
 import { directionOf } from '@/i18n/languages';
 import '../globals.css';
 
@@ -29,6 +30,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       suppressHydrationWarning
     >
       <body>
+        <Demonstration />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

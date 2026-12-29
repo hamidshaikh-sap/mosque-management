@@ -44,7 +44,7 @@ export function HallScreen({
   return (
     <main
       ref={screen}
-      className="on-pine flex min-h-dvh flex-col bg-pine text-[calc(var(--fit,1)*min(2.9vh,1.75vw))] text-cream portrait:text-[calc(var(--fit,1)*2.6vw)]"
+      className="on-pine flex min-h-[calc(100dvh-var(--above,0px))] flex-col bg-pine text-[calc(var(--fit,1)*min(2.9vh,1.75vw))] text-cream portrait:text-[calc(var(--fit,1)*2.6vw)]"
     >
       <header className="flex flex-wrap items-end justify-between gap-x-[2em] px-[1.6em] pt-[1em]">
         <div>
@@ -116,9 +116,12 @@ function useFit(shown: string) {
     const fit = () => {
       const el = ref.current;
       if (!el) return;
+      const above = el.offsetTop;
+      el.style.setProperty('--above', `${above}px`);
       for (let size = 1; size >= 0.3; size -= 0.03) {
         el.style.setProperty('--fit', size.toFixed(2));
-        if (el.offsetHeight <= window.innerHeight && el.scrollWidth <= window.innerWidth) return;
+        if (el.offsetHeight + above <= window.innerHeight && el.scrollWidth <= window.innerWidth)
+          return;
       }
     };
     fit();

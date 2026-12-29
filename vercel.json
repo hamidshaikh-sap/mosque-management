@@ -1,0 +1,27 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["lhr1"],
+  "git": { "deploymentEnabled": false },
+  "services": {
+    "site": {
+      "runtime": "container",
+      "root": ".",
+      "entrypoint": "Dockerfile#demonstration",
+      "command": ["node", "/app/start.mjs", "site"]
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": { "service": "site" } }],
+  "daemons": {
+    "worker": {
+      "root": ".",
+      "entrypoint": "Dockerfile#demonstration",
+      "command": ["node", "/app/start.mjs", "worker"],
+      "instances": { "lhr1": 1 },
+      "resources": { "requests": { "memory": "1Gi" } },
+      "livenessProbe": {
+        "httpGet": { "port": 4001, "path": "/healthz" },
+        "initialDelaySeconds": 20
+      }
+    }
+  }
+}

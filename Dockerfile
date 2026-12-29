@@ -54,6 +54,18 @@ FROM runtime AS migrate
 COPY --from=build /out/db ./
 CMD ["node", "dist/cli.js", "migrate"]
 
+# A public demonstration with invented data runs from this one. Never a real service. All mail stops
+# in Mailpit, inside the container. See docs/runbooks/demonstration.md.
+FROM runtime AS demonstration
+COPY --from=axllent/mailpit:v1.35.1 /mailpit /usr/local/bin/mailpit
+COPY --from=build /out/api /app/api
+COPY --from=build /out/worker /app/worker
+COPY --from=build /repo/apps/web/.next/standalone /app/web
+COPY tests/demonstration/start.mjs /app/start.mjs
+ENV API_HOST=127.0.0.1 API_PORT=4000 WORKER_HOST=0.0.0.0 WORKER_PORT=4001
+ENV HOSTNAME=0.0.0.0 PORT=3000 KEEP_ALIVE_TIMEOUT=75000
+CMD ["node", "/app/start.mjs", "site"]
+
 FROM runtime AS web
 COPY --from=build /repo/apps/web/.next/standalone ./
 # Longer than the 60 seconds a load balancer keeps an idle connection. If this side closes first,
