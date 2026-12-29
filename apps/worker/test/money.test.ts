@@ -584,6 +584,17 @@ describe('a deposit', () => {
         )
       )[0]?.n,
     );
+  /** What this test itself put into the book. The example data holds a payment out and Gift Aid. */
+  const sums = async () =>
+    (
+      await as<Record<'held' | 'bank' | 'given', number>>(
+        `select coalesce(sum(l.pence) filter (where account = 'provider'), 0)::int as held,
+                coalesce(sum(l.pence) filter (where account = 'bank'), 0)::int as bank,
+                coalesce(sum(l.pence) filter (where account = 'donations'), 0)::int as given
+           from finance.line l join finance.journal j on j.id = l.journal_id where j.source not like '%example%'
+              and not exists (select from finance.entry e where j.source = 'entry:' || e.id and e.kind <> 'provider_item')`,
+      )
+    )[0];
   const cameBack = async () =>
     (
       await as<{ id: string; pence: string }>(
@@ -591,24 +602,93 @@ describe('a deposit', () => {
       )
     )[0];
 
-  it('that failed is not taken back twice when its message comes after an explanation', async () => {
+  it('that failed is taken back by the signed list of the later one, when its own message is lost', async () => {
     const { page } = await gift(10_000);
     await company.pay(page, { quiet: true });
     const first = await company.deposit(ACCOUNT, { quiet: true });
     await all();
     await post();
     const late = await company.failDeposit(ACCOUNT, first, { quiet: true });
-    await company.deposit(ACCOUNT, { quiet: true });
+    const second = await company.deposit(ACCOUNT, { quiet: true });
     await arrive(...company.events(ACCOUNT).filter((e) => e.id !== late.id));
+    await post();
+    // Nobody is asked, so nobody can count the same gift as new money.
+    const right = { held: 0, bank: Number(second.amount), given: -10_000 };
+    expect(await sums()).toEqual(right);
+    expect((await deposits()).map((d) => d.status).sort()).toEqual(['failed', 'posted']);
+    const item = await cameBack();
+    await expect(explain(item?.id ?? '', 9_860, 'donations')).rejects.toThrow('entry_item');
+    await arrive(late);
+    await post();
+    expect((await states())[late.id]).toBe('done');
+    expect(await sums()).toEqual(right);
+  });
+
+  it('that failed is taken back also when its list came after an explanation', async () => {
+    const { page } = await gift(10_000);
+    await company.pay(page, { quiet: true });
+    const first = await company.deposit(ACCOUNT, { quiet: true });
+    await company.failDeposit(ACCOUNT, first, { quiet: true });
+    const second = await company.deposit(ACCOUNT, { quiet: true });
+    // The message with the list of the first one is lost for some days.
+    const about = (e: StandInEvent) => e.data.object.id === first.id && e.type !== 'payout.failed';
+    await arrive(...company.events(ACCOUNT).filter((e) => !about(e)));
+    await post();
+    w.setNow(new Date(START.getTime() + 4 * DAY));
+    const item = await cameBack();
+    await explain(item?.id ?? '', Math.abs(Number(item?.pence)), 'donations');
+    await post();
+    expect((await deposits()).map((d) => d.status)).toEqual(['posted']);
+    expect(Object.values(await states())).toContain('nothing_to_match');
+    await arrive(...company.events(ACCOUNT).filter(about));
+    await post();
+    // It went back on the day that the company said.
+    expect(await book(`j.kind = 'deposit_failed' and ${NEW}`)).toMatchObject([
+      { source: `deposit_failed:${first.id}`, booked: '2027-07-05' },
+    ]);
+    // The gift counts twice, as two people said, but no fund can spend money that never came.
+    expect((await deposits()).map((d) => d.status).sort()).toEqual(['failed', 'posted']);
+    expect((await sums())?.bank).toBe(Number(second.amount));
+  });
+
+  it('that failed is taken back when its list could not be read for days', async () => {
+    const { page } = await gift(10_000);
+    await company.pay(page, { quiet: true });
+    await company.failDeposit(ACCOUNT, await company.deposit(ACCOUNT, { quiet: true }), {
+      quiet: true,
+    });
+    await arrive(...company.events(ACCOUNT));
+    // A key without the right to read lists.
+    company.fail({ status: 403, code: 'no_right' });
+    await post();
+    w.setNow(new Date(START.getTime() + 4 * DAY));
+    company.fail({ status: 403, code: 'no_right' });
+    await post();
+    await post();
+    expect(Object.values(await states())).toEqual(['done', 'done', 'done']);
+    expect(await deposits()).toMatchObject([{ status: 'failed' }]);
+    expect((await sums())?.bank).toBe(0);
+  });
+
+  it('that failed and never adds up does not keep a later one out of the book', async () => {
+    const { page } = await gift(10_000);
+    await company.pay(page, { quiet: true });
+    const first = await company.deposit(ACCOUNT, { quiet: true });
+    await company.failDeposit(ACCOUNT, first, { quiet: true });
+    const second = await company.deposit(ACCOUNT, { quiet: true, day: '2027-07-08' });
+    const events = structuredClone(company.events(ACCOUNT));
+    for (const e of events)
+      if (e.data.object.id === first.id) e.data.object.amount = Number(e.data.object.amount) - 1;
+    await arrive(...events);
     await post();
     const item = await cameBack();
     await explain(item?.id ?? '', Math.abs(Number(item?.pence)), 'donations');
     await post();
-    expect(await held()).toBe(0);
-    await arrive(late);
-    await post();
-    expect((await states())[late.id]).toBe('answered');
-    expect(await held()).toBe(0);
+    expect(await deposits()).toEqual([
+      { id: first.id, status: 'open', problem: 'sum' },
+      { id: second.id, status: 'posted', problem: null },
+    ]);
+    expect((await sums())?.bank).toBe(Number(second.amount));
   });
 
   it('that failed is not explained while it still waits itself, and then comes by itself', async () => {

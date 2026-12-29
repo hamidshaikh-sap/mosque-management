@@ -368,11 +368,10 @@ async function factsOf(
   }
 }
 
-/** A deposit that came back, while our book still waits for something that was inside it. */
+/** A deposit that came back, and whose entry comes by itself. One that never adds up has none. */
 const returnedWaits = (source: SQLWrapper | string) =>
-  sql`exists (select from finance.deposit d where d.status = 'open' and 'deposit_failed:' || d.id = ${source})`.mapWith(
-    Boolean,
-  );
+  sql`exists (select from finance.deposit d where 'deposit_failed:' || d.id = ${source}
+    and (d.status = 'posted' or (d.status = 'open' and d.problem is null)))`.mapWith(Boolean);
 /**
  * A refund or a dispute gets its entry from a signed message. A person writes about what the
  * company did by itself, and about a movement whose message never came.
@@ -468,7 +467,11 @@ async function unknownItems(tx: SiteTx, deposits: { id: string; seenAt: Date }[]
   return found;
 }
 const itemView = (
-  { row, prepared }: { row: typeof depositItem.$inferSelect; prepared: boolean },
+  {
+    row,
+    waits,
+    prepared,
+  }: { row: typeof depositItem.$inferSelect; waits: boolean; prepared: boolean },
   needsPerson: boolean,
 ) => ({
   id: row.id,
@@ -476,6 +479,7 @@ const itemView = (
   pence: row.pence,
   feePence: row.feePence,
   needsPerson,
+  cameBack: waits,
   prepared,
 });
 

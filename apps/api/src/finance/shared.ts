@@ -81,7 +81,7 @@ export async function newId(tx: SiteTx): Promise<string> {
 }
 
 export const RETURNED_FIRST =
-  'This deposit came back before it was in the book. Explain what is still open in that deposit first. This entry then comes by itself.';
+  'This is a deposit that came back. Its entry comes by itself once that deposit is in the book, so explain what is still open in that deposit first.';
 /** The answer for each rule that the database can refuse by. */
 const PROBLEMS: Record<string, [code: string, detail: string]> = {
   already_decided: ['already_decided', 'Somebody has decided this already. Load the page again.'],
@@ -101,7 +101,7 @@ const PROBLEMS: Record<string, [code: string, detail: string]> = {
   ],
   recipient_other_mode: [
     'other_mode',
-    'This book already holds records of the other mode, test or real, and the two never mix. If no gift, message or deposit has come yet, stop its campaigns, drop its bank statement and answer the entries that wait. Then try again. Otherwise this needs a new mosque record. Ask the network team.',
+    'This book already holds records of the other mode, test or real, and the two never mix. If no gift, message, deposit or entry has come yet and no bank statement was approved, stop its open campaigns, drop its bank statement and answer the entries that wait. Then try again. Otherwise this needs a new mosque record with another payment account. Ask the network team.',
   ],
   // Funds and campaigns
   fund_fees_from: [
@@ -178,7 +178,7 @@ const PROBLEMS: Record<string, [code: string, detail: string]> = {
   ],
   statement_worked_on: [
     'another_person',
-    'You matched, explained or finished part of this statement, or nobody wrote down who did. Somebody else has to check it, or it goes back to the treasurer.',
+    'You matched, explained or finished part of this statement, or nobody wrote down who did. Somebody else has to check it. If nobody else can, send it back: the treasurer then takes each answer back and gives it again.',
   ],
   statement_not_ready: ['statement_not_ready', 'The treasurer has not marked it ready.'],
   statement_locked: [

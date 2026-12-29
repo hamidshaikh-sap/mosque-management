@@ -235,6 +235,38 @@ describe('one mosque', () => {
     expect((await restore(true)).tables).toEqual(preview.tables);
   });
 
+  it.each([
+    ['a declaration', 'declaration_plain', `update finance.declaration set house = '"1'`],
+    [
+      'an explained line',
+      'statement_line_says',
+      `update finance.statement_line set journal_id = null, explanation = 'Interest'`,
+    ],
+  ])('brings back %s from before a rule became stricter', async (_what, name, text) => {
+    // As the migration leaves it: the rule holds from now on, and the old record stays.
+    const at = `finance.${name.replace(/_(plain|says)$/, '')}`;
+    const { rows } = await live.admin.query<{ rule: string }>(
+      'select pg_get_constraintdef(oid) as rule from pg_constraint where conname = $1',
+      [name],
+    );
+    await live.admin.query(`alter table ${at} drop constraint ${name}`);
+    await damage(`${text} where mosque_id = $1`, [IDS.a1]);
+    await live.admin.query(
+      `alter table ${at} add constraint ${name} ${rows[0]?.rule ?? ''} not valid`,
+    );
+    const [mine, others] = [await everything(live, IDS.a1), await everything(live, IDS.b1)];
+    await backUp();
+    await loseNorth();
+    expect(row(await restore(), at)?.restored).toBeGreaterThan(0);
+    expect(await snapshot(live, at, IDS.a1)).toEqual(mine[at]);
+    expect(await everything(live, IDS.b1)).toEqual(others);
+    // The rule is there again for whatever comes next.
+    const again = await live.admin.query(
+      'select pg_get_constraintdef(oid) as rule from pg_constraint where conname = $1',
+      [name],
+    );
+    expect(again.rows).toEqual([{ rule: `${rows[0]?.rule ?? ''} NOT VALID` }]);
+  });
   it('finds nothing to do in a healthy database, however often it runs', async () => {
     await backUp();
     for (let i = 0; i < 2; i++)

@@ -1136,10 +1136,17 @@ describe('entries by people', () => {
       ),
     );
     const now = (await itemsOf('tre', '/deposits')).find((d) => d.id === 'po_open');
-    expect(now?.unknown).toMatchObject([{}, { id: 'txn_returned', needsPerson: false }]);
+    expect(now?.unknown).toMatchObject([
+      { cameBack: false },
+      { id: 'txn_returned', needsPerson: false, cameBack: true },
+    ]);
     const refused = await post('tre', '/entries', item('txn_returned'));
     expect([refused.status, refused.json.code]).toEqual([409, 'item_will_come']);
     expect(refused.json.detail).toMatch(/explain what is still open in that deposit/i);
+    // A list that never adds up brings no entry, so then two people may say what it was.
+    await unguarded(`update finance.deposit set problem = 'sum' where id = $1`, ['po_first']);
+    const later = (await itemsOf('tre', '/deposits')).find((d) => d.id === 'po_open');
+    expect(later?.unknown).toMatchObject([{}, { needsPerson: true, cameBack: false }]);
     await unguarded(`delete from finance.deposit where id = $1`, ['po_first']);
     await goTo(START);
   });

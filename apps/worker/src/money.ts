@@ -154,8 +154,41 @@ export class Money {
     return known.length ? undefined : this.provider(row.account).depositItems(facts.deposit);
   }
 
+  /**
+   * A deposit that came back stands on the signed list of a later one. That proves it, also when
+   * the message about it is lost. So nobody has to say what it was, and no gift counts twice.
+   */
+  private async takeBack(site: Site): Promise<void> {
+    const listed = await this.parts.database.withMoney(site, ({ db }) =>
+      db
+        .selectDistinct({ id: deposit.id })
+        .from(depositItem)
+        .innerJoin(deposit, eq(depositItem.source, sql`'deposit_failed:' || ${deposit.id}`))
+        .where(
+          and(sql`${depositItem.source} like 'deposit_failed:%'`, eq(deposit.status, 'posted')),
+        ),
+    );
+    for (const { id } of listed)
+      try {
+        await this.locked(site, async (tx) => {
+          const [message] = await tx.db
+            .select()
+            .from(event)
+            .where(
+              sql`${event.facts} ->> 'kind' = 'deposit_failed' and ${event.facts} ->> 'deposit' = ${id}`,
+            )
+            .orderBy(asc(event.happenedAt))
+            .limit(1);
+          await returned(tx, id, message ? dayOf(message) : localDateAt(tx.now.getTime()));
+        });
+      } catch (error) {
+        this.parts.trouble(site, 'deposit', error);
+      }
+  }
+
   /** Put every deposit whose movements are all known into the book. */
   private async postDeposits(site: Site): Promise<number> {
+    await this.takeBack(site);
     const open = await this.parts.database.withMoney(site, ({ db }) =>
       db
         .select({ id: deposit.id })
@@ -449,21 +482,40 @@ async function depositFailed(tx: JobTx, row: Stored, facts: Payout): Promise<Out
     .from(deposit)
     .where(eq(deposit.id, facts.deposit))
     .for('update');
-  if (!known) return 'waits';
-  if (known.status === 'failed') return 'done';
+  if (!known) {
+    // Its list can still be on the way, however long the company does not give it.
+    const [listed] = await tx.db
+      .select({ id: event.id })
+      .from(event)
+      .where(
+        and(
+          eq(event.state, 'waiting'),
+          sql`${event.facts} ->> 'kind' = 'deposit' and ${event.facts} ->> 'deposit' = ${facts.deposit}`,
+        ),
+      )
+      .limit(1);
+    return listed ? 'stays' : 'waits';
+  }
   // It goes into the book first, however long somebody needs to explain what is inside. That is a
   // step of its own, because the database looks at a deposit when its step ends.
   if (known.status === 'open') return 'stays';
+  await returned(tx, known.id, dayOf(row));
+  return 'done';
+}
+
+/** Book a deposit back that is in the book. Once is enough. */
+async function returned(tx: JobTx, id: string, bookedOn: string): Promise<void> {
+  const { rowCount } = await tx.db
+    .update(deposit)
+    .set({ status: 'failed' })
+    .where(and(eq(deposit.id, id), eq(deposit.status, 'posted')));
+  if (!rowCount) return;
   const lines = await tx.db
     .select({ fundId: line.fundId, account: line.account, pence: line.pence })
     .from(line)
     .innerJoin(journal, eq(journal.id, line.journalId))
-    .where(eq(journal.source, `deposit:${known.id}`));
-  const source = `deposit_failed:${known.id}`;
-  if (await answered(tx, source)) return { problem: 'answered' };
-  await tx.db.update(deposit).set({ status: 'failed' }).where(eq(deposit.id, known.id));
-  await write(tx, 'deposit_failed', source, null, dayOf(row), returnedDeposit(lines));
-  return 'done';
+    .where(eq(journal.source, `deposit:${id}`));
+  await write(tx, 'deposit_failed', `deposit_failed:${id}`, null, bookedOn, returnedDeposit(lines));
 }
 
 const accountOf = async (tx: JobTx, recipientId: string) =>

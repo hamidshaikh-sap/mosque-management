@@ -10418,29 +10418,6 @@ export interface components {
             /** Format: date-time */
             leftClassAt: string | null;
         };
-        Deposit: {
-            id: string;
-            /** @description Whole pence in pounds sterling. */
-            pence: number;
-            arrivesOn: components["schemas"]["LocalDate"];
-            /** @enum {string} */
-            status: "open" | "posted" | "failed";
-            /** @enum {string|null} */
-            problem: "currency" | "sum" | "item_amount" | null;
-            items: number;
-            /** @description Not in the book yet, at most 100. */
-            unknown: {
-                id: string;
-                kind: string;
-                /** @description Whole pence in pounds sterling. */
-                pence: number;
-                /** @description Whole pence in pounds sterling. */
-                feePence: number;
-                needsPerson: boolean;
-                /** @description An entry for it waits for the reviewer. */
-                prepared: boolean;
-            }[];
-        };
         TaughtChild: {
             /** Format: uuid */
             id: string;
@@ -10552,6 +10529,31 @@ export interface components {
             congregationLabel: "iqamah" | "prayer_start";
             venue: string | null;
             priorServiceDate: components["schemas"]["LocalDate"] | null;
+        };
+        Deposit: {
+            id: string;
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            arrivesOn: components["schemas"]["LocalDate"];
+            /** @enum {string} */
+            status: "open" | "posted" | "failed";
+            /** @enum {string|null} */
+            problem: "currency" | "sum" | "item_amount" | null;
+            items: number;
+            /** @description Not in the book yet, at most 100. */
+            unknown: {
+                id: string;
+                kind: string;
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+                /** @description Whole pence in pounds sterling. */
+                feePence: number;
+                needsPerson: boolean;
+                /** @description An earlier deposit that the bank refused. Its entry comes by itself once that deposit is in the book. */
+                cameBack: boolean;
+                /** @description An entry for it waits for the reviewer. */
+                prepared: boolean;
+            }[];
         };
         SlotOnDate: {
             kind: components["schemas"]["SlotKind"];

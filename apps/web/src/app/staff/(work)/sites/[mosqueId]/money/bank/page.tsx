@@ -315,6 +315,11 @@ function Movement({ item }: { item: Shape<'Deposit'>['unknown'][number] }) {
       </p>
       {item.prepared ? (
         <p>An explanation waits for the reviewer.</p>
+      ) : item.cameBack ? (
+        <p>
+          This is an earlier deposit that the bank refused. Its entry comes by itself once that
+          deposit is in the book. Explain what is still open in that deposit first.
+        </p>
       ) : !item.needsPerson ? (
         <p>
           A signed message about it is on its way. If none comes, you can explain it after three

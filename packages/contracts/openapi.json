@@ -3128,93 +3128,6 @@
         ],
         "additionalProperties": false
       },
-      "Deposit": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "pence": {
-            "type": "integer",
-            "description": "Whole pence in pounds sterling."
-          },
-          "arrivesOn": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "open",
-              "posted",
-              "failed"
-            ]
-          },
-          "problem": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "currency",
-              "sum",
-              "item_amount",
-              null
-            ]
-          },
-          "items": {
-            "type": "integer"
-          },
-          "unknown": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "kind": {
-                  "type": "string"
-                },
-                "pence": {
-                  "type": "integer",
-                  "description": "Whole pence in pounds sterling."
-                },
-                "feePence": {
-                  "type": "integer",
-                  "description": "Whole pence in pounds sterling."
-                },
-                "needsPerson": {
-                  "type": "boolean"
-                },
-                "prepared": {
-                  "type": "boolean",
-                  "description": "An entry for it waits for the reviewer."
-                }
-              },
-              "required": [
-                "id",
-                "kind",
-                "pence",
-                "feePence",
-                "needsPerson",
-                "prepared"
-              ],
-              "additionalProperties": false
-            },
-            "description": "Not in the book yet, at most 100."
-          }
-        },
-        "required": [
-          "id",
-          "pence",
-          "arrivesOn",
-          "status",
-          "problem",
-          "items",
-          "unknown"
-        ],
-        "additionalProperties": false
-      },
       "TaughtChild": {
         "type": "object",
         "properties": {
@@ -3711,6 +3624,98 @@
           "congregationLabel",
           "venue",
           "priorServiceDate"
+        ],
+        "additionalProperties": false
+      },
+      "Deposit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "arrivesOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "posted",
+              "failed"
+            ]
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "currency",
+              "sum",
+              "item_amount",
+              null
+            ]
+          },
+          "items": {
+            "type": "integer"
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "pence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                },
+                "feePence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                },
+                "needsPerson": {
+                  "type": "boolean"
+                },
+                "cameBack": {
+                  "type": "boolean",
+                  "description": "An earlier deposit that the bank refused. Its entry comes by itself once that deposit is in the book."
+                },
+                "prepared": {
+                  "type": "boolean",
+                  "description": "An entry for it waits for the reviewer."
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "pence",
+                "feePence",
+                "needsPerson",
+                "cameBack",
+                "prepared"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Not in the book yet, at most 100."
+          }
+        },
+        "required": [
+          "id",
+          "pence",
+          "arrivesOn",
+          "status",
+          "problem",
+          "items",
+          "unknown"
         ],
         "additionalProperties": false
       },
