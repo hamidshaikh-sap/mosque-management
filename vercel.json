@@ -5,7 +5,7 @@
   "services": {
     "site": {
       "runtime": "container",
-      "root": "../..",
+      "root": ".",
       "entrypoint": "Dockerfile#demonstration",
       "command": ["node", "/app/start.mjs", "site"]
     }
@@ -13,7 +13,7 @@
   "rewrites": [{ "source": "/(.*)", "destination": { "service": "site" } }],
   "daemons": {
     "worker": {
-      "root": "../..",
+      "root": ".",
       "entrypoint": "Dockerfile#demonstration",
       "command": ["node", "/app/start.mjs", "worker"],
       "instances": { "lhr1": 1 },

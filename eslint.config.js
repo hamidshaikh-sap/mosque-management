@@ -48,7 +48,13 @@ export default tseslint.config(
     rules: { '@typescript-eslint/require-await': 'off' },
   },
   {
-    files: ['**/cli.ts', '**/scripts/**', '**/main.ts', 'tests/rehearsal/**', 'tests/demonstration/**'],
+    files: [
+      '**/cli.ts',
+      '**/scripts/**',
+      '**/main.ts',
+      'tests/rehearsal/**',
+      'tests/demonstration/**',
+    ],
     rules: { 'no-console': 'off' },
   },
   {

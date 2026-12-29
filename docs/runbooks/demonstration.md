@@ -4,7 +4,7 @@ Three free or cheap services run the release programs for a few days with invent
 
 | Part                                                  | Where             | File                                                                 |
 | ----------------------------------------------------- | ----------------- | -------------------------------------------------------------------- |
-| Public site, hall screen, staff site, API and worker  | Vercel, London    | [vercel.json](../../tests/demonstration/vercel.json)                 |
+| Public site, hall screen, staff site, API and worker  | Vercel, London    | [vercel.json](../../vercel.json)                                     |
 | Sign-in page where a visitor picks an invented person | Cloudflare Worker | [sign-in.ts](../../tests/demonstration/sign-in.ts)                   |
 | PostgreSQL                                            | Neon, London      | [Claimable Neon](https://neon.com/docs/reference/claimable-postgres) |
 
@@ -20,7 +20,7 @@ Three free or cheap services run the release programs for a few days with invent
 
 1. Create the database in `aws-eu-west-2`. Use the direct address, without `-pooler`. Make the four logins, then `bootstrap`, `migrate` and `seed` with `OIDC_ISSUER` set to the sign-in address. Run `node tests/demonstration/fill.ts` with `DATABASE_ADMIN_URL` pointing at the application's database.
 2. Deploy the sign-in page from `tests/demonstration` with `wrangler deploy --secrets-file`. The file holds the six values named in `Env` in [sign-in.ts](../../tests/demonstration/sign-in.ts). Keep it outside Git.
-3. Create a Vercel project with the root directory `tests/demonstration` and two addresses. Set the production variables below, then deploy to production. Vercel starts the worker only there.
+3. Create a Vercel project from the top folder of this repository, with two addresses. Set the production variables below, then deploy to production. Vercel starts the worker only there.
 
 | Setting                                                             | Value                                                                        |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------- |

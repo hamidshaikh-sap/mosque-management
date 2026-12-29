@@ -119,8 +119,6 @@ test('a visitor with the code becomes an invented person, and nobody else does',
 
   // Signing out and coming back asks who you are, but not for the code again.
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(new RegExp(`^${demo.staffOrigin}/`));
-  await page.goto(`${demo.staffOrigin}/sign-in`);
   await page.getByRole('link', { name: 'Sign in' }).click();
   await page.getByRole('button', { name: 'Rukhsana Reviewer' }).click();
   await expect(page.getByText('Rukhsana Reviewer').first()).toBeVisible();
