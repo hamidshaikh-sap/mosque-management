@@ -6,21 +6,21 @@ These are working defaults, not legal advice. Each operator confirms or changes 
 
 The worker clears these every hour. The database refuses to delete a record sooner, even if the worker's clock or code is wrong.
 
-| Record                              | Personal data                                                                               | Removed                                                            |
-| ----------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Sessions                            | Which person, and when they signed in                                                       | 1 day after the session ends                                       |
-| Unfinished sign-ins                 | None                                                                                        | 1 day after they expire                                            |
-| Invitations                         | Invited email address                                                                       | 90 days after use, cancelling or expiry                            |
-| Saved answers for repeated requests | May include staff names                                                                     | 2 days                                                             |
-| Events already handed to the worker | Record numbers only                                                                         | 30 days                                                            |
-| Record of messages                  | Which person, topic and result; never the text                                              | 180 days                                                           |
-| Bookings, waiting list and shifts   | Which person, or the name and number a caller gave                                          | 90 days after the event or shift. The totals stay                  |
-| Appointments                        | Which person, or the name and number a caller gave. Never a reason                          | 90 days after the time. That it was taken stays                    |
-| Equipment on loan                   | Who borrowed it, and their number                                                           | 90 days after it came back. Until then it stays                    |
-| Children's records                  | Name, who may collect the child, guardians and their numbers, classes, attendance and notes | 1 year after the child leaves the last class                       |
-| Private help: finished cases        | Name, number, safe times, calls, notes, the answer and its review                           | 1 year after the end. Open cases stay until somebody finishes them |
-| Private help: requests taken back   | Language and safe times. The name and number go at once                                     | 28 days                                                            |
-| Codes for linking a guardian        | Which person asked                                                                          | 1 day after the code ends                                          |
+| Record                              | Personal data                                                                               | Removed                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Sessions                            | Which person, and when they signed in                                                       | 1 day after the session ends                                                         |
+| Unfinished sign-ins                 | None                                                                                        | 1 day after they expire                                                              |
+| Invitations                         | Invited email address                                                                       | 90 days after use, cancelling or expiry                                              |
+| Saved answers for repeated requests | May include staff names                                                                     | 2 days                                                                               |
+| Events already handed to the worker | Record numbers only                                                                         | 30 days                                                                              |
+| Record of messages                  | Which person, topic and result; never the text                                              | 180 days                                                                             |
+| Bookings, waiting list and shifts   | Which person, or the name and number a caller gave                                          | 90 days after the event or shift. The totals stay                                    |
+| Appointments                        | Which person, or the name and number a caller gave. Never a reason                          | 90 days after the time. That it was taken stays                                      |
+| Equipment on loan                   | Who borrowed it, and their number                                                           | 90 days after it came back. Until then it stays                                      |
+| Children's records                  | Name, who may collect the child, guardians and their numbers, classes, attendance and notes | 1 year after the child leaves the last class                                         |
+| Private help: finished cases        | Name, number, safe times, calls, notes, the answer and its review                           | 1 year after the end. A request that nobody finishes: 1 year after the promised call |
+| Private help: requests taken back   | Language and safe times. The name, number and notes go at once                              | 28 days                                                                              |
+| Codes for linking a guardian        | Which person asked                                                                          | 1 day after the code ends                                                            |
 
 These stay until an operator decides otherwise:
 
@@ -55,7 +55,7 @@ Requests appear by route, such as `/v1/public/mosques/:slug`, never by full addr
 
 ## On a visitor's device
 
-There is no advertising or tracking. Reading any public page needs no account. Booking a place or offering help does. The page for private help needs none, leaves nothing on the device and is never kept for offline use.
+There is no advertising or tracking. Reading any public page needs no account. Booking a place or offering help does. The page for private help needs none, stores nothing of what is typed or shown, and is never kept for offline use. Its address stays in the browser's own history, and the page says so.
 
 | Item                          | Purpose                                                             | Removed                                                 |
 | ----------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |

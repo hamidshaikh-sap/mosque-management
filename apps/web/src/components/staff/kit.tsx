@@ -3,22 +3,25 @@ import { useId, type ComponentProps, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { isLocalDate } from '@mosque/domain';
 import { AskFirst } from '@/components/ask-first';
-import { Refused, signInLink } from '@/lib/staff-api';
+import { Refused, shown, signInLink } from '@/lib/staff-api';
 import { dateText } from '@/lib/staff-time';
 
 /** Every page names itself in the browser tab and in one heading. */
 export function PageHead({
   title,
+  tab = title,
   children,
   action,
 }: {
   title: string;
+  /** For the browser tab and its history, when the heading is the name of a person. */
+  tab?: string;
   children?: ReactNode;
   action?: ReactNode;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <title>{`${title} · Staff workspace`}</title>
+      <title>{`${tab} · Staff workspace`}</title>
       <div className="max-w-2xl">
         <h1 className="text-2xl leading-tight sm:text-3xl">{title}</h1>
         {children && <div className="mt-1 text-quiet">{children}</div>}
@@ -109,7 +112,8 @@ export function Loaded<T>({
   query: UseQueryResult<T>;
   children: (data: T) => ReactNode;
 }) {
-  if (query.data !== undefined)
+  const data = shown(query);
+  if (data !== undefined)
     return (
       <>
         {query.isError && (
@@ -117,7 +121,7 @@ export function Loaded<T>({
             <Refusal error={query.error} />
           </div>
         )}
-        {children(query.data)}
+        {children(data)}
       </>
     );
   if (query.isError)

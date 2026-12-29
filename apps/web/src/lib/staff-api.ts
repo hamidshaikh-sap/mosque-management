@@ -39,6 +39,13 @@ api.use({
   },
 });
 
+/** The service says that this is not, or is no longer, for this person. */
+export const isClosed = (error: unknown) =>
+  error instanceof Refused && [401, 403, 404].includes(error.status);
+/** What a page may show. Something that closed for this person goes, also when it was loaded before. */
+export const shown = <T>(query: { data: T | undefined; error: unknown }): T | undefined =>
+  isClosed(query.error) ? undefined : query.data;
+
 type Answer<T> = { data?: T; error?: unknown; response: Response };
 
 export async function answer<T>(call: Promise<Answer<T>>): Promise<{ data: T; etag: string }> {

@@ -126,6 +126,7 @@ const write = (
   requestId: string,
   kind: 'spoke' | 'no_answer' | 'note' = 'spoke',
   as: typeof work = work,
+  callBy: Date | null = null,
 ) =>
   as(who, (tx) =>
     tx.db.insert(entry).values({
@@ -135,12 +136,14 @@ const write = (
       body: kind === 'note' ? 'Secret words' : null,
       writtenBy: tx.actor.personId,
       writtenAt: tx.now,
+      callBy,
     }),
   );
 const decide = (
   who: Who,
   requestId: string,
   outcome: 'helped' | 'not_possible' | 'not_reached' = 'not_possible',
+  told = true,
 ) =>
   work(who, (tx) =>
     tx.db.insert(decision).values({
@@ -148,7 +151,7 @@ const decide = (
       requestId,
       outcome,
       reason: 'Secret reason',
-      told: true,
+      told,
       decidedBy: tx.actor.personId,
       decidedAt: tx.now,
     }),
@@ -177,11 +180,75 @@ const settle = (who: Who, requestId: string, result: 'stands' | 'again') =>
       .set({
         result,
         reason: 'Secret review',
+        told: result === 'stands' ? false : null,
         decidedAt: tx.now,
         callBy: result === 'again' ? new Date(tx.now.getTime() + 2 * DAY) : null,
       })
       .where(eq(review.requestId, requestId)),
   ).then((r) => r.rowCount);
+/** Calls in vain on safe days, at a quarter past ten: Tuesday, Wednesday and the Tuesday after. */
+const TRIES = ['2027-07-06', '2027-07-07', '2027-07-13'].map(
+  (d) => new Date(`${d}T10:15:00+01:00`),
+);
+async function ringInVain(who: Who, requestId: string, at: Date[] = TRIES) {
+  for (const time of at) {
+    await moveTo(time);
+    await write(who, requestId, 'no_answer');
+  }
+}
+const giveBack = (who: Who, requestId: string) =>
+  work(who, async (tx) => {
+    await tx.db.execute(sql`select app.hold_case(${requestId}::uuid)`);
+    return tx.db
+      .update(assignment)
+      .set({ endedAt: tx.now })
+      .where(eq(assignment.requestId, requestId));
+  }).then((r) => r.rowCount);
+const withdraw = (ref: string) =>
+  help(ref, (tx) => tx.db.update(request).set({ withdrawnAt: tx.now })).then((r) => r.rowCount);
+/** The lead writes down that somebody called and asked for a review. */
+const appealByPhone = (requestId: string, who: Who = 'lead') =>
+  lead(
+    (tx) =>
+      tx.db.insert(review).values({
+        ...here(tx),
+        requestId,
+        decisionId: sql`null`,
+        byPhone: true,
+        askedAt: tx.now,
+      }),
+    who,
+  );
+/** Gives somebody one more role at the first mosque. */
+const alsoAs = (who: Who, role: 'care_lead' | 'care_reviewer' | 'caseworker') =>
+  insertGrant(t.admin, id[who] ?? '', role, siteOf('a1'), new Date('2030-01-01'));
+/** Hold the request while two changes line up behind it, so that their order is certain. */
+async function lineUp(requestId: string, ...changes: (() => Promise<string>)[]) {
+  const c = await t.admin.connect();
+  const queued = async (n: number) =>
+    expect
+      .poll(async () => {
+        const { rows } = await t.admin.query(
+          `select 1 from pg_stat_activity where datname = $1 and wait_event_type = 'Lock'`,
+          [t.name],
+        );
+        return rows.length;
+      })
+      .toBe(n);
+  try {
+    await c.query('begin');
+    await c.query('select 1 from care.request where id = $1 for no key update', [requestId]);
+    const results: Promise<string>[] = [];
+    for (const change of changes) {
+      results.push(change());
+      await queued(results.length);
+    }
+    await c.query('commit');
+    return await Promise.all(results);
+  } finally {
+    c.release();
+  }
+}
 /** A case that Ali closed. */
 async function closed() {
   const asked = await ask();
@@ -192,7 +259,10 @@ async function closed() {
 }
 const stateOf = async (requestId: string) => {
   const { rows } = await t.admin.query<Record<string, unknown>>(
-    `select stage, final, call_name, called_at, closed_at, call_by,
+    `select stage, final, call_name, called_at, spoke_at, told, closed_at, call_by,
+            (select count(*)::int from care.entry e where e.request_id = r.id) as notes,
+            (select count(*)::int from care.decision d where d.request_id = r.id) as answers,
+            (select count(*)::int from care.review v where v.request_id = r.id) as reviews,
             (select count(*)::int from care.contact c where c.request_id = r.id) as numbers,
             (select count(*)::int from care.assignment a where a.request_id = r.id and a.ended_at is null) as holders
        from care.request r where id = $1`,
@@ -273,6 +343,8 @@ describe('W01 asking', () => {
       [{ stage: 'closed', closedAt: NOW }, '23001'],
       [{ stage: 'working' }, '23001'],
       [{ calledAt: NOW }, '23001'],
+      [{ spokeAt: NOW }, '23001'],
+      [{ told: true }, '23001'],
       [{ byPhone: true }, '42501'],
       [{ createdAt: new Date(NOW.getTime() - DAY) }, '42501'],
       [{ referenceHash: sha256('somebody else') }, '42501'],
@@ -301,6 +373,35 @@ describe('W01 asking', () => {
     ).toBe('42501');
     expect(await help('x', seen, IDS.a2)).toEqual(NOTHING);
     expect(await refusal(ask({}, IDS.a2)), 'the other mosque has its people').toBe('allowed');
+  });
+
+  it('is closed when the only volunteer is also the only lead, who cannot take a case', async () => {
+    await alsoAs('lead', 'caseworker');
+    expect(await refusal(ask())).toBe('allowed');
+    await t.admin.query(
+      `update registry.role_grant set revoked_at = now()
+        where mosque_id = $1 and role = 'caseworker' and person_id <> $2`,
+      [IDS.a1, id.lead],
+    );
+    expect(await refusal(ask())).toBe('42501');
+    // A second lead could give the cases to the first one.
+    await alsoAs('admin', 'care_lead');
+    expect(await refusal(ask())).toBe('allowed');
+  });
+
+  it('is closed when the account of the only volunteer was closed', async () => {
+    await t.admin.query(
+      `update registry.role_grant set revoked_at = now()
+        where mosque_id = $1 and role = 'caseworker' and person_id <> $2`,
+      [IDS.a1, id.ali],
+    );
+    expect(await refusal(ask())).toBe('allowed');
+    await t.admin.query('update identity.person set disabled_at = now() where id = $1', [id.ali]);
+    try {
+      expect(await refusal(ask())).toBe('42501');
+    } finally {
+      await t.admin.query('update identity.person set disabled_at = null where id = $1', [id.ali]);
+    }
   });
 
   it.each([
@@ -362,7 +463,13 @@ describe('W01 asking', () => {
     await t.admin.query('update care.request set by_phone = false');
     // What the lead writes down takes no place from the form.
     await lead((tx) => tx.db.insert(request).values(asking(tx, 'earlier', { byPhone: true })));
+    const room = () =>
+      help('x', (tx) =>
+        tx.db.execute<{ room: boolean }>(sql`select app.help_room(${IDS.a1})`),
+      ).then(({ rows }) => Object.values(rows[0] ?? {}));
+    expect(await room()).toEqual([true]);
     expect(await refusal(ask())).toBe('allowed');
+    expect(await room(), 'the page can tell before somebody fills it in').toEqual([false]);
     expect(await refusal(ask())).toBe('request_queue_full');
     await lead(async (tx) => {
       const row = asking(tx, 'by phone', { byPhone: true });
@@ -443,21 +550,28 @@ describe('W02 a case', () => {
     expect(await stateOf(requestId)).toMatchObject({ stage: 'waiting', holders: 0, numbers: 1 });
   });
 
-  it('cannot be taken without the lead', async () => {
+  it('cannot be taken without the lead, or by the lead', async () => {
     const { requestId } = await ask();
-    expect(
-      await refusal(
-        work('ali', (tx) =>
-          tx.db.insert(assignment).values({
-            ...here(tx),
-            requestId,
-            personId: tx.actor.personId,
-            assignedBy: tx.actor.personId,
-            assignedAt: tx.now,
-          }),
-        ),
-      ),
-    ).toBe('42501');
+    const pretend = work('ali', (tx) =>
+      tx.db.insert(assignment).values({
+        ...here(tx),
+        requestId,
+        personId: tx.actor.personId,
+        assignedBy: id.lead ?? '',
+        assignedAt: tx.now,
+      }),
+    );
+    expect(await refusal(pretend), 'in the name of the lead').toBe('42501');
+    // With both roles, the promise that the lead does not see the number would be empty.
+    await alsoAs('lead', 'caseworker');
+    expect(await refusal(give(requestId, 'lead'))).toBe('case_to_oneself');
+    expect(await stateOf(requestId)).toMatchObject({ stage: 'waiting', holders: 0 });
+  });
+
+  it('gives nobody a finished case, so its answer and the right to a review stay', async () => {
+    const { ref, requestId } = await closed();
+    expect(await refusal(give(requestId, 'bea'))).toBe('case_not_open');
+    expect(await refusal(appeal(ref, requestId))).toBe('allowed');
   });
 
   it('keeps every call and note as it was written, under the writer’s own name', async () => {
@@ -498,6 +612,50 @@ describe('W02 a case', () => {
     expect((await stateOf(requestId))?.called_at).toBeNull();
     await write('ali', requestId, 'no_answer');
     expect((await stateOf(requestId))?.called_at).toEqual(NOW);
+  });
+
+  it('keeps the promise after a call in vain, until the volunteer has spoken to them', async () => {
+    const { requestId } = await ask();
+    await give(requestId, 'ali');
+    const next = new Date(NOW.getTime() + 2 * DAY);
+    await moveTo(new Date(NOW.getTime() + DAY));
+    await write('ali', requestId, 'no_answer', work, next);
+    expect(await stateOf(requestId)).toMatchObject({ call_by: next, spoke_at: null });
+    for (const [kind, at] of [
+      ['spoke', next],
+      ['note', next],
+      ['no_answer', now],
+    ] as const)
+      expect(await refusal(write('ali', requestId, kind, work, at)), kind).toBe('entry_again');
+    await write('ali', requestId, 'spoke');
+    expect(await stateOf(requestId)).toMatchObject({ call_by: next, spoke_at: now });
+    // The next volunteer has not spoken to anybody, whoever gave the case on.
+    await give(requestId, 'bea');
+    expect((await stateOf(requestId))?.spoke_at).toBeNull();
+    await write('bea', requestId, 'spoke');
+    await giveBack('bea', requestId);
+    expect(await stateOf(requestId)).toMatchObject({ stage: 'waiting', spoke_at: null });
+  });
+
+  it.each([
+    ['gives the case away', (requestId: string) => give(requestId, 'bea')],
+    [
+      'takes it back for the person',
+      (requestId: string) =>
+        lead((tx) =>
+          tx.db.update(request).set({ withdrawnAt: tx.now }).where(eq(request.id, requestId)),
+        ),
+    ],
+  ])('does not lock up when a volunteer returns it while the lead %s', async (_what, change) => {
+    const { requestId } = await ask();
+    await give(requestId, 'ali');
+    const got = await lineUp(
+      requestId,
+      () => refusal(change(requestId)),
+      () => refusal(giveBack('ali', requestId)),
+    );
+    expect(got).toEqual(['allowed', 'allowed']);
+    expect((await stateOf(requestId))?.stage).not.toBe('waiting');
   });
 
   it('gives one volunteer the case when two leads choose at once', async () => {
@@ -544,16 +702,65 @@ describe('W02 a case', () => {
 });
 
 describe('W03 an answer, a review and the end', () => {
-  it('needs a conversation, or three calls that nobody answered', async () => {
+  it('needs a conversation, or calls in vain on three days', async () => {
     const { requestId } = await ask();
     await give(requestId, 'ali');
     expect(await refusal(decide('ali', requestId))).toBe('decision_needs_talk');
-    for (let i = 0; i < 2; i += 1) await write('ali', requestId, 'no_answer');
+    await ringInVain('ali', requestId, TRIES.slice(0, 2));
     await write('ali', requestId, 'note');
     expect(await refusal(decide('ali', requestId, 'not_reached'))).toBe('decision_needs_calls');
-    await write('ali', requestId, 'no_answer');
+    await ringInVain('ali', requestId, TRIES.slice(2));
     expect(await refusal(decide('ali', requestId, 'helped'))).toBe('decision_needs_talk');
-    expect(await refusal(decide('ali', requestId, 'not_reached'))).toBe('allowed');
+    expect(await refusal(decide('ali', requestId, 'not_reached', false))).toBe('allowed');
+    expect(await stateOf(requestId)).toMatchObject({ stage: 'closed', told: false });
+  });
+
+  const tuesday = (clock: string) => new Date(`2027-07-06T${clock}:00+01:00`);
+  it.each([
+    ['one try on each day', TRIES, 3],
+    ['three lines in one morning', [tuesday('10:15'), tuesday('10:16'), tuesday('11:45')], 1],
+    ['the first moment of the safe time', [tuesday('10:00')], 1],
+    ['a minute before it', [tuesday('09:59')], 0],
+    ['a line written after it ended', [tuesday('12:20')], 1],
+    ['a day that does not suit them', [new Date('2027-07-08T10:15:00+01:00')], 0],
+  ])('counts %s', async (_what, at, tries) => {
+    const { requestId } = await ask();
+    await give(requestId, 'ali');
+    await ringInVain('ali', requestId, at);
+    const counted = (who: Who) =>
+      work(who, (tx) => tx.db.execute(sql`select app.my_tries(${requestId}::uuid) as n`)).then(
+        (r) => r.rows[0]?.n,
+      );
+    expect(await counted('ali')).toBe(tries);
+    expect(await counted('bea'), 'who does not have the case').toBe(0);
+  });
+
+  it('counts nothing that an earlier volunteer did', async () => {
+    const { requestId } = await ask();
+    await give(requestId, 'ali');
+    await ringInVain('ali', requestId);
+    await write('ali', requestId, 'spoke');
+    await give(requestId, 'bea');
+    expect(await refusal(decide('bea', requestId))).toBe('decision_needs_talk');
+    expect(await refusal(decide('bea', requestId, 'not_reached'))).toBe('decision_needs_calls');
+    // Neither when the case comes back to the one who rang.
+    await give(requestId, 'ali');
+    expect(await refusal(decide('ali', requestId))).toBe('decision_needs_talk');
+    expect(await refusal(decide('ali', requestId, 'not_reached'))).toBe('decision_needs_calls');
+  });
+
+  it('has to reach the person, or three days have to pass in trying to tell them', async () => {
+    const { requestId } = await ask();
+    await give(requestId, 'ali');
+    await write('ali', requestId, 'spoke');
+    expect(await refusal(decide('ali', requestId, 'not_possible', false))).toBe(
+      'decision_needs_telling',
+    );
+    await ringInVain('ali', requestId);
+    expect(await refusal(decide('ali', requestId, 'not_possible', false))).toBe('allowed');
+    expect((await stateOf(requestId))?.told).toBe(false);
+    const heard = await closed();
+    expect((await stateOf(heard.requestId))?.told).toBe(true);
   });
 
   it('closes the case for the volunteer who answered, and the answer cannot change', async () => {
@@ -585,16 +792,58 @@ describe('W03 an answer, a review and the end', () => {
 
   it('can be asked for by phone through the lead, who still reads nothing', async () => {
     const { requestId } = await closed();
-    await lead(async (tx) => {
-      await tx.db.insert(review).values({
+    await appealByPhone(requestId);
+    expect(await lead(seen)).toEqual({ ...NOTHING, requests: 1 });
+    expect((await stateOf(requestId))?.told, 'open again').toBeNull();
+  });
+
+  it('is never taken by the one who wrote it down, or one person could open any case', async () => {
+    const { requestId } = await closed();
+    await alsoAs('lead', 'care_reviewer');
+    await appealByPhone(requestId);
+    expect(await refusal(take('lead', requestId))).toBe('reviewer_asked');
+    expect(await refusal(take('rev', requestId, id.lead ?? '')), 'for them').toBe('reviewer_asked');
+    const other = await closed();
+    // Nobody can write it down in the name of somebody else, or hide who did.
+    await lead((tx) =>
+      tx.db.insert(review).values({
         ...here(tx),
-        requestId,
+        requestId: other.requestId,
         decisionId: sql`null`,
         byPhone: true,
         askedAt: tx.now,
-      });
-      expect(await seen(tx)).toEqual({ ...NOTHING, requests: 1 });
-    });
+        askedBy: id.rev ?? '',
+      }),
+    );
+    expect(await refusal(take('lead', other.requestId))).toBe('reviewer_asked');
+    expect(await take('rev', other.requestId)).toBe(1);
+    // On the page the person asks for themselves, so a lead who also reviews can take it.
+    const byWeb = await closed();
+    await appeal(byWeb.ref, byWeb.requestId);
+    expect(await take('lead', byWeb.requestId)).toBe(1);
+  });
+
+  it('is still not for those who had the case after a restore', async () => {
+    const asked = await ask();
+    await give(asked.requestId, 'both');
+    await write('both', asked.requestId);
+    const copy = await t.copy();
+    try {
+      await decide('both', asked.requestId);
+      await t.admin.query('delete from care.request');
+      const from = { copyUrl: copy.adminUrl, liveUrl: t.adminUrl, slug: 'example-north' };
+      await restoreSite({ ...from, apply: true });
+    } finally {
+      await copy.drop();
+    }
+    // It waits again, and whoever had it reads nothing until the lead gives it once more.
+    expect(await stateOf(asked.requestId)).toMatchObject({ stage: 'waiting', holders: 0 });
+    expect(await work('both', seen)).toEqual(NOTHING);
+    await give(asked.requestId, 'ali');
+    await write('ali', asked.requestId);
+    await decide('ali', asked.requestId);
+    await appeal(asked.ref, asked.requestId);
+    expect(await refusal(take('both', asked.requestId))).toBe('reviewer_had_case');
   });
 
   it('never goes to somebody who had the case, even for a moment', async () => {
@@ -638,8 +887,9 @@ describe('W03 an answer, a review and the end', () => {
     expect(await settle('rev', requestId, 'stands')).toBe(1);
     await moveTo(new Date(NOW.getTime() + 1));
     expect(await judge('rev', seen)).toEqual(NOTHING);
-    expect(await stateOf(requestId)).toMatchObject({ stage: 'closed', final: true });
+    expect(await stateOf(requestId)).toMatchObject({ stage: 'closed', final: true, told: false });
     expect(await refusal(appeal(ref, requestId)), 'the end').toBe('review_not_open');
+    expect(await refusal(give(requestId, 'bea')), 'the end').toBe('case_not_open');
   });
 
   it('can be put down, or taken over when the first reviewer is away', async () => {
@@ -662,15 +912,20 @@ describe('W03 an answer, a review and the end', () => {
     const { ref, requestId } = await closed();
     await appeal(ref, requestId);
     await take('both', requestId);
+    // The reviewer rang them. That is not the conversation that the next volunteer owes.
+    await write('both', requestId, 'spoke', judge);
+    expect((await stateOf(requestId))?.spoke_at).toBeNull();
     await settle('both', requestId, 'again');
     expect(await stateOf(requestId)).toMatchObject({
       stage: 'waiting',
       called_at: null,
+      spoke_at: null,
+      told: null,
       call_by: new Date(NOW.getTime() + 2 * DAY),
     });
     await give(requestId, 'both');
     // They read why they have to look again.
-    expect(await work('both', seen)).toEqual({ ...ONE_CASE, decisions: 1, reviews: 1 });
+    expect(await work('both', seen)).toMatchObject({ requests: 1, decisions: 1, reviews: 1 });
     expect(await refusal(decide('both', requestId)), 'the old talk does not count').toBe(
       'decision_needs_talk',
     );
@@ -684,18 +939,17 @@ describe('W03 an answer, a review and the end', () => {
 });
 
 describe('taking a request back', () => {
-  const withdraw = (ref: string) =>
-    help(ref, (tx) => tx.db.update(request).set({ withdrawnAt: tx.now })).then((r) => r.rowCount);
-
-  it('erases the name and the number at once and ends the case', async () => {
+  it('erases the name, the number and every note at once and ends the case', async () => {
     const mine = await ask();
     const other = await ask();
     await give(mine.requestId, 'ali');
+    await write('ali', mine.requestId, 'note');
     expect(await withdraw(mine.ref)).toBe(1);
     expect(await stateOf(mine.requestId)).toMatchObject({
       stage: 'withdrawn',
       call_name: null,
       numbers: 0,
+      notes: 0,
       holders: 0,
     });
     expect(await work('ali', seen)).toEqual(NOTHING);
@@ -711,6 +965,43 @@ describe('taking a request back', () => {
     const done = await closed();
     expect(await refusal(byLead(done.requestId))).toBe('request_not_open');
     expect(await refusal(withdraw(done.ref))).toBe('request_not_open');
+  });
+
+  it.each(['the person', 'the lead'])('works during a review for %s', async (who) => {
+    const mine = await closed();
+    await appeal(mine.ref, mine.requestId);
+    await take('rev', mine.requestId);
+    expect(
+      who === 'the person'
+        ? await withdraw(mine.ref)
+        : await lead((tx) => tx.db.update(request).set({ withdrawnAt: tx.now })).then(
+            (r) => r.rowCount,
+          ),
+    ).toBe(1);
+    expect(await stateOf(mine.requestId)).toMatchObject({
+      stage: 'withdrawn',
+      numbers: 0,
+      notes: 0,
+      answers: 0,
+      reviews: 0,
+    });
+    expect(await judge('rev', seen)).toEqual(NOTHING);
+  });
+
+  it('is counted for whoever switches the service off, and nobody else', async () => {
+    await ask();
+    await closed();
+    await withdraw((await ask()).ref);
+    const mine = await closed();
+    await appeal(mine.ref, mine.requestId);
+    const open = (permission: 'site:modules' | 'site:grants') =>
+      db
+        .withSite(cred('admin'), IDS.a1, permission, (tx) =>
+          tx.db.execute<{ n: number }>(sql`select app.open_cases() as n`),
+        )
+        .then((r) => r.rows[0]?.n);
+    expect(await open('site:modules')).toBe(2);
+    expect(await open('site:grants')).toBe(0);
   });
 
   it('stays taken back when the mosque is restored from an older backup', async () => {
@@ -742,8 +1033,9 @@ describe('the worker', () => {
     const site = { orgId: IDS.orgA, mosqueId: IDS.a1 };
     const read = (what: string) =>
       refusal(worker.withRound(site, (tx) => tx.db.execute(sql.raw(`select ${what}`))));
-    expect(await read('stage, call_by, called_at from care.request')).toBe('allowed');
-    expect(await read('asked_at, decided_at from care.review')).toBe('allowed');
+    expect(await read('stage, call_by, called_at, spoke_at from care.request')).toBe('allowed');
+    // Enough to notice that everybody who may review had the case.
+    expect(await read('request_id, asked_by, decided_at from care.review')).toBe('allowed');
     for (const what of [
       'call_name from care.request',
       'reference_hash from care.request',
@@ -751,9 +1043,11 @@ describe('the worker', () => {
       '1 from care.contact',
       '1 from care.entry',
       '1 from care.decision',
-      'request_id from care.review',
       'reason from care.review',
+      'result from care.review',
       'taken_by from care.review',
+      'told from care.review',
+      'told from care.request',
     ])
       expect(await read(what), what).toBe('42501');
     expect((await stateOf(requestId))?.stage).toBe('closed');

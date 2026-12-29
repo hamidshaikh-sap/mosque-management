@@ -13,7 +13,15 @@ import { sql } from 'drizzle-orm';
 import { fromDrizzle, PgBoss } from 'pg-boss';
 import type { Logger } from 'pino';
 import { z } from 'zod';
-import { callsOverdue, helpAsked, helpAssigned, helpReviewAsked, reviewsOverdue } from './care.js';
+import {
+  callsOverdue,
+  helpAsked,
+  helpAssigned,
+  helpReviewAsked,
+  nobodyArranges,
+  nobodyReviews,
+  reviewsOverdue,
+} from './care.js';
 import { communityRound, shiftGap } from './community.js';
 import type { Config } from './config.js';
 import { deliver, TryAgain, type Door, type Plan, type Tally } from './deliver.js';
@@ -41,6 +49,8 @@ const CHECKS: { find: Check; services: Module[] }[] = [
   { find: timetableRunningOut, services: [] },
   { find: callsOverdue, services: ['care'] },
   { find: reviewsOverdue, services: ['care'] },
+  { find: nobodyArranges, services: ['care'] },
+  { find: nobodyReviews, services: ['care'] },
 ];
 
 const RELAY_EVERY_MS = 1000;

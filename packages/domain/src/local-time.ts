@@ -113,6 +113,16 @@ export function localClockAt(epochMs: number, zone = UK_ZONE): string {
     .toString({ smallestUnit: 'minute' });
 }
 
+/**
+ * One moment for a clock time, for when nobody can be asked which one is meant. A time that the
+ * spring change skips becomes the hour after it, and one that happens twice means the first.
+ */
+export function momentOf(date: string, time: string, zone = UK_ZONE): number {
+  return Temporal.PlainDateTime.from(`${date}T${time}`).toZonedDateTime(zone, {
+    disambiguation: 'compatible',
+  }).epochMilliseconds;
+}
+
 /** Epoch ms at which the given civil date ends. Correct on 23 and 25 hour days. */
 export function endOfLocalDay(date: string, zone = UK_ZONE): number {
   return Temporal.PlainDate.from(date).add({ days: 1 }).toZonedDateTime(zone).epochMilliseconds;

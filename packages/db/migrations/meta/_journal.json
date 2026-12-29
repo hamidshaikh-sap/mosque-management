@@ -162,6 +162,20 @@
       "when": 1798542725688,
       "tag": "0022_care_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798546592937,
+      "tag": "0023_care_promises",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798546593911,
+      "tag": "0024_care_promises_rules",
+      "breakpoints": true
     }
   ]
 }

@@ -176,20 +176,28 @@ describe('one mosque', () => {
     // The only addition is the record of the restore itself. Access to children's records has to
     // be given again, because it may have been ended since the backup.
     expect(after['ops.audit']).toHaveLength((before['ops.audit']?.length ?? 0) + 1);
-    const access = [
-      'education.teaching',
-      'education.guardian_link',
-      'education.introduction',
-      'care.assignment',
-    ];
+    const access = ['education.teaching', 'education.guardian_link', 'education.introduction'];
     for (const table of access) expect(before[table]?.length, table).toBeGreaterThan(0);
     const apart: Record<string, string[]> = Object.fromEntries(
       ['ops.audit', ...access].map((table) => [table, []]),
     );
-    // The case that a volunteer had waits for the lead again.
-    const cases = before['care.request']?.map((r) => r.replace(',working,', ',waiting,'));
+    // The case that a volunteer had waits for the lead again, and nobody has talked for the next one.
+    const cases = before['care.request']?.map((r) =>
+      r.includes(',working,')
+        ? r.replace(',working,', ',waiting,').replace(/"[^"]+",\)$/, ',)')
+        : r,
+    );
     expect(cases).not.toEqual(before['care.request']);
     apart['care.request'] = cases ?? [];
+    // Who had a case comes back, because they may never review it. Nobody has it any more.
+    const had = after['care.assignment'] ?? [];
+    expect(had).toHaveLength(before['care.assignment']?.length ?? 0);
+    const { rows: open } = await live.admin.query(
+      'select 1 from care.assignment where ended_at is null and mosque_id = $1',
+      [IDS.a1],
+    );
+    expect(open).toEqual([]);
+    apart['care.assignment'] = had;
     expect({ ...after, 'ops.audit': [] }).toEqual({ ...before, ...apart });
     expect(await everything(live, IDS.a2)).toEqual(west);
     expect(await everything(live, IDS.b1)).toEqual(central);

@@ -2,12 +2,23 @@
 import Link from 'next/link';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Empty, Loaded, More, PageHead } from '@/components/staff/kit';
+import { Private } from '@/components/staff/private';
 import { useSite } from '@/components/staff/shell';
-import { callText, factsText, myCasesQuery } from '@/lib/staff-care';
+import { useNow } from '@/lib/community';
+import { callText, factsText, isStale, lateText, myCasesQuery } from '@/lib/staff-care';
 
 export default function YourCases() {
+  return (
+    <Private title="Your cases">
+      <List />
+    </Private>
+  );
+}
+
+function List() {
   const { mosqueId, base } = useSite();
   const cases = useInfiniteQuery(myCasesQuery(mosqueId));
+  const old = isStale(cases.dataUpdatedAt, useNow());
   return (
     <>
       <PageHead title="Your cases">
@@ -29,8 +40,10 @@ export default function YourCases() {
                     </h2>
                     <p>
                       {callText(c)}
-                      {c.late && <strong className="text-alert"> · Late</strong>}
-                      {c.safeNow && <strong className="text-leaf"> · Safe to call now</strong>}
+                      {c.late && <strong className="text-alert">{lateText(c)}</strong>}
+                      {c.safeNow && !old && (
+                        <strong className="text-leaf"> · Safe to call now</strong>
+                      )}
                     </p>
                     <p className="text-quiet">Safe times: {factsText(c)}</p>
                   </li>

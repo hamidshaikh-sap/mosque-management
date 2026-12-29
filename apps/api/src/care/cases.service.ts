@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { routes } from '@mosque/contracts';
 import { Database, once, type Credential, type SiteTx } from '@mosque/db';
 import { assignment, decision } from '@mosque/db/schema/care';
@@ -79,6 +79,8 @@ export class CasesService {
           mosqueId,
           requestId,
           ...input,
+          // Somebody who was never reached has heard nothing.
+          told: input.told && input.outcome !== 'not_reached',
           decidedBy: tx.actor.personId,
           decidedAt: tx.now,
         });
@@ -91,6 +93,8 @@ export class CasesService {
 
   giveBack(credential: Credential, mosqueId: string, requestId: string) {
     return this.volunteer(credential, mosqueId, async (tx) => {
+      // The case first, like everybody else who moves it, or two changes could wait for each other.
+      await tx.db.execute(sql`select app.hold_case(${requestId}::uuid)`);
       const { rowCount } = await tx.db
         .update(assignment)
         .set({ endedAt: tx.now })

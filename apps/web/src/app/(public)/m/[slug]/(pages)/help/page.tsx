@@ -68,6 +68,7 @@ export default async function HelpPage({ params }: Props) {
           <section>
             <h2 className="text-xl">{t('help.who')}</h2>
             <p>{t('help.whoHelp')}</p>
+            <p className="mt-2">{t('help.kept')}</p>
           </section>
         </div>
         <div className="grid gap-8">

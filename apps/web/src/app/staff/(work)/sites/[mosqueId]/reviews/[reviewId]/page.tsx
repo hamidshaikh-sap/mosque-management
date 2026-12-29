@@ -8,14 +8,16 @@ import { CaseEntries, EarlierAnswers, SafeToCall } from '@/components/staff/case
 import {
   AreaField,
   Buttons,
+  CheckField,
   ChoiceField,
   Confirm,
   Loaded,
   PageHead,
   Panel,
 } from '@/components/staff/kit';
+import { Private } from '@/components/staff/private';
 import { useSite } from '@/components/staff/shell';
-import { api, ask, useDecisionKey, useWrite, type Shape } from '@/lib/staff-api';
+import { api, ask, shown, useDecisionKey, useWrite, type Shape } from '@/lib/staff-api';
 import {
   RESULT,
   reviewedCaseQuery,
@@ -30,21 +32,30 @@ interface Path {
   reviewId: string;
 }
 export default function OneReview() {
+  return (
+    <Private title="Review">
+      <Review />
+    </Private>
+  );
+}
+
+function Review() {
   const { reviewId } = useParams<{ reviewId: string }>();
   const { mosqueId, base } = useSite();
   const path = { mosqueId, reviewId };
   const query = useQuery(reviewedCaseQuery(mosqueId, reviewId));
   const entries = useInfiniteQuery(reviewEntriesQuery(mosqueId, reviewId));
+  const open = shown(query);
   return (
     <>
-      <PageHead title={query.data ? `Review: ${query.data.name ?? ''}` : 'Review'}>
+      <PageHead title={open ? `Review: ${open.name ?? ''}` : 'Review'} tab="Review">
         <Link href={`${base}/reviews`}>All reviews</Link>
       </PageHead>
       <Loaded query={query}>
         {(file) => (
           <div className="grid items-start gap-x-8 lg:grid-cols-[2fr_3fr]">
             <div>
-              <SafeToCall file={file} />
+              <SafeToCall file={file} query={query} />
               <Release path={path} />
             </div>
             <div>
@@ -85,10 +96,16 @@ function Finish({ path }: { path: Path }) {
       ),
     { refresh: [reviewsKey(path.mosqueId)], done: () => router.replace(`${base}/reviews`) },
   );
-  const form = useStaffForm<{ result: string; reason: string }, Shape<'CaseReviewResult'>>(
+  const form = useStaffForm<
+    { result: string; reason: string; told: boolean },
+    Shape<'CaseReviewResult'>
+  >(
     CaseReviewResult,
-    { result: '', reason: '' },
-    { refused: send.error },
+    { result: '', reason: '', told: false },
+    {
+      refused: send.error,
+      shape: ({ told, ...rest }) => (rest.result === 'stands' ? { ...rest, told } : rest),
+    },
   );
   const { errors } = form.formState;
   return (
@@ -118,6 +135,13 @@ function Finish({ path }: { path: Path }) {
             {...form.register('reason')}
             error={errors.reason?.message}
           />
+          {form.watch('result') === 'stands' && (
+            <CheckField
+              label="I told them that the answer stands"
+              hint="If you leave this empty, their page asks them to call the mosque."
+              {...form.register('told')}
+            />
+          )}
           <Buttons act="Finish it now" send={send} onDone={() => setOpen(false)} />
         </form>
       )}

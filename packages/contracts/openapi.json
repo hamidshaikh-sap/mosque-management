@@ -264,28 +264,6 @@
         ],
         "description": "Counts people or families. Null means fewer than 10, who could be recognised."
       },
-      "CaseReviewResult": {
-        "type": "object",
-        "properties": {
-          "result": {
-            "type": "string",
-            "enum": [
-              "stands",
-              "again"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "result",
-          "reason"
-        ],
-        "additionalProperties": false
-      },
       "ItemUpdate": {
         "type": "object",
         "properties": {
@@ -455,35 +433,6 @@
         ],
         "additionalProperties": false
       },
-      "CounterAppointment": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          },
-          "people": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 200,
-            "description": "How many people come."
-          }
-        },
-        "required": [
-          "name",
-          "phone",
-          "people"
-        ],
-        "additionalProperties": false
-      },
       "NoteInput": {
         "type": "object",
         "properties": {
@@ -525,6 +474,36 @@
           "title",
           "body",
           "from"
+        ],
+        "additionalProperties": false
+      },
+      "CounterAppointment": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20,
+            "pattern": "^\\+?(?:[ ()-]*\\d){7,15}[ ()-]*$"
+          },
+          "people": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many people come."
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "people"
         ],
         "additionalProperties": false
       },
@@ -582,32 +561,6 @@
         ],
         "additionalProperties": false
       },
-      "LoanInput": {
-        "type": "object",
-        "properties": {
-          "borrower": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          },
-          "dueOn": {
-            "$ref": "#/components/schemas/LocalDate"
-          }
-        },
-        "required": [
-          "borrower",
-          "phone",
-          "dueOn"
-        ],
-        "additionalProperties": false
-      },
       "RoomUpdate": {
         "type": "object",
         "properties": {
@@ -642,6 +595,33 @@
           "holds",
           "notes",
           "inUse"
+        ],
+        "additionalProperties": false
+      },
+      "LoanInput": {
+        "type": "object",
+        "properties": {
+          "borrower": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20,
+            "pattern": "^\\+?(?:[ ()-]*\\d){7,15}[ ()-]*$"
+          },
+          "dueOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          }
+        },
+        "required": [
+          "borrower",
+          "phone",
+          "dueOn"
         ],
         "additionalProperties": false
       },
@@ -720,6 +700,57 @@
           "phone"
         ],
         "additionalProperties": false
+      },
+      "CaseReviewResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "stands"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "told": {
+                "type": "boolean",
+                "description": "Whether the person has heard that it stands."
+              }
+            },
+            "required": [
+              "result",
+              "reason",
+              "told"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "again"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "result",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
       },
       "CallTimes": {
         "type": "object",
@@ -1137,7 +1168,8 @@
               "string",
               "null"
             ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$",
+            "maxLength": 20,
+            "pattern": "^\\+?(?:[ ()-]*\\d){7,15}[ ()-]*$",
             "description": "For the teacher, if something happens."
           },
           "until": {
@@ -1169,7 +1201,8 @@
         "properties": {
           "phone": {
             "type": "string",
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
+            "maxLength": 20,
+            "pattern": "^\\+?(?:[ ()-]*\\d){7,15}[ ()-]*$"
           },
           "weekdays": {
             "type": "array",
@@ -1238,12 +1271,36 @@
         ],
         "additionalProperties": false
       },
+      "InvitationCreated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "link": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "link",
+          "expiresAt"
+        ],
+        "additionalProperties": false,
+        "description": "The link is shown once. Share it privately with the named person."
+      },
       "HelpService": {
         "type": "object",
         "properties": {
           "phone": {
             "type": "string",
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
+            "maxLength": 20,
+            "pattern": "^\\+?(?:[ ()-]*\\d){7,15}[ ()-]*$"
           },
           "weekdays": {
             "type": "array",
@@ -1286,29 +1343,6 @@
           "accepting"
         ],
         "additionalProperties": false
-      },
-      "InvitationCreated": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "link": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "link",
-          "expiresAt"
-        ],
-        "additionalProperties": false,
-        "description": "The link is shown once. Share it privately with the named person."
       },
       "ModuleView": {
         "type": "object",
@@ -1529,108 +1563,6 @@
         ],
         "additionalProperties": false
       },
-      "ModuleUpdate": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "enabled": {
-                "type": "boolean",
-                "enum": [
-                  true
-                ]
-              },
-              "approvedByName": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              "approvedByRole": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              "evidence": {
-                "type": "string",
-                "minLength": 10,
-                "maxLength": 1000
-              },
-              "reviewDue": {
-                "type": "string",
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "enabled",
-              "approvedByName",
-              "approvedByRole",
-              "evidence",
-              "reviewDue"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "enabled": {
-                "type": "boolean",
-                "enum": [
-                  false
-                ]
-              }
-            },
-            "required": [
-              "enabled"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      },
-      "GuardianInput": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "pattern": "^[2-9A-HJ-NP-Z]{6}$"
-          },
-          "relation": {
-            "$ref": "#/components/schemas/GuardianRelation"
-          },
-          "proof": {
-            "$ref": "#/components/schemas/GuardianProof"
-          },
-          "phone": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$",
-            "description": "For the teacher, if something happens."
-          },
-          "until": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "The last day, at most a year from now."
-          }
-        },
-        "required": [
-          "code",
-          "relation",
-          "proof",
-          "phone",
-          "until"
-        ],
-        "additionalProperties": false
-      },
-      "GuardianRelation": {
-        "type": "string",
-        "enum": [
-          "parent",
-          "legal_guardian",
-          "carer"
-        ]
-      },
       "ImportInput": {
         "type": "object",
         "properties": {
@@ -1672,6 +1604,52 @@
           "reference"
         ],
         "additionalProperties": false
+      },
+      "GuardianInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[2-9A-HJ-NP-Z]{6}$"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/GuardianRelation"
+          },
+          "proof": {
+            "$ref": "#/components/schemas/GuardianProof"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20,
+            "pattern": "^\\+?(?:[ ()-]*\\d){7,15}[ ()-]*$",
+            "description": "For the teacher, if something happens."
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The last day, at most a year from now."
+          }
+        },
+        "required": [
+          "code",
+          "relation",
+          "proof",
+          "phone",
+          "until"
+        ],
+        "additionalProperties": false
+      },
+      "GuardianRelation": {
+        "type": "string",
+        "enum": [
+          "parent",
+          "legal_guardian",
+          "carer"
+        ]
       },
       "RepairInput": {
         "type": "object",
@@ -1793,6 +1771,67 @@
           "count"
         ],
         "additionalProperties": false
+      },
+      "ModuleUpdate": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "approvedByName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "approvedByRole": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 10,
+                "maxLength": 1000
+              },
+              "reviewDue": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "enabled",
+              "approvedByName",
+              "approvedByRole",
+              "evidence",
+              "reviewDue"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              "peopleWait": {
+                "type": "boolean",
+                "description": "Switch it off although people still wait for private help."
+              }
+            },
+            "required": [
+              "enabled"
+            ],
+            "additionalProperties": false
+          }
+        ]
       },
       "ShiftInput": {
         "type": "object",
@@ -2133,46 +2172,6 @@
         ],
         "additionalProperties": false
       },
-      "HelpInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "^\\p{L}[\\p{L}\\p{M} .'’-]{0,39}$/u"
-          },
-          "phone": {
-            "type": "string",
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
-          },
-          "language": {
-            "$ref": "#/components/schemas/Language"
-          },
-          "voice": {
-            "$ref": "#/components/schemas/CareVoice"
-          },
-          "safe": {
-            "$ref": "#/components/schemas/CallTimes"
-          }
-        },
-        "required": [
-          "name",
-          "phone",
-          "language",
-          "voice",
-          "safe"
-        ],
-        "additionalProperties": false,
-        "description": "It has no place for a reason, and refuses one."
-      },
-      "CareVoice": {
-        "type": "string",
-        "enum": [
-          "either",
-          "woman",
-          "man"
-        ],
-        "description": "Who should call."
-      },
       "NoticeInput": {
         "type": "object",
         "properties": {
@@ -2213,6 +2212,47 @@
           "owner"
         ],
         "additionalProperties": false
+      },
+      "HelpInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^\\p{L}[\\p{L}\\p{M} .'’-]{0,39}$/u"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20,
+            "pattern": "^\\+?(?:[ ()-]*\\d){7,15}[ ()-]*$"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/CareVoice"
+          },
+          "safe": {
+            "$ref": "#/components/schemas/CallTimes"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "language",
+          "voice",
+          "safe"
+        ],
+        "additionalProperties": false,
+        "description": "It has no place for a reason, and refuses one."
+      },
+      "CareVoice": {
+        "type": "string",
+        "enum": [
+          "either",
+          "woman",
+          "man"
+        ],
+        "description": "Who should call."
       },
       "MyChild": {
         "type": "object",
@@ -2292,38 +2332,6 @@
           "place",
           "startsAt",
           "endsAt"
-        ],
-        "additionalProperties": false
-      },
-      "HelpSettings": {
-        "type": "object",
-        "properties": {
-          "service": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/HelpServiceInput"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "caseworkers": {
-            "type": "integer"
-          },
-          "reviewers": {
-            "type": "integer"
-          },
-          "ready": {
-            "type": "boolean",
-            "description": "A lead, a volunteer and a different person to review. Without them no form opens."
-          }
-        },
-        "required": [
-          "service",
-          "caseworkers",
-          "reviewers",
-          "ready"
         ],
         "additionalProperties": false
       },
@@ -2628,6 +2636,43 @@
           "pickup",
           "guardians",
           "marks"
+        ],
+        "additionalProperties": false
+      },
+      "HelpSettings": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HelpServiceInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "caseworkers": {
+            "type": "integer"
+          },
+          "reviewers": {
+            "type": "integer"
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "A lead, a volunteer who is somebody else, and a reviewer who is not that volunteer. Without them no form opens."
+          },
+          "full": {
+            "type": "boolean",
+            "description": "So many forms wait that no new one is taken. The number still works."
+          }
+        },
+        "required": [
+          "service",
+          "caseworkers",
+          "reviewers",
+          "ready",
+          "full"
         ],
         "additionalProperties": false
       },
@@ -3198,60 +3243,6 @@
           "slots"
         ],
         "additionalProperties": false
-      },
-      "HelpStatus": {
-        "type": "object",
-        "properties": {
-          "stage": {
-            "$ref": "#/components/schemas/CareStage"
-          },
-          "callBy": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "late": {
-            "type": "boolean",
-            "description": "The time has passed and nobody has called yet."
-          },
-          "lastCallAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "canWithdraw": {
-            "type": "boolean"
-          },
-          "reviewUntil": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "Until then somebody else can be asked to look again. Null when nobody can."
-          }
-        },
-        "required": [
-          "stage",
-          "callBy",
-          "late",
-          "lastCallAt",
-          "canWithdraw",
-          "reviewUntil"
-        ],
-        "additionalProperties": false,
-        "description": "How far it is. No name, no number and no answer."
-      },
-      "CareStage": {
-        "type": "string",
-        "enum": [
-          "waiting",
-          "working",
-          "closed",
-          "review",
-          "withdrawn"
-        ]
       },
       "RoomBooking": {
         "type": "object",
@@ -4441,6 +4432,76 @@
         ],
         "additionalProperties": false
       },
+      "HelpStatus": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/CareStage"
+          },
+          "callBy": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "late": {
+            "type": "boolean",
+            "description": "The time of the next call has passed, or they were spoken to and wait too long for an answer."
+          },
+          "lastCallAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "spokeAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "told": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the person has heard the answer. Null while it is open."
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "reviewUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Until then somebody else can be asked to look again. Null when nobody can."
+          }
+        },
+        "required": [
+          "stage",
+          "callBy",
+          "late",
+          "lastCallAt",
+          "spokeAt",
+          "told",
+          "canWithdraw",
+          "reviewUntil"
+        ],
+        "additionalProperties": false,
+        "description": "How far it is. No name, no number and no answer."
+      },
+      "CareStage": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "working",
+          "closed",
+          "review",
+          "withdrawn"
+        ]
+      },
       "SiteProfile": {
         "type": "object",
         "properties": {
@@ -4506,69 +4567,6 @@
           "facilities",
           "visit",
           "status"
-        ],
-        "additionalProperties": false
-      },
-      "MyCase": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Null once they took the request back."
-          },
-          "language": {
-            "$ref": "#/components/schemas/Language"
-          },
-          "voice": {
-            "$ref": "#/components/schemas/CareVoice"
-          },
-          "safe": {
-            "$ref": "#/components/schemas/CallTimes"
-          },
-          "byPhone": {
-            "type": "boolean"
-          },
-          "askedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "callBy": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "late": {
-            "type": "boolean"
-          },
-          "lastCallAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "safeNow": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "language",
-          "voice",
-          "safe",
-          "byPhone",
-          "askedAt",
-          "callBy",
-          "late",
-          "lastCallAt",
-          "safeNow"
         ],
         "additionalProperties": false
       },
@@ -5016,6 +5014,80 @@
         ],
         "additionalProperties": false
       },
+      "MyCase": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null once they took the request back."
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/CareVoice"
+          },
+          "safe": {
+            "$ref": "#/components/schemas/CallTimes"
+          },
+          "byPhone": {
+            "type": "boolean"
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "callBy": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Moves to the next safe day when nobody answered."
+          },
+          "late": {
+            "type": "boolean",
+            "description": "The time of the next call has passed, or they were spoken to and wait too long for an answer."
+          },
+          "lastCallAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "spokeAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the volunteer who has it now spoke to them."
+          },
+          "safeNow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "language",
+          "voice",
+          "safe",
+          "byPhone",
+          "askedAt",
+          "callBy",
+          "late",
+          "lastCallAt",
+          "spokeAt",
+          "safeNow"
+        ],
+        "additionalProperties": false
+      },
       "PublicDay": {
         "type": "object",
         "properties": {
@@ -5354,112 +5426,6 @@
           "access"
         ],
         "additionalProperties": false
-      },
-      "HelpRequest": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Null once they took the request back."
-          },
-          "language": {
-            "$ref": "#/components/schemas/Language"
-          },
-          "voice": {
-            "$ref": "#/components/schemas/CareVoice"
-          },
-          "safe": {
-            "$ref": "#/components/schemas/CallTimes"
-          },
-          "byPhone": {
-            "type": "boolean"
-          },
-          "askedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "callBy": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "late": {
-            "type": "boolean"
-          },
-          "lastCallAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "stage": {
-            "$ref": "#/components/schemas/CareStage"
-          },
-          "holder": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "type": "string"
-              },
-              "hasAccess": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "id",
-              "name",
-              "hasAccess"
-            ],
-            "additionalProperties": false,
-            "description": "The volunteer who has it. Without access they cannot open it any more."
-          },
-          "closedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "reviewUntil": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "language",
-          "voice",
-          "safe",
-          "byPhone",
-          "askedAt",
-          "callBy",
-          "late",
-          "lastCallAt",
-          "stage",
-          "holder",
-          "closedAt",
-          "reviewUntil"
-        ],
-        "additionalProperties": false,
-        "description": "For the lead: no number, note or answer."
       },
       "MyChildRecord": {
         "type": "object",
@@ -6121,6 +6087,149 @@
         ],
         "additionalProperties": false
       },
+      "HelpRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null once they took the request back."
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/CareVoice"
+          },
+          "safe": {
+            "$ref": "#/components/schemas/CallTimes"
+          },
+          "byPhone": {
+            "type": "boolean"
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "callBy": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Moves to the next safe day when nobody answered."
+          },
+          "late": {
+            "type": "boolean",
+            "description": "The time of the next call has passed, or they were spoken to and wait too long for an answer."
+          },
+          "lastCallAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "spokeAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the volunteer who has it now spoke to them."
+          },
+          "stage": {
+            "$ref": "#/components/schemas/CareStage"
+          },
+          "holder": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "hasAccess": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "hasAccess"
+            ],
+            "additionalProperties": false,
+            "description": "The volunteer who has it. Without access they cannot open it any more."
+          },
+          "told": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the person has heard the answer. Null while it is open."
+          },
+          "hadIt": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Everybody who has it or had it."
+          },
+          "reviewers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Who could review its answer now, because they never had it."
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reviewUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "language",
+          "voice",
+          "safe",
+          "byPhone",
+          "askedAt",
+          "callBy",
+          "late",
+          "lastCallAt",
+          "spokeAt",
+          "stage",
+          "holder",
+          "told",
+          "hadIt",
+          "reviewers",
+          "closedAt",
+          "reviewUntil"
+        ],
+        "additionalProperties": false,
+        "description": "For the lead: no number, note or answer."
+      },
       "CaseFile": {
         "type": "object",
         "properties": {
@@ -6153,10 +6262,12 @@
           },
           "callBy": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "Moves to the next safe day when nobody answered."
           },
           "late": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The time of the next call has passed, or they were spoken to and wait too long for an answer."
           },
           "lastCallAt": {
             "type": [
@@ -6165,12 +6276,25 @@
             ],
             "format": "date-time"
           },
+          "spokeAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the volunteer who has it now spoke to them."
+          },
           "phone": {
             "type": "string"
           },
           "safety": {
             "type": "object",
             "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The moment this was worked out for."
+              },
               "now": {
                 "type": "boolean"
               },
@@ -6187,6 +6311,7 @@
               }
             },
             "required": [
+              "at",
               "now",
               "from",
               "until"
@@ -6194,13 +6319,9 @@
             "additionalProperties": false,
             "description": "Whether a call is safe now. If not, the next time it is."
           },
-          "spoke": {
-            "type": "boolean",
-            "description": "Since the last answer."
-          },
-          "noAnswers": {
+          "tries": {
             "type": "integer",
-            "description": "Since the last answer."
+            "description": "On how many safe days you rang in vain since you have the case."
           },
           "answers": {
             "type": "array",
@@ -6239,6 +6360,13 @@
                     "reason": {
                       "type": "string"
                     },
+                    "told": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "Whether the person has heard the answer. Null while it is open."
+                    },
                     "by": {
                       "type": "string"
                     },
@@ -6250,6 +6378,7 @@
                   "required": [
                     "result",
                     "reason",
+                    "told",
                     "by",
                     "decidedAt"
                   ],
@@ -6280,10 +6409,10 @@
           "callBy",
           "late",
           "lastCallAt",
+          "spokeAt",
           "phone",
           "safety",
-          "spoke",
-          "noAnswers",
+          "tries",
           "answers"
         ],
         "additionalProperties": false
@@ -6534,7 +6663,8 @@
               "string",
               "null"
             ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
+            "maxLength": 20,
+            "pattern": "^\\+?(?:[ ()-]*\\d){7,15}[ ()-]*$"
           },
           "seats": {
             "type": "integer",
@@ -6594,7 +6724,8 @@
               "string",
               "null"
             ],
-            "pattern": "^\\+?[\\d ()-]{7,20}$"
+            "maxLength": 20,
+            "pattern": "^\\+?(?:[ ()-]*\\d){7,15}[ ()-]*$"
           }
         },
         "required": [
@@ -16011,7 +16142,7 @@
         "tags": [
           "Private help"
         ],
-        "summary": "No longer need a call. The name and the number are erased at once.",
+        "summary": "No longer need a call. The name, the number and the notes are erased at once.",
         "security": [],
         "parameters": [
           {
@@ -16414,7 +16545,7 @@
         "tags": [
           "Private help"
         ],
-        "summary": "Give a case to one volunteer. It closes for the one before at once.",
+        "summary": "Give a case to one volunteer, never to yourself. It closes for the one before.",
         "security": [
           {
             "staffSession": [],
@@ -17119,7 +17250,7 @@
         "tags": [
           "Reviews"
         ],
-        "summary": "Take a review. Whoever had the case cannot.",
+        "summary": "Take a review. Whoever had the case, or wrote the review down, cannot.",
         "security": [
           {
             "staffSession": [],

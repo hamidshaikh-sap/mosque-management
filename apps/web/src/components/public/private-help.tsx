@@ -67,9 +67,10 @@ function AskForm({ slug, zone, service }: Place & { service: Service }) {
       }),
     );
   });
-  if (send.data) return <Sent receipt={send.data} zone={zone} />;
+  if (send.data) return <Sent receipt={send.data} phone={phone.trim()} zone={zone} />;
   const badName = wrongPart(send.error, 'name');
   const badPhone = wrongPart(send.error, 'phone');
+  const tooMany = send.error instanceof Refused && send.error.status === 429;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setNoDay(!days.length);
@@ -214,7 +215,14 @@ function AskForm({ slug, zone, service }: Place & { service: Service }) {
           </select>
         )}
       </Box>
-      {!badName && !badPhone && <Trouble error={send.error} />}
+      {tooMany ? (
+        <div role="alert" className="my-3 border-s-4 border-alert bg-alert-paper px-4 py-3">
+          <p>{t('help.tooMany')}</p>
+          <PhoneLink number={service.phone} />
+        </div>
+      ) : (
+        !badName && !badPhone && <Trouble error={send.error} />
+      )}
       <button
         type="submit"
         aria-disabled={send.isPending}
@@ -285,19 +293,28 @@ const Choice = ({
   </label>
 );
 
-function Sent({ receipt, zone }: { receipt: Receipt; zone: string }) {
+function Sent({ receipt, phone, zone }: { receipt: Receipt; phone: string; zone: string }) {
   const t = useTranslations();
+  const [noted, setNoted] = useState(false);
   return (
     <div className="max-w-xl rounded-md border border-line bg-paper p-4 sm:p-5">
-      <h3 ref={focus} tabIndex={-1} className="text-lg outline-none">
+      <h3 key={String(noted)} ref={focus} tabIndex={-1} className="text-lg outline-none">
         {t('help.sent')}
       </h3>
       <p>{t('help.callBy', moment(t, receipt.callBy, zone))}</p>
-      <p className="mt-3 font-semibold">{t('help.reference')}</p>
-      <p dir="ltr" className="clock my-1 text-3xl font-semibold tracking-wider">
-        {receipt.reference}
-      </p>
-      <p>{t('help.referenceHelp')}</p>
+      {!noted && (
+        <>
+          <p className="mt-3 font-semibold">{t('help.reference')}</p>
+          <p dir="ltr" className="clock my-1 text-3xl font-semibold tracking-wider">
+            {receipt.reference}
+          </p>
+          <p>{t('help.referenceHelp')}</p>
+          <p className="mt-3">{t('help.willCall', { number: ltr(phone) })}</p>
+          <button type="button" className="button mt-4" onClick={() => setNoted(true)}>
+            {t('help.noted')}
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -399,7 +416,7 @@ function Progress({
   const review = useWrite(() => ask(api.POST('/v1/public/mosques/{slug}/help/review', asking)), {
     done: setStatus,
   });
-  const { stage, late, lastCallAt, callBy, reviewUntil, canWithdraw } = status;
+  const { stage, late, lastCallAt, spokeAt, told, callBy, reviewUntil, canWithdraw } = status;
   const open = stage === 'waiting' || stage === 'working';
   return (
     <div className="max-w-xl rounded-md border border-line bg-paper p-4 sm:p-5">
@@ -408,12 +425,18 @@ function Progress({
       </h3>
       {late && (
         <div className="my-3 border-s-4 border-alert bg-alert-paper px-4 py-3">
-          <p>{t('help.late', moment(t, callBy, zone))}</p>
+          <p>{t('help.late')}</p>
           <PhoneLink number={phone} />
         </div>
       )}
-      {open && !late && !lastCallAt && <p>{t('help.callBy', moment(t, callBy, zone))}</p>}
       {open && lastCallAt && <p>{t('help.lastCall', moment(t, lastCallAt, zone))}</p>}
+      {open && !late && !spokeAt && <p>{t('help.callBy', moment(t, callBy, zone))}</p>}
+      {stage === 'closed' && told === false && (
+        <div className="my-3 border-s-4 border-gold bg-white px-4 py-3">
+          <p>{t('help.untold')}</p>
+          <PhoneLink number={phone} />
+        </div>
+      )}
       {stage === 'closed' && (
         <p>
           {reviewUntil

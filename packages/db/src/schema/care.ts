@@ -82,10 +82,15 @@ export const request = care.table(
     /** They called, and a lead wrote the request down for them. */
     byPhone: boolean('by_phone').notNull(),
     createdAt: at('created_at').notNull(),
+    /** When the next call is due. Moved to the next safe day when nobody answered. */
     callBy: at('call_by').notNull(),
     /** The rest is kept by the database from the cases, calls, decisions and reviews. */
     stage: text('stage', { enum: CARE_STAGES }).notNull().default('waiting'),
     calledAt: at('called_at'),
+    /** The volunteer who has the case now has spoken to them. Empty again with the next volunteer. */
+    spokeAt: at('spoke_at'),
+    /** Of a finished one: whether the person has heard the answer. */
+    told: boolean('told'),
     closedAt: at('closed_at'),
     /** A reviewer let the last answer stand. */
     final: boolean('final').notNull().default(false),
@@ -111,6 +116,7 @@ export const request = care.table(
     check('request_closed', sql`(${t.stage} = 'closed') = (${t.closedAt} is not null)`),
     check('request_withdrawn', sql`(${t.stage} = 'withdrawn') = (${t.withdrawnAt} is not null)`),
     check('request_final', sql`not ${t.final} or ${t.stage} = 'closed'`),
+    check('request_told', sql`${t.told} is null or ${t.stage} = 'closed'`),
   ],
 );
 
@@ -167,12 +173,18 @@ export const entry = care.table(
     body: text('body'),
     writtenBy: by('written_by').notNull(),
     writtenAt: at('written_at').notNull(),
+    /** With `no_answer`: when the next try is due, given to the request by the database. */
+    callBy: at('call_by'),
   },
   (t) => [
     ofRequest('entry_of', t),
     index('entry_list').on(t.requestId, t.id),
     check('entry_body', sql`char_length(${t.body}) between 1 and 2000`),
     check('entry_note', sql`${t.kind} <> 'note' or ${t.body} is not null`),
+    check(
+      'entry_again',
+      sql`${t.callBy} is null or (${t.kind} = 'no_answer' and ${t.callBy} > ${t.writtenAt})`,
+    ),
   ],
 );
 
@@ -210,11 +222,15 @@ export const review = care.table(
     decisionId: uuid('decision_id').notNull(),
     byPhone: boolean('by_phone').notNull(),
     askedAt: at('asked_at').notNull(),
+    /** The lead who wrote it down, filled in by the database. They cannot take it themselves. */
+    askedBy: by('asked_by'),
     takenBy: by('taken_by'),
     takenAt: at('taken_at'),
     result: text('result', { enum: ['stands', 'again'] }),
     reason: text('reason'),
     decidedAt: at('decided_at'),
+    /** With `stands`: whether the person has heard it. */
+    told: boolean('told'),
     /** With `again`: the new promise, given to the request by the database. */
     callBy: at('call_by'),
   },
@@ -233,6 +249,7 @@ export const review = care.table(
       sql`num_nonnulls(${t.result}, ${t.reason}, ${t.decidedAt}) in (0, 3) and (${t.result} is null or ${t.takenBy} is not null)`,
     ),
     check('review_reason', sql`char_length(${t.reason}) between 1 and 2000`),
+    check('review_told', sql`${t.told} is null or ${t.result} = 'stands'`),
     check('review_again', sql`(${t.callBy} is not null) = coalesce(${t.result} = 'again', false)`),
   ],
 );

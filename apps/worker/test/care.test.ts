@@ -1,4 +1,4 @@
-import { atSite, enableModule, insertCare, siteOf } from '@mosque/db/testing';
+import { atSite, enableModule, insertCare, insertGrant, siteOf } from '@mosque/db/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startWorld, type World } from './harness.js';
 
@@ -41,8 +41,20 @@ const back = () =>
     open,
   ]);
 
-/** Both example cases have been called once. After this, nobody has called one of them. */
-const neverCalled = () => sql('update care.request set called_at = null where id = $1', [open]);
+/** The volunteer has spoken to the person in the open example. After this, nobody has called them. */
+const neverCalled = () =>
+  sql('update care.request set called_at = null, spoke_at = null where id = $1', [open]);
+const called = (kind: 'spoke' | 'no_answer', callBy: string | null = null) =>
+  sql(
+    `insert into care.entry (org_id, mosque_id, request_id, kind, written_by, written_at, call_by)
+     values ($1,$2,$3,$4,$5,$6,$7)`,
+    [siteOf('a1').orgId, siteOf('a1').mosqueId, open, kind, id.volunteer, w.now(), callBy],
+  );
+const endAccess = (who: string) =>
+  w.t.admin.query('update registry.role_grant set revoked_at = $1 where person_id = $2', [
+    w.now(),
+    id[who],
+  ]);
 
 describe('telling staff that private help waits', () => {
   it('writes to the leads of that mosque, and not to the one who wrote it down', async () => {
@@ -67,7 +79,11 @@ describe('telling staff that private help waits', () => {
     await w.worker.round();
     w.setNow(new Date('2027-07-13T12:30:00+01:00'));
     await w.worker.round();
-    expect(new Set(mails().map((m) => m.subject)).size).toBe(5);
+    // Nobody is left to arrange the calls or to review.
+    await Promise.all(['lead', 'second', 'reviewer'].map(endAccess));
+    w.setNow(new Date('2027-07-14T12:30:00+01:00'));
+    await w.worker.round();
+    expect(new Set(mails().map((m) => m.subject)).size).toBe(7);
     for (const { subject, text } of mails()) {
       expect(text).not.toMatch(/Example Caller|7946 0|Secret|possible|request/);
       expect(text).not.toContain(open);
@@ -126,10 +142,51 @@ describe('when nobody called in time', () => {
     w.setNow(new Date('2027-07-07T09:00:00+01:00'));
     await w.worker.round();
     expect(to()).toHaveLength(4);
-    await sql('update care.request set called_at = $1 where id = $2', [w.now(), open]);
+    await called('spoke');
     w.setNow(new Date('2027-07-08T09:00:00+01:00'));
     await w.worker.round();
     expect(to()).toHaveLength(4);
+  });
+
+  it('stays silent after a call in vain until the next one is due, and no longer', async () => {
+    await neverCalled();
+    await called('no_answer', '2027-07-12T12:00:00+01:00');
+    w.setNow(new Date('2027-07-12T12:00:00+01:00'));
+    await w.worker.round();
+    expect(to().filter((x) => x === 'lead')).toEqual([]);
+    w.setNow(new Date('2027-07-12T12:00:01+01:00'));
+    await w.worker.round();
+    expect(to().filter((x) => x === 'lead')).toEqual(['lead']);
+  });
+
+  it('tells the leads when they were spoken to and hear nothing for a week', async () => {
+    await neverCalled();
+    await called('spoke');
+    w.setNow(new Date(LATE.getTime() + 7 * 86_400_000));
+    await w.worker.round();
+    expect(to().filter((x) => x === 'lead')).toEqual([]);
+    w.setNow(new Date(LATE.getTime() + 7 * 86_400_000 + 1000));
+    await w.worker.round();
+    expect(to().filter((x) => x === 'lead')).toEqual(['lead']);
+  });
+
+  it('tells the site administrator every day when no lead is left', async () => {
+    await endAccess('lead');
+    await w.worker.round();
+    expect(mails(), 'one lead is left').toEqual([]);
+    await w.t.admin.query('update identity.person set disabled_at = now() where id = $1', [
+      id.second,
+    ]);
+    await w.worker.round();
+    await w.worker.round();
+    expect(to()).toEqual(['admin']);
+    w.setNow(new Date(LATE.getTime() + 86_400_000));
+    await w.worker.round();
+    expect(to()).toEqual(['admin', 'admin']);
+    await sql('update care.request set withdrawn_at = $1', [w.now()]);
+    w.setNow(new Date(LATE.getTime() + 2 * 86_400_000));
+    await w.worker.round();
+    expect(to(), 'nobody waits').toHaveLength(2);
   });
 
   it('waits until the promised time has passed', async () => {
@@ -146,7 +203,52 @@ describe('when nobody called in time', () => {
     expect(mails()).toEqual([]);
   });
 
+  it('tells the lead and the administrator when nobody may take a review', async () => {
+    // The volunteer reviews as well, and answered this one.
+    await insertGrant(
+      w.t.admin,
+      id.volunteer ?? '',
+      'care_reviewer',
+      siteOf('a1'),
+      new Date('2028-01-01'),
+      LATE,
+    );
+    await w.worker.round();
+    expect(mails(), 'the reviewer may').toEqual([]);
+    await sql('update care.review set asked_by = $1 where request_id = $2', [id.reviewer, waiting]);
+    await w.worker.round();
+    await w.worker.round();
+    expect(to().sort()).toEqual(['admin', 'lead', 'second']);
+    // Somebody new comes.
+    await w.person('fresh', [['care_reviewer', 'a1']]);
+    w.setNow(new Date(LATE.getTime() + 86_400_000));
+    await w.worker.round();
+    expect(to()).toHaveLength(3);
+  });
+
+  it('tells them as well when the reviewer who has it lost access', async () => {
+    await sql('update care.review set taken_by = $1, taken_at = $2 where request_id = $3', [
+      id.reviewer,
+      LATE,
+      waiting,
+    ]);
+    await w.worker.round();
+    expect(mails()).toEqual([]);
+    await endAccess('reviewer');
+    await w.worker.round();
+    expect(to().sort()).toEqual(['admin', 'lead', 'second']);
+  });
+
+  it('needs no reviewer for a review that is finished', async () => {
+    // What is left is a case whose review ended long ago.
+    await sql('update care.request set withdrawn_at = $1 where id = $2', [LATE, waiting]);
+    await endAccess('reviewer');
+    await w.worker.round();
+    expect(mails()).toEqual([]);
+  });
+
   it('reminds the reviewers of a review that is older than a week', async () => {
+    await sql('update care.request set withdrawn_at = $1 where id = $2', [LATE, open]);
     w.setNow(new Date('2027-07-12T09:59:00+01:00'));
     await w.worker.round();
     expect(mails()).toEqual([]);

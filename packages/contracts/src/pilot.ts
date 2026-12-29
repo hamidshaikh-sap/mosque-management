@@ -298,7 +298,12 @@ export const ModuleUpdate = z
       evidence: text(1000, 10),
       reviewDue: Instant,
     }),
-    z.strictObject({ enabled: z.literal(false) }),
+    z.strictObject({
+      enabled: z.literal(false),
+      peopleWait: z.boolean().optional().meta({
+        description: 'Switch it off although people still wait for private help.',
+      }),
+    }),
   ])
   .meta({ id: 'ModuleUpdate' });
 export const ModuleView = z

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { HelpInput, HelpServiceInput } from '@mosque/contracts';
 import { CARE_VOICES } from '@mosque/domain';
@@ -18,15 +18,17 @@ import {
   SelectField,
   TextField,
 } from '@/components/staff/kit';
+import { Private } from '@/components/staff/private';
 import { useSite } from '@/components/staff/shell';
 import { NAMES } from '@/i18n/names';
 import { tidyTime } from '@/lib/day-form';
-import { api, ask, useDecisionKey, useWrite, type Shape } from '@/lib/staff-api';
+import { api, ask, shown, useDecisionKey, useWrite, type Shape } from '@/lib/staff-api';
 import {
   callText,
   careKey,
   caseworkersQuery,
   factsText,
+  lateText,
   requestsQuery,
   settingsQuery,
   VOICE,
@@ -39,8 +41,17 @@ import { momentText } from '@/lib/staff-time';
 const DAYS = DAY_NAMES.map((name, i) => [String(i + 1), name] as const);
 
 export default function PrivateHelp() {
+  return (
+    <Private title="Private help">
+      <Help />
+    </Private>
+  );
+}
+
+function Help() {
   const { mosqueId } = useSite();
   const settings = useQuery(settingsQuery(mosqueId));
+  const hours = shown(settings)?.service;
   const [writing, setWriting] = useState(false);
   return (
     <>
@@ -48,7 +59,7 @@ export default function PrivateHelp() {
         title="Private help"
         action={
           !writing &&
-          settings.data?.service && (
+          hours && (
             <button type="button" className="button button-main" onClick={() => setWriting(true)}>
               Write down a request
             </button>
@@ -58,9 +69,7 @@ export default function PrivateHelp() {
         Give each request to one volunteer, never to a relative or a friend of the family. That is
         why you see the name. The number and the notes are for the volunteer alone.
       </PageHead>
-      {writing && settings.data?.service && (
-        <WriteDown hours={settings.data.service} onDone={() => setWriting(false)} />
-      )}
+      {writing && hours && <WriteDown hours={hours} onDone={() => setWriting(false)} />}
       <Requests view="open" />
       <Loaded query={settings}>{(data) => <Hours settings={data} />}</Loaded>
       <Requests view="finished" />
@@ -71,6 +80,11 @@ export default function PrivateHelp() {
 function Requests({ view }: { view: 'open' | 'finished' }) {
   const { mosqueId } = useSite();
   const requests = useInfiniteQuery(requestsQuery(mosqueId, view));
+  const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null);
+  const choose = (id: string, on: boolean) =>
+    setChosen(
+      (now) => new Set(on ? [...(now ?? []), id] : [...(now ?? [])].filter((c) => c !== id)),
+    );
   return (
     <Panel title={view === 'open' ? 'Open requests' : 'Finished'}>
       <Loaded query={requests}>
@@ -80,10 +94,29 @@ function Requests({ view }: { view: 'open' | 'finished' }) {
             return <Empty>{view === 'open' ? 'Nobody is waiting.' : 'Nothing is finished.'}</Empty>;
           return (
             <>
+              {view === 'open' && all.length > 1 && !chosen && (
+                <button type="button" className="button mb-4" onClick={() => setChosen(new Set())}>
+                  Take several back
+                </button>
+              )}
+              {chosen && (
+                <TakeSeveral
+                  requests={all.filter((r) => chosen.has(r.id))}
+                  onDone={() => setChosen(null)}
+                />
+              )}
               <ul className="divide-y divide-line border-y border-line">
                 {all.map((r) =>
                   view === 'open' ? (
-                    <OpenRequest key={r.id} request={r} />
+                    <OpenRequest key={r.id} request={r}>
+                      {chosen && (
+                        <CheckField
+                          label={`Take back: ${r.name ?? ''}, asked ${momentText(r.askedAt)}`}
+                          checked={chosen.has(r.id)}
+                          onChange={(e) => choose(r.id, e.target.checked)}
+                        />
+                      )}
+                    </OpenRequest>
                   ) : (
                     <Finished key={r.id} request={r} />
                   ),
@@ -98,69 +131,117 @@ function Requests({ view }: { view: 'open' | 'finished' }) {
   );
 }
 
-function OpenRequest({ request: r }: { request: HelpRequest }) {
+const takeBack = (mosqueId: string, requestId: string) =>
+  ask(
+    api.POST('/v1/mosques/{mosqueId}/help-requests/{requestId}/withdrawal', {
+      params: { path: { mosqueId, requestId } },
+    }),
+  );
+
+/** When somebody fills the form with invented names, one by one takes too long. */
+function TakeSeveral({ requests, onDone }: { requests: HelpRequest[]; onDone: () => void }) {
+  const { mosqueId } = useSite();
+  const count = requests.length;
+  const back = useWrite(
+    async () => {
+      for (const { id } of requests) await takeBack(mosqueId, id);
+    },
+    { refresh: [careKey(mosqueId)], done: onDone },
+  );
+  return (
+    <div className="mb-4">
+      <p className="mb-3 max-w-2xl">
+        For requests that nobody real has made, or for people who told you that they need no call.
+        Tick each one.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        {count > 0 && (
+          <Confirm
+            open={`Take back what is ticked: ${count}`}
+            title={`Take ${count === 1 ? '1 request' : `${count} requests`} back?`}
+            act="Take them back now"
+            busy={back.isPending}
+            run={() => back.mutateAsync(undefined)}
+          >
+            <p>
+              {requests.map((r) => r.name).join(', ')}. These names and numbers are erased at once,
+              and nobody calls.
+            </p>
+          </Confirm>
+        )}
+        <button type="button" className="button" onClick={onDone}>
+          Go back
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function OpenRequest({ request: r, children }: { request: HelpRequest; children: ReactNode }) {
   const { mosqueId } = useSite();
   const [giving, setGiving] = useState(false);
   const name = r.name ?? '';
-  const back = useWrite(
-    () =>
-      ask(
-        api.POST('/v1/mosques/{mosqueId}/help-requests/{requestId}/withdrawal', {
-          params: { path: { mosqueId, requestId: r.id } },
-        }),
-      ),
-    { refresh: [careKey(mosqueId)] },
-  );
+  const inReview = r.stage === 'review';
+  const back = useWrite(() => takeBack(mosqueId, r.id), { refresh: [careKey(mosqueId)] });
   return (
     <li className="py-4">
+      {children}
       <h3 className="text-lg">{name}</h3>
       <p>
-        {r.stage === 'review' ? 'A reviewer looks at the answer again' : callText(r)}
-        {r.late && <strong className="text-alert"> · Late: nobody has called</strong>}
+        {inReview ? 'Somebody else looks at the answer again' : callText(r)}
+        {r.late && <strong className="text-alert">{lateText(r)}</strong>}
       </p>
       <p className="text-quiet">Safe times: {factsText(r)}</p>
-      {r.stage !== 'review' && (
-        <>
-          <p className="mt-1">
-            {!r.holder && <strong>Nobody has it yet.</strong>}
-            {r.holder?.hasAccess && <>{r.holder.name} has it.</>}
-            {r.holder && !r.holder.hasAccess && (
-              <strong className="text-alert">
-                {r.holder.name} has it, and can no longer open it. Give it to somebody else.
-              </strong>
-            )}
-          </p>
-          {giving ? (
-            <Give request={r} onDone={() => setGiving(false)} />
-          ) : (
-            <div className="mt-2 flex flex-wrap gap-3">
-              <button
-                type="button"
-                className={`button ${r.holder?.hasAccess ? '' : 'button-main'}`}
-                onClick={() => setGiving(true)}
-              >
-                {r.holder ? 'Give it to somebody else' : 'Give it to a volunteer'}
-                <span className="sr-only">: {name}</span>
-              </button>
-              <Confirm
-                open={
-                  <>
-                    They need no call<span className="sr-only">: {name}</span>
-                  </>
-                }
-                title={`Take the request of ${name} back?`}
-                act="Take it back now"
-                busy={back.isPending}
-                run={() => back.mutateAsync(undefined)}
-              >
-                <p>
-                  Only when they have told you so themselves. Their name and number are erased at
-                  once.
-                </p>
-              </Confirm>
-            </div>
+      {inReview && !r.reviewers.length && (
+        <p className="mt-1">
+          <strong className="text-alert">
+            Nobody can take this review, because every reviewer had the case. A site administrator
+            can invite another one.
+          </strong>
+        </p>
+      )}
+      {!inReview && (
+        <p className="mt-1">
+          {!r.holder && <strong>Nobody has it yet.</strong>}
+          {r.holder?.hasAccess && <>{r.holder.name} has it.</>}
+          {r.holder && !r.holder.hasAccess && (
+            <strong className="text-alert">
+              {r.holder.name} has it, and can no longer open it. Give it to somebody else.
+            </strong>
           )}
-        </>
+        </p>
+      )}
+      {giving && !inReview ? (
+        <Give request={r} onDone={() => setGiving(false)} />
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-3">
+          {!inReview && (
+            <button
+              type="button"
+              className={`button ${r.holder?.hasAccess ? '' : 'button-main'}`}
+              onClick={() => setGiving(true)}
+            >
+              {r.holder ? 'Give it to somebody else' : 'Give it to a volunteer'}
+              <span className="sr-only">: {name}</span>
+            </button>
+          )}
+          <Confirm
+            open={
+              <>
+                They need no call<span className="sr-only">: {name}</span>
+              </>
+            }
+            title={`Take the request of ${name} back?`}
+            act="Take it back now"
+            busy={back.isPending}
+            run={() => back.mutateAsync(undefined)}
+          >
+            <p>
+              Only when they have told you so themselves. Their name, their number and the notes are
+              erased at once.
+            </p>
+          </Confirm>
+        </div>
       )}
     </li>
   );
@@ -208,11 +289,22 @@ function Give({ request: r, onDone }: { request: HelpRequest; onDone: () => void
               <option value="">Choose…</option>
               {all.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} ({p.cases === 1 ? '1 case' : `${p.cases} cases`} now)
+                  {p.name} ({p.cases === 1 ? '1 case' : `${p.cases} cases`} now
+                  {r.hadIt.includes(p.id) && ', had this one before'})
                 </option>
               ))}
             </SelectField>
+
             <More query={people} />
+            {personId && !r.reviewers.some((id) => id !== personId) && (
+              <div className="mb-4 max-w-2xl">
+                <Note>
+                  After this, nobody could review the answer, because every reviewer would have had
+                  the case. Choose somebody else, or ask a site administrator to invite another
+                  reviewer.
+                </Note>
+              </div>
+            )}
             <Buttons act="Give it now" send={send} onDone={onDone} />
           </form>
         );
@@ -241,6 +333,12 @@ function Finished({ request: r }: { request: HelpRequest }) {
         {r.stage === 'withdrawn' ? momentText(r.askedAt) : when}.
         {r.reviewUntil && ` They can ask for a review until ${momentText(r.reviewUntil)}.`}
       </p>
+      {r.told === false && (
+        <p>
+          <strong>They have not been told the answer.</strong> Their page asks them to call. If they
+          do, ask for a review for them, and the reviewer tells them.
+        </p>
+      )}
       {r.reviewUntil && (
         <div className="mt-2">
           <Confirm
@@ -330,6 +428,12 @@ function WriteDown({ hours, onDone }: { hours: Shape<'HelpServiceInput'>; onDone
           With this reference they can follow the request on the website, take it back or ask for a
           review. It is shown only now. We aim to call them by {momentText(send.data.callBy)}.
         </p>
+        <p className="mt-3">
+          The volunteer will call this number. Read it back to them too:{' '}
+          <strong dir="ltr" className="clock">
+            {form.getValues('phone')}
+          </strong>
+        </p>
         <button type="button" className="button mt-3" onClick={onDone}>
           They have written it down
         </button>
@@ -404,7 +508,7 @@ function WriteDown({ hours, onDone }: { hours: Shape<'HelpServiceInput'>; onDone
 
 function Hours({ settings }: { settings: Shape<'HelpSettings'> }) {
   const [changing, setChanging] = useState(false);
-  const { service, caseworkers, reviewers, ready } = settings;
+  const { service, caseworkers, reviewers, ready, full } = settings;
   return (
     <Panel title="Hours and people">
       {service ? (
@@ -421,7 +525,12 @@ function Hours({ settings }: { settings: Shape<'HelpSettings'> }) {
         {reviewers === 1 ? '1 reviewer' : `${reviewers} reviewers`}.
       </p>
       <div className="my-3 max-w-2xl">
-        {ready ? (
+        {ready && service?.accepting && full ? (
+          <Note tone="alert">
+            The form is closed, because 100 requests from it wait. It opens again by itself when
+            fewer do. If the names look invented, take them back together.
+          </Note>
+        ) : ready ? (
           <Note tone={service?.accepting ? 'good' : 'plain'}>
             {service?.accepting
               ? 'The form is open to everybody.'
@@ -432,8 +541,8 @@ function Hours({ settings }: { settings: Shape<'HelpSettings'> }) {
             {service?.accepting
               ? 'The form is still closed, and opens by itself when nobody is missing.'
               : 'The form is closed.'}{' '}
-            It needs a care lead, a volunteer, and a reviewer who is a different person. A site
-            administrator can invite them.
+            It needs a care lead, a volunteer who is somebody else, and a reviewer who is not that
+            volunteer. A site administrator can invite them.
           </Note>
         )}
       </div>

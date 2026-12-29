@@ -1,28 +1,50 @@
 'use client';
 import { useState } from 'react';
-import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
+import type { InfiniteData, UseInfiniteQueryResult, UseQueryResult } from '@tanstack/react-query';
 import { CaseEntryInput } from '@mosque/contracts';
 import { CARE_ENTRIES } from '@mosque/domain';
 import { NAMES } from '@/i18n/names';
+import { useNow } from '@/lib/community';
 import { useDecisionKey, useWrite, type Shape } from '@/lib/staff-api';
-import { ENTRY, OUTCOME, RESULT, VOICE, type CaseEntry, type CaseFile } from '@/lib/staff-care';
+import {
+  callIsSafe,
+  ENTRY,
+  OUTCOME,
+  RESULT,
+  VOICE,
+  type CaseEntry,
+  type CaseFile,
+} from '@/lib/staff-care';
 import { useStaffForm } from '@/lib/staff-form';
 import { momentText, spanText } from '@/lib/staff-time';
 import { PhoneLink } from '../public/phone';
 import { AreaField, Buttons, ChoiceField, Empty, Loaded, More, Note, Panel } from './kit';
 
 /** The first thing on the page: whether a call is safe at this moment. */
-export function SafeToCall({ file }: { file: CaseFile }) {
-  const { now, from, until } = file.safety;
+export function SafeToCall({ file, query }: { file: CaseFile; query: UseQueryResult<CaseFile> }) {
+  const { from, until } = file.safety;
+  const safe = callIsSafe(file.safety, query.dataUpdatedAt, useNow());
   return (
     <Panel
-      title={now ? 'It is safe to call now' : 'Do not call now'}
-      tone={now ? 'plain' : 'alert'}
+      title={safe ? 'It is safe to call now' : 'Do not call now'}
+      tone={safe ? 'plain' : 'alert'}
     >
-      {now ? (
+      {safe ? (
         <>
           <p>Until {momentText(until)}.</p>
           <PhoneLink number={file.phone} />
+        </>
+      ) : safe === null ? (
+        <>
+          <p>This page could not check whether a call is safe at this moment.</p>
+          <button
+            type="button"
+            className="button my-3"
+            aria-disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {query.isFetching ? 'Loading…' : 'Check again'}
+          </button>
         </>
       ) : (
         <>
@@ -63,9 +85,7 @@ export function EarlierAnswers({ file }: { file: CaseFile }) {
               </span>
             </p>
             <p className="my-1 max-w-2xl whitespace-pre-line">{a.reason}</p>
-            <p className="text-[0.93em] text-quiet">
-              {a.told ? 'They were told.' : 'They have not been told.'}
-            </p>
+            <Told told={a.told} />
             {a.review && (
               <div className="mt-2 border-s-4 border-gold ps-3">
                 <p className="font-semibold">
@@ -76,6 +96,7 @@ export function EarlierAnswers({ file }: { file: CaseFile }) {
                   </span>
                 </p>
                 <p className="max-w-2xl whitespace-pre-line">{a.review.reason}</p>
+                {a.review.told !== null && <Told told={a.review.told} />}
               </div>
             )}
           </li>
@@ -84,6 +105,12 @@ export function EarlierAnswers({ file }: { file: CaseFile }) {
     </Panel>
   );
 }
+
+const Told = ({ told }: { told: boolean }) => (
+  <p className="text-[0.93em] text-quiet">
+    {told ? 'They were told.' : 'They have not been told.'}
+  </p>
+);
 
 type Entries = InfiniteData<{ items: CaseEntry[]; nextCursor: string | null }>;
 export function CaseEntries({

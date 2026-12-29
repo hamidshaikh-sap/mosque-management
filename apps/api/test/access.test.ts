@@ -213,7 +213,11 @@ const BODIES: Record<string, unknown> = {
   },
   'post /v1/mosques/{mosqueId}/reviews/{reviewId}/take': { over: false },
   'post /v1/mosques/{mosqueId}/reviews/{reviewId}/entries': { kind: 'note', body: 'Example' },
-  'post /v1/mosques/{mosqueId}/reviews/{reviewId}/result': { result: 'stands', reason: 'Example' },
+  'post /v1/mosques/{mosqueId}/reviews/{reviewId}/result': {
+    result: 'stands',
+    reason: 'Example',
+    told: true,
+  },
 };
 const NO_BODY = new Set([
   'delete /v1/mosques/{mosqueId}/drafts/{draftId}',

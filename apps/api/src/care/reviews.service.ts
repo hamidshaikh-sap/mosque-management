@@ -64,7 +64,11 @@ export class ReviewsService {
   release(credential: Credential, mosqueId: string, reviewId: string) {
     return this.reviewer(credential, mosqueId, async (tx) => {
       await requireMine(tx, reviewId);
-      await tx.db.update(review).set({ takenBy: null, takenAt: null }).where(open(reviewId));
+      const { rowCount } = await tx.db
+        .update(review)
+        .set({ takenBy: null, takenAt: null })
+        .where(stillMine(tx, reviewId));
+      if (!rowCount) throw TAKEN_OVER;
       await tx.audit('review.released', reviewId);
       return DONE;
     });
@@ -108,14 +112,17 @@ export class ReviewsService {
         if (!row) throw notFound('This review');
         const [hours] = await tx.db.select().from(service);
         const again = input.result === 'again';
-        await tx.db
+        const { rowCount } = await tx.db
           .update(review)
           .set({
-            ...input,
+            result: input.result,
+            reason: input.reason,
+            told: input.result === 'stands' ? input.told : null,
             decidedAt: tx.now,
             callBy: again ? newPromise(hours, row, tx.now) : null,
           })
-          .where(open(reviewId));
+          .where(stillMine(tx, reviewId));
+        if (!rowCount) throw TAKEN_OVER;
         await tx.audit('review.decided', reviewId);
         if (again) await tx.emit({ topic: 'help.asked', payload: { requestId } });
         return { status: 201, body: DONE };
@@ -132,6 +139,14 @@ export class ReviewsService {
 }
 
 const open = (reviewId: string) => and(eq(review.id, reviewId), isNull(review.decidedAt));
+/** Asked again by the change itself, because another reviewer may take it over at this moment. */
+const stillMine = (tx: SiteTx, reviewId: string) =>
+  and(open(reviewId), eq(review.takenBy, tx.actor.personId));
+const TAKEN_OVER = new ApiProblem(
+  409,
+  'taken_over',
+  'Another reviewer has just taken this review over. Nothing was saved.',
+);
 
 /** The case behind a review that this person took. */
 async function requireMine(tx: SiteTx, reviewId: string): Promise<string> {

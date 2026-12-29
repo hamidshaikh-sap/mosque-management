@@ -15,7 +15,7 @@ export default function Reviews() {
     <>
       <PageHead title="Case reviews">
         Somebody asked for a second look at an answer. Please finish each one within seven days. You
-        cannot take one if you had the case yourself.
+        cannot take one if you had the case, or if you wrote the review down.
       </PageHead>
       <Loaded query={reviews}>
         {({ pages }) => {

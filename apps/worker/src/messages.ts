@@ -262,6 +262,18 @@ const CARE = {
     'See which one, and give it to somebody who can do it today',
     'you arrange private help',
   ],
+  nobody: [
+    'Nobody has this task any more',
+    'Something waits, and the person who arranged it has no access now.',
+    'Give the role of care lead to somebody here',
+    'you decide who has access',
+  ],
+  no_reviewer: [
+    'A second look needs somebody new',
+    'Everybody who could take a second look dealt with this before.',
+    'Ask somebody else to become a care reviewer here',
+    'you arrange private help or decide who has access',
+  ],
   review_overdue: [
     'A second look is late',
     'Somebody has waited longer than a week for a second look.',

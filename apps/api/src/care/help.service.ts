@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import type { InputOf } from '../http/endpoint.js';
 import type { routes } from '@mosque/contracts';
 import { Database, sha256, type Credential, type HelpTx, type SiteTx } from '@mosque/db';
@@ -13,6 +13,7 @@ import {
   caseFacts,
   explain,
   FORM_CLOSED,
+  helpHasRoom,
   helpIsStaffed,
   holdsNow,
   HOURS_MISSING,
@@ -37,8 +38,8 @@ export class HelpService {
 
   // Without an account
 
-  hours(slug: string) {
-    return this.database.publicRead(async (db) => {
+  async hours(slug: string) {
+    const { mosqueId, ...row } = await this.database.publicRead(async (db) => {
       const { mosqueId } = await siteBySlug(db, slug);
       const [row] = await db
         .select({
@@ -52,9 +53,16 @@ export class HelpService {
         .from(service)
         .where(eq(service.mosqueId, mosqueId));
       if (!row) throw notFound('Private help at this mosque');
-      const ready = await helpIsStaffed(db, mosqueId, this.database.now());
-      return { ...row, accepting: row.accepting && ready };
+      return { mosqueId, ...row };
     });
+    // The visitors' login cannot count who waits. The door for a form can, and opens no request here.
+    const ready = () =>
+      this.database.withHelp(
+        mosqueId,
+        '',
+        async (tx) => (await helpIsStaffed(tx.db, mosqueId, tx.now)) && (await helpHasRoom(tx)),
+      );
+    return { ...row, accepting: row.accepting && (await ready()) };
   }
 
   async ask(slug: string, key: string, input: HelpInput) {
@@ -63,7 +71,7 @@ export class HelpService {
     const write = () =>
       this.database.withHelp(mosqueId, sha256(plainReference(reference)), async (tx) => {
         const [sent] = await tx.db.select().from(request);
-        if (sent) return { reference, callBy: sent.callBy.toISOString() };
+        if (sent) return receiptOf(reference, sent);
         const [hours] = await tx.db.select().from(service);
         if (!hours?.accepting || !(await helpIsStaffed(tx.db, mosqueId, tx.now))) throw FORM_CLOSED;
         const { id, callBy } = await store(tx, hours, reference, input, false);
@@ -188,7 +196,7 @@ export class HelpService {
     const write = () =>
       this.lead(credential, mosqueId, async (tx) => {
         const [sent] = await tx.db.select().from(request).where(eq(request.referenceHash, hash));
-        if (sent) return { reference, callBy: sent.callBy.toISOString() };
+        if (sent) return receiptOf(reference, sent);
         const [hours] = await tx.db.select().from(service);
         if (!hours) throw HOURS_MISSING;
         const { id, callBy } = await store(tx, hours, reference, input, true);
@@ -214,7 +222,14 @@ export class HelpService {
         .selectDistinct({ id: person.id, name: person.displayName })
         .from(roleGrant)
         .innerJoin(person, eq(person.id, roleGrant.personId))
-        .where(and(holdsNow(tx, 'caseworker'), after ? gt(person.id, after) : undefined))
+        .where(
+          and(
+            holdsNow(tx, 'caseworker'),
+            // Nobody gives a case to themselves.
+            ne(person.id, tx.actor.personId),
+            after ? gt(person.id, after) : undefined,
+          ),
+        )
         .orderBy(asc(person.id))
         .limit(paging.limit + 1);
       const { rows, nextCursor } = pageOf(found, paging.limit);
@@ -252,9 +267,8 @@ export class HelpService {
         assignedBy: tx.actor.personId,
         assignedAt: tx.now,
       });
-      await tx.audit('case.given', requestId);
-      if (personId !== tx.actor.personId)
-        await tx.emit({ topic: 'help.assigned', payload: { requestId, personId } });
+      await tx.audit('case.given', requestId, { to: personId });
+      await tx.emit({ topic: 'help.assigned', payload: { requestId, personId } });
       return leadView(tx, await find(tx, requestId));
     });
   }
@@ -323,12 +337,25 @@ async function store(
   return row;
 }
 
+/** The same form again. After taking it back, it must not promise a call that nobody will make. */
+function receiptOf(reference: string, sent: RequestRow) {
+  if (sent.stage === 'withdrawn')
+    throw new ApiProblem(
+      409,
+      'taken_back',
+      'This request was taken back, so nobody will call. Reload the page and ask again.',
+    );
+  return { reference, callBy: sent.callBy.toISOString() };
+}
+
 const statusView = (row: RequestRow, now: Date) => ({
   stage: row.stage,
   callBy: row.callBy.toISOString(),
   late: isLate(row, now),
   lastCallAt: row.calledAt?.toISOString() ?? null,
-  canWithdraw: row.stage === 'waiting' || row.stage === 'working',
+  spokeAt: row.spokeAt?.toISOString() ?? null,
+  told: row.told,
+  canWithdraw: OPEN.some((stage) => stage === row.stage),
   reviewUntil: reviewUntil(row, now),
 });
 
@@ -355,6 +382,7 @@ async function settingsOf(tx: SiteTx) {
     caseworkers: await holders('caseworker'),
     reviewers: await holders('care_reviewer'),
     ready: await helpIsStaffed(tx.db, tx.mosqueId, tx.now),
+    full: !(await helpHasRoom(tx)),
   };
 }
 
@@ -370,48 +398,45 @@ async function leadView(tx: SiteTx, row: RequestRow) {
 }
 async function leadViews(tx: SiteTx, rows: RequestRow[]) {
   if (rows.length === 0) return [];
-  const holders = await tx.db
-    .select({ requestId: assignment.requestId, id: assignment.personId })
+  const had = await tx.db
+    .select({
+      requestId: assignment.requestId,
+      id: assignment.personId,
+      endedAt: assignment.endedAt,
+    })
     .from(assignment)
     .where(
-      and(
-        isNull(assignment.endedAt),
-        inArray(
-          assignment.requestId,
-          rows.map((r) => r.id),
-        ),
+      inArray(
+        assignment.requestId,
+        rows.map((r) => r.id),
       ),
     );
+  const holders = had.filter((h) => !h.endedAt);
   const name = await namesOf(
     tx,
     holders.map((h) => h.id),
   );
-  const working = holders.length
-    ? await tx.db
-        .select({ id: roleGrant.personId })
+  const holding = async (role: 'caseworker' | 'care_reviewer') =>
+    (
+      await tx.db
+        .selectDistinct({ id: roleGrant.personId })
         .from(roleGrant)
-        .where(
-          and(
-            holdsNow(tx, 'caseworker'),
-            inArray(
-              roleGrant.personId,
-              holders.map((h) => h.id),
-            ),
-          ),
-        )
-    : [];
+        .where(holdsNow(tx, role))
+    ).map((r) => r.id);
+  const volunteers = await holding('caseworker');
+  const reviewers = await holding('care_reviewer');
   return rows.map((row) => {
     const holder = holders.find((h) => h.requestId === row.id);
+    const before = [...new Set(had.filter((h) => h.requestId === row.id).map((h) => h.id))];
     return {
       ...caseFacts(row, tx.now),
       stage: row.stage,
+      told: row.told,
       holder: holder
-        ? {
-            id: holder.id,
-            name: name(holder.id),
-            hasAccess: working.some((w) => w.id === holder.id),
-          }
+        ? { id: holder.id, name: name(holder.id), hasAccess: volunteers.includes(holder.id) }
         : null,
+      hadIt: before,
+      reviewers: reviewers.filter((id) => !before.includes(id)),
       closedAt: row.closedAt?.toISOString() ?? null,
       reviewUntil: reviewUntil(row, tx.now),
     };

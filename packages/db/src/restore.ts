@@ -50,8 +50,8 @@ export const RESTORE_RULES: Readonly<Record<string, Rule>> = {
   'care.entry': 'record',
   'care.decision': 'record',
   'care.review': 'record',
-  // Again access that was ended. The lead gives each open case to somebody once more.
-  'care.assignment': 'never',
+  // Who had a case, because they may never review it. Each one comes back ended.
+  'care.assignment': 'record',
   'pub.site': 'record',
   'pub.day': 'rebuild',
   'pub.notice': 'rebuild',
@@ -91,10 +91,14 @@ const PART_OF: Readonly<Record<string, readonly [table: string, column: string]>
   'education.attendance': ['education.child', 'child_id'],
   'education.note': ['education.child', 'child_id'],
   'care.contact': ['care.request', 'request_id'],
+  'care.assignment': ['care.request', 'request_id'],
   'care.entry': ['care.request', 'request_id'],
   'care.decision': ['care.request', 'request_id'],
   'care.review': ['care.request', 'request_id'],
 };
+
+/** Access that comes back has ended, or a restore could undo its removal. */
+const ENDED: Readonly<Record<string, string>> = { 'care.assignment': 'ended_at' };
 
 const id = pg.escapeIdentifier;
 const nameOf = (table: string) => table.split('.').map(id).join('.');
@@ -270,6 +274,8 @@ async function bringBack(
     await live.query(
       `delete from ${name} t using backup b where ${same} and to_jsonb(t) <> to_jsonb(b)`,
     );
+  const end = ENDED[table];
+  if (end) await live.query(`update backup set ${id(end)} = now() where ${id(end)} is null`);
   const added = await one(
     `with back as (insert into ${name} select * from backup on conflict do nothing returning 1)
      select count(*) as n from back`,
@@ -416,7 +422,7 @@ async function recount(live: pg.Client, site: string) {
   );
   // Nobody has a case that came back until the lead gives it to somebody.
   await live.query(
-    `update care.request r set stage = 'waiting' where r.mosque_id = $1 and r.stage = 'working'
+    `update care.request r set stage = 'waiting', spoke_at = null where r.mosque_id = $1 and r.stage = 'working'
         and not exists (select from care.assignment a where a.request_id = r.id and a.ended_at is null)`,
     [site],
   );

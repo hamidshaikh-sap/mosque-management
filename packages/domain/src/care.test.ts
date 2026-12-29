@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { callBy, callTimesProblem, safeToCall } from './care.js';
+import { callBy, callTimesProblem, nextTry, safeToCall } from './care.js';
 
 const STAFFED = { days: [1, 2, 3, 4, 5], from: '10:00', to: '16:00' };
 const ms = (iso: string) => new Date(iso).getTime();
@@ -91,5 +91,48 @@ describe('whether a call is safe now', () => {
       now: false,
       from: ms('2027-07-12T13:00:00+01:00'),
     });
+  });
+});
+
+describe('the next try after a call in vain', () => {
+  const safe = { days: [2, 3], from: '10:00', to: '12:00' };
+  it.each([
+    ['on the next safe day', '2027-07-06T10:15:00+01:00', '2027-07-07T12:00:00+01:00'],
+    [
+      'a week later when no other day suits',
+      '2027-07-07T10:15:00+01:00',
+      '2027-07-13T12:00:00+01:00',
+    ],
+  ])('is due %s', (_name, now, due) => {
+    expect(nextTry(safe, ms(now))).toBe(ms(due));
+  });
+});
+
+describe('at night in the week when the clocks change', () => {
+  const night = { days: [7], from: '00:00', to: '01:30' };
+  const all = { days: [1, 2, 3, 4, 5, 6, 7], from: '00:00', to: '23:59' };
+  it('counts a time that the clocks skip as the hour after it', () => {
+    const monday = ms('2027-03-22T12:00:00Z');
+    expect(iso(callBy(all, 1, night, monday))).toBe('2027-03-28T01:30:00.000Z');
+    expect(safeToCall(night, monday)).toEqual({
+      now: false,
+      from: ms('2027-03-28T00:00:00Z'),
+      until: ms('2027-03-28T02:30:00+01:00'),
+    });
+  });
+  it('means the first of two hours with the same name, and ends there', () => {
+    expect(iso(callBy(all, 1, night, ms('2027-10-25T12:00:00Z')))).toBe('2027-10-31T00:30:00.000Z');
+    // Half past one comes twice. A quarter past, the second time, is after the end.
+    expect(safeToCall(night, ms('2027-10-31T01:15:00+01:00')).now).toBe(true);
+    expect(safeToCall(night, ms('2027-10-31T01:15:00+00:00'))).toMatchObject({
+      now: false,
+      from: ms('2027-11-07T00:00:00Z'),
+    });
+  });
+  it('goes on to the week after when nothing is left of the safe time', () => {
+    const gone = { days: [7], from: '01:00', to: '02:00' };
+    const monday = ms('2027-03-22T12:00:00Z');
+    expect(iso(callBy(all, 1, gone, monday))).toBe('2027-04-04T01:00:00.000Z');
+    expect(safeToCall(gone, monday)).toMatchObject({ from: ms('2027-04-04T01:00:00+01:00') });
   });
 });
