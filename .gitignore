@@ -19,3 +19,4 @@ infra/**/*.tfstate*
 packages/db/.drift/
 .forge/atlas.json
 .forge/sandbox.json
+next-env.d.ts

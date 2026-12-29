@@ -1,0 +1,193 @@
+{
+  "review": {
+    "status": "reviewed",
+    "by": "Source language"
+  },
+  "messages": {
+    "app": {
+      "name": "UK Mosque Network",
+      "skip": "Skip to the main content",
+      "largeText": "Larger text",
+      "language": "Language",
+      "promise": "Every time here was entered and approved by the mosque. This site never works out a time.",
+      "ukTime": "All times are UK time.",
+      "notFound": "There is no page at this address.",
+      "failed": "The timetable cannot be reached just now.",
+      "failedHelp": "Try again in a minute. During an outage, call the mosque office or read the notice board.",
+      "retry": "Try again"
+    },
+    "nav": {
+      "label": "Main",
+      "find": "Find a mosque",
+      "today": "Today",
+      "visit": "Visit",
+      "events": "Events",
+      "contact": "Contact"
+    },
+    "date": {
+      "long": "{weekday} {day} {month} {year}",
+      "days": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      },
+      "months": {
+        "1": "January",
+        "2": "February",
+        "3": "March",
+        "4": "April",
+        "5": "May",
+        "6": "June",
+        "7": "July",
+        "8": "August",
+        "9": "September",
+        "10": "October",
+        "11": "November",
+        "12": "December"
+      }
+    },
+    "prayer": {
+      "fajr": "Fajr",
+      "sunrise": "Sunrise",
+      "dhuhr": "Dhuhr",
+      "asr": "Asr",
+      "maghrib": "Maghrib",
+      "isha": "Isha",
+      "jumuah": "Jumu’ah",
+      "eid": "Eid prayer",
+      "taraweeh": "Taraweeh",
+      "session": "{name}, session {number}"
+    },
+    "occasion": {
+      "ramadan": "Ramadan",
+      "eid_al_fitr": "Eid al-Fitr",
+      "eid_al_adha": "Eid al-Adha"
+    },
+    "time": {
+      "prayer": "Prayer",
+      "adhan": "Adhan",
+      "khutbah": "Khutbah",
+      "iqamah": "Iqamah",
+      "prayer_start": "Prayer starts",
+      "notHeld": "Not held here",
+      "notConfirmed": "Not confirmed",
+      "afterMidnight": "After midnight, following the evening of {date}",
+      "clocksChange": "The clocks change today. Times are shown as the mosque’s clocks read them.",
+      "none": "No time given"
+    },
+    "next": {
+      "title": "Next congregation",
+      "tomorrow": "Tomorrow",
+      "minutes": "{minutes, plural, =0 {Starting now} one {In 1 minute} other {In # minutes}}",
+      "hours": "In {hours} h {minutes} min",
+      "unconfirmed": "{prayer} comes before this, and its time is not confirmed. Ask the mosque.",
+      "tomorrowNotApproved": "No more congregations are listed today. The mosque has not approved tomorrow yet.",
+      "tomorrowUnknown": "No more congregations are listed today. Tomorrow has not been checked yet.",
+      "nothing": "No congregation is listed for today or tomorrow."
+    },
+    "status": {
+      "current": "Current. Checked at {time}.",
+      "stale": "Last checked at {time}, {date}. These times may have changed.",
+      "offline": "Not connected",
+      "waiting": "Waiting for the timetable. Check the connection.",
+      "unverified_too_long": "These times have not been checked for six hours, so they are hidden.",
+      "clock_untrusted": "The clock on this device looks wrong, so the times are hidden. Correct its date and time.",
+      "midnight": "The day has ended, so its times are hidden.",
+      "source_expired": "The approved timetable has ended.",
+      "not_approved": "The mosque has not approved times for today.",
+      "withdrawn": "The mosque has withdrawn the times for today.",
+      "not_listed": "This mosque is not listed at the moment.",
+      "help": "Call the office on {phone} or read the notice board."
+    },
+    "today": {
+      "title": "Times for today",
+      "notices": "Notices",
+      "noNotices": "No notices today.",
+      "urgent": "Urgent",
+      "englishOnly": "In English. No reviewed translation yet.",
+      "revision": "Revision {revision}, approved {time}, {date}",
+      "sourceUntil": "Approved source ends {time}, {date}",
+      "print": "Print this day",
+      "display": "Open the hall screen",
+      "caption": "Prayer times at {name}"
+    },
+    "find": {
+      "title": "When is the next congregation near you?",
+      "field": "Mosque name, town or postcode district",
+      "hint": "For example Northtown or LS6. Only the first part of a postcode is used.",
+      "womensSpace": "Women’s space confirmed",
+      "stepFreeAccess": "Step-free access confirmed",
+      "submit": "Search",
+      "results": "{count, plural, =0 {No mosques match} one {1 mosque} other {# mosques}}",
+      "noResults": "Try a nearby town, a shorter name, or clear the two access choices.",
+      "clear": "Clear the search",
+      "more": "Show more mosques",
+      "refresh": "Times last checked at {time}.",
+      "old": "These times are more than a minute old. Reload to check them again."
+    },
+    "facility": {
+      "womensSpace": "Women’s space",
+      "familySpace": "Family space",
+      "stepFreeAccess": "Step-free access",
+      "accessibleWashroom": "Accessible washroom",
+      "parking": "Parking",
+      "wudu": "Wudu area",
+      "yes": "Yes",
+      "no": "No",
+      "unknown": "Not confirmed"
+    },
+    "visit": {
+      "title": "Visit",
+      "facilities": "Facilities",
+      "unknownHelp": "“Not confirmed” means nobody at the mosque has checked. Call before you travel if it matters.",
+      "mainEntrance": "Main entrance",
+      "womensEntrance": "Women’s entrance",
+      "stepFreeRoute": "Step-free route",
+      "parking": "Parking",
+      "firstVisit": "First visit",
+      "none": "The mosque has not added directions yet. Call the office on {phone}."
+    },
+    "events": {
+      "title": "Events and notices",
+      "none": "Nothing is listed at the moment. Call the office on {phone} to ask what is planned.",
+      "until": "Until {time}, {date}"
+    },
+    "contact": {
+      "title": "Contact",
+      "office": "Office",
+      "urgent": "Urgent, including a funeral (janazah)",
+      "address": "Address",
+      "map": "Open in a map",
+      "operator": "Run by {name}"
+    },
+    "saved": {
+      "title": "Saved on this device",
+      "save": "Save on this device",
+      "saved": "Saved. It opens without a connection.",
+      "remove": "Remove from this device",
+      "clear": "Remove all saved mosques",
+      "none": "No mosque is saved on this device.",
+      "choose": "Choose a mosque to see this page.",
+      "private": "Saved mosques stay on this device. Nothing is sent.",
+      "listOnly": "Saved in your list. This browser cannot open it without a connection."
+    },
+    "offline": {
+      "title": "You are not connected",
+      "help": "Saved mosques still open. Anything else needs a connection."
+    },
+    "print": {
+      "button": "Print",
+      "printed": "Printed {time}, {date}",
+      "replace": "Remove this sheet when a newer revision is published. Check {url}",
+      "empty": "No approved times for this day, so there is nothing to print."
+    },
+    "display": {
+      "title": "Hall screen",
+      "now": "Now"
+    }
+  }
+}

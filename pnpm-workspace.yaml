@@ -41,6 +41,8 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
   sharp: true
+  # Its prebuilt binary is enough; only a file watcher used while translating.
+  '@parcel/watcher': false
   # Optional native speed-ups pulled in by test containers; not needed.
   cpu-features: false
   protobufjs: false

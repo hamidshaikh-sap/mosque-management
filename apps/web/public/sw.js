@@ -1,0 +1,104 @@
+/**
+ * Keeps only what a visitor saved, or one hall screen. It is registered by those actions alone.
+ * Pages come from the network first. Times are never kept here: /v1 always goes to the server.
+ */
+const PAGES = 'pages-1';
+const ASSETS = 'assets-1';
+const ASSET_LIMIT = 200;
+const STATIC = '/_next/static/';
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(keep('/offline').then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys())
+        if (name !== PAGES && name !== ASSETS) await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  );
+});
+
+/** Fetch one page and the files it names, then keep them together. */
+async function keep(path) {
+  const response = await fetch(path, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+  if (!isPage(response)) throw new Error('Not a page');
+  const html = await response.clone().text();
+  await keepAssets(html.match(/\/_next\/static\/[^"'\\<>\s)]+/g) ?? []);
+  await (await caches.open(PAGES)).put(path, response);
+}
+async function keepAssets(urls) {
+  const cache = await caches.open(ASSETS);
+  await Promise.all(
+    [...new Set(urls)].map(async (url) => {
+      const { origin, pathname, href } = new URL(url, self.location.origin);
+      if (origin !== self.location.origin || !pathname.startsWith(STATIC)) return;
+      if (await cache.match(href)) return;
+      const response = await fetch(href);
+      if (response.ok) await cache.put(href, response);
+    }),
+  );
+  const keys = await cache.keys();
+  for (const key of keys.slice(0, Math.max(0, keys.length - ASSET_LIMIT))) await cache.delete(key);
+}
+const isPage = (response) =>
+  response.ok &&
+  !response.redirected &&
+  (response.headers.get('content-type') ?? '').startsWith('text/html');
+
+self.addEventListener('message', (event) => {
+  const { type, urls = [], assets = [], slug } = event.data ?? {};
+  const work = async () => {
+    if (type === 'save') {
+      await keepAssets(assets);
+      for (const url of urls) if (/^\/m\/[a-z0-9-]+(\/[a-z]+)?$/.test(url)) await keep(url);
+    }
+    if (type === 'forget') {
+      const cache = await caches.open(PAGES);
+      for (const key of await cache.keys()) {
+        const { pathname } = new URL(key.url);
+        if (pathname === `/m/${slug}` || pathname.startsWith(`/m/${slug}/`))
+          await cache.delete(key);
+      }
+    }
+  };
+  event.waitUntil(
+    work().then(
+      () => event.ports[0]?.postMessage(true),
+      () => event.ports[0]?.postMessage(false),
+    ),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const { origin, pathname } = new URL(request.url);
+  if (request.method !== 'GET' || origin !== self.location.origin) return;
+  if (request.mode === 'navigate') event.respondWith(page(request));
+  else if (pathname.startsWith(STATIC)) event.respondWith(asset(request));
+});
+
+async function page(request) {
+  const { pathname, search } = new URL(request.url);
+  const cache = await caches.open(PAGES);
+  const kept = await cache.match(pathname);
+  try {
+    // A weak signal should not leave a saved page blank for long.
+    const response = await fetch(request, { signal: AbortSignal.timeout(kept ? 5000 : 30000) });
+    if (kept && response.status >= 500) return kept;
+    if (kept && isPage(response) && /^(\?lang=[a-z]+)?$/.test(search))
+      await cache.put(pathname, response.clone());
+    return response;
+  } catch {
+    return kept ?? (await cache.match('/offline')) ?? Response.error();
+  }
+}
+async function asset(request) {
+  const cache = await caches.open(ASSETS);
+  const kept = await cache.match(request.url);
+  if (kept) return kept;
+  const response = await fetch(request);
+  if (response.ok) await cache.put(request.url, response.clone());
+  return response;
+}

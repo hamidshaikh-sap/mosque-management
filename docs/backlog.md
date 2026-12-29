@@ -31,7 +31,7 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | B07  | CSV import with gaps, duplicates and clock changes reported | No time is invented; every problem names its line | Built |
 | B08  | Immutable drafts with an exact difference                   | Editing a submitted draft is impossible           | Built |
 | B09  | Two-person publication with `If-Match` and idempotency      | Two simultaneous approvals give one winner        | Built |
-| B10  | Corrections and withdrawal                                  | Withdrawn days clear from connected screens       | Open  |
+| B10  | Corrections and withdrawal                                  | Withdrawn days clear from connected screens       | Built |
 | N05  | Independent schedules for each site                         | Publishing at one site changes nothing at another | Built |
 | N06  | Network view of publication health without site records     | Support sees status, never drafts                 | Built |
 
@@ -39,12 +39,12 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 
 | Item | What it is                                                  | Check that proves it                           | State |
 | ---- | ----------------------------------------------------------- | ---------------------------------------------- | ----- |
-| B11  | Public Today page with the next congregation                | At 14:00 on the example Friday it shows 14:45  | Open  |
-| B12  | Hall display and offline rules                              | Times hide on schedule with the network off    | Open  |
-| B13  | Dated print sheet                                           | Site, date, revision and expiry on every sheet | Open  |
-| B14  | Notices with translation review and validity                | Expired and unreviewed text never shows        | Open  |
-| N07  | Directory search by name, town and postcode district        | Unknown facilities say "not confirmed"         | Open  |
-| N08  | English, Arabic, Urdu and Bengali with right-to-left layout | Accessibility checks pass in both directions   | Open  |
+| B11  | Public Today page with the next congregation                | At 14:00 on the example Friday it shows 14:45  | Built |
+| B12  | Hall display and offline rules                              | Times hide on schedule with the network off    | Built |
+| B13  | Dated print sheet                                           | Site, date, revision and expiry on every sheet | Built |
+| B14  | Notices with translation review and validity                | Expired and unreviewed text never shows        | Built |
+| N07  | Directory search by name, town and postcode district        | Unknown facilities say "not confirmed"         | Built |
+| N08  | English, Arabic, Urdu and Bengali with right-to-left layout | Accessibility checks pass in both directions   | Built |
 
 ## Pilot: weeks 21–25
 

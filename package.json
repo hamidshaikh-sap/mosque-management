@@ -19,12 +19,13 @@
     "db:bootstrap": "pnpm --filter @mosque/db bootstrap",
     "check": "tsc -b && pnpm run --no-bail \"/^check:.*/\"",
     "check:format": "prettier --check . --log-level warn",
-    "check:types": "tsc -p tsconfig.lint.json",
+    "check:types": "tsc -p tsconfig.lint.json && pnpm --filter @mosque/web types",
     "check:lint": "eslint . --max-warnings 0",
     "check:boundaries": "depcruise packages apps --config .dependency-cruiser.cjs",
     "check:contract": "pnpm --filter @mosque/contracts check",
     "check:migrations": "pnpm --filter @mosque/db drift",
-    "check:tests": "pnpm -r test"
+    "check:tests": "pnpm -r test",
+    "test:e2e": "pnpm --filter @mosque/web build && pnpm --filter @mosque/tests e2e"
   },
   "devDependencies": {
     "@types/node": "catalog:",

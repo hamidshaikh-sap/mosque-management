@@ -1,0 +1,16 @@
+{
+  "name": "@mosque/tests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@mosque/api": "workspace:*",
+    "@mosque/db": "workspace:*",
+    "@mosque/domain": "workspace:*",
+    "@playwright/test": "1.66.1"
+  }
+}
