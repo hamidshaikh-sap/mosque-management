@@ -299,3 +299,37 @@ export function careWaiting(kind: keyof typeof CARE, site: string, link: string)
     ),
   };
 }
+
+const MONEY = {
+  check: [
+    'Something needs your approval',
+    'A colleague prepared something for you to check.',
+    'Check it here',
+    'you check what a colleague prepared',
+  ],
+  explain: [
+    'Something needs an explanation',
+    'The system could not finish something by itself.',
+    'See what it is here',
+    'you keep the records',
+  ],
+} as const;
+/** A lock screen must not say that somebody looks after money. */
+export function moneyWaiting(kind: keyof typeof MONEY, site: string, link: string): Message {
+  const [subject, first, next, role] = MONEY[kind];
+  return {
+    subject,
+    text: signed(
+      [
+        first,
+        '',
+        `Mosque: ${site}`,
+        '',
+        `${next}: ${link}`,
+        '',
+        'We never ask for a password, a card or a payment by email.',
+      ],
+      `You get this because ${role} at this mosque.`,
+    ),
+  };
+}

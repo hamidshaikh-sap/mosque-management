@@ -34,7 +34,7 @@ export type Labels = Partial<
   Record<'method' | 'route' | 'status' | 'door' | 'outcome' | 'queue' | 'topic', string | number>
 >;
 export type Timed = 'http.server.request.duration' | 'db.transaction.duration' | 'job.duration';
-export type Counted = 'message.settled' | 'timetable.gap';
+export type Counted = 'message.settled' | 'timetable.gap' | 'money.settled';
 export type Gauged = 'event.oldest_waiting';
 
 export interface TelemetryParts {

@@ -3,12 +3,15 @@ import type { AddressInfo } from 'node:net';
 import {
   AccessError,
   ROUNDS,
+  ruleOf,
   WorkerDatabase,
   type EventTx,
   type JobTx,
   type Module,
 } from '@mosque/db';
+import { Payments, PaymentsUnavailable } from '@mosque/payments';
 import { Telemetry } from '@mosque/telemetry';
+import { SIGNED_WAIT_DAYS } from '@mosque/domain';
 import { sql } from 'drizzle-orm';
 import { fromDrizzle, PgBoss } from 'pg-boss';
 import type { Logger } from 'pino';
@@ -26,6 +29,7 @@ import { communityRound, shiftGap } from './community.js';
 import type { Config } from './config.js';
 import { deliver, TryAgain, type Door, type Plan, type Tally } from './deliver.js';
 import type { Mailer } from './mail.js';
+import { Money, moneyToCheck, moneyToExplain } from './money.js';
 import type { Pusher } from './push.js';
 import { draftRejected, draftSubmitted, timetableRunningOut } from './timetable.js';
 
@@ -51,7 +55,11 @@ const CHECKS: { find: Check; services: Module[] }[] = [
   { find: reviewsOverdue, services: ['care'] },
   { find: nobodyArranges, services: ['care'] },
   { find: nobodyReviews, services: ['care'] },
+  { find: moneyToCheck, services: ['finance'] },
+  { find: moneyToExplain, services: ['finance'] },
 ];
+/** Money moves while giving is off or a mosque is suspended, so these use a door of their own. */
+const MONEY_TOPICS = ['money.arrived', 'money.changed'];
 
 const RELAY_EVERY_MS = 1000;
 const RELAY_BATCH = 100;
@@ -71,6 +79,7 @@ export interface WorkerParts {
 export class Worker {
   readonly database: WorkerDatabase;
   readonly boss: PgBoss;
+  readonly money: Money;
   private readonly server: Server;
   private readonly telemetry: Telemetry;
   private stopping = false;
@@ -90,6 +99,24 @@ export class Worker {
       url,
       onError: (e) => log.warn({ error: e.name }, 'database connection lost'),
       ...(parts.now ? { now: parts.now } : {}),
+    });
+    this.money = new Money({
+      database: this.database,
+      payments: new Payments(config),
+      now: parts.now ?? (() => new Date()),
+      settled: (outcome) => this.telemetry.count('money.settled', { outcome }),
+      trouble: ({ mosqueId }, what, error) =>
+        log.error(
+          {
+            mosqueId,
+            what,
+            error: nameOf(error),
+            ...(error instanceof PaymentsUnavailable
+              ? { code: error.code, providerRequest: error.requestId }
+              : { rule: ruleOf(error) }),
+          },
+          'money needs another try or a person',
+        ),
     });
     // The owner role creates the job tables when it migrates. This role only uses them.
     this.boss = new PgBoss({
@@ -124,6 +151,7 @@ export class Worker {
     await this.boss.schedule('maintenance', '17 * * * *', null, { tz: 'Europe/London' });
     await this.boss.work(ROUNDS, { pollingIntervalSeconds: 5 }, async () => {
       await this.run(ROUNDS, () => this.communityRounds());
+      await this.run(ROUNDS, () => this.moneyRounds());
     });
     await this.boss.schedule(ROUNDS, '* * * * *', null, { tz: 'Europe/London' });
     this.looping = this.loop();
@@ -179,7 +207,7 @@ export class Worker {
   relay(): Promise<number> {
     return this.database.relay(RELAY_BATCH, async (db, events) => {
       const jobs = events
-        .filter((e) => HANDLERS[e.topic])
+        .filter((e) => HANDLERS[e.topic] ?? MONEY_TOPICS.includes(e.topic))
         // The job takes the event's own number, so one event can never become two jobs.
         .map((e) => ({ id: e.id, data: { event: e.id } }));
       if (jobs.length > 0) await this.boss.insert('site-event', jobs, { db: fromDrizzle(db, sql) });
@@ -191,6 +219,8 @@ export class Worker {
     const job = Job.safeParse(data);
     if (!job.success) return { skipped: 'not_a_job' };
     const id = job.data.event;
+    const at = await this.database.eventSite(id);
+    if (at && MONEY_TOPICS.includes(at.topic)) return this.moneyAt(at);
     const plan = await this.database.withEvent(id, async (tx) => {
       const handler = HANDLERS[tx.event.topic];
       return handler ? handler(tx, this.parts.config.STAFF_ORIGIN) : null;
@@ -208,8 +238,9 @@ export class Worker {
   /** Hourly: clear old records, then look for what is late or about to run out. */
   async round(): Promise<unknown> {
     const removed = await this.database.cleanUp();
+    const money = await this.catchUp();
     let waiting = 0;
-    let failed = 0;
+    let failed = money.failed;
     for (const { find, services } of CHECKS)
       for (const site of await this.database.sites(...services)) {
         try {
@@ -229,7 +260,7 @@ export class Worker {
         }
       }
     if (waiting > 0) throw new TryAgain(waiting);
-    return { removed, failed };
+    return { removed, failed, foundPayments: money.found };
   }
 
   /** Every minute: free places go to the next person, and messages that are due go out. */
@@ -258,6 +289,52 @@ export class Worker {
       }
     }
     return total;
+  }
+
+  /** Every minute: what waits in the book, and payment pages that should not be open. */
+  async moneyRounds(): Promise<Record<string, number>> {
+    const total: Record<string, number> = {};
+    const sites = await this.database.moneySites();
+    for (const mosqueId of new Set(sites.map((s) => s.mosqueId))) {
+      const site = sites.find((s) => s.mosqueId === mosqueId);
+      if (!site || this.stopping) break;
+      try {
+        for (const [k, n] of Object.entries(await this.moneyAt(site)))
+          total[k] = (total[k] ?? 0) + n;
+      } catch (error) {
+        total.failed = (total.failed ?? 0) + 1;
+        this.parts.log.error({ mosqueId, error: nameOf(error) }, 'money round failed');
+      }
+    }
+    return total;
+  }
+  private async moneyAt(site: { orgId: string; mosqueId: string }) {
+    const open = await this.database.sites('finance');
+    const isOn = open.some((s) => s.mosqueId === site.mosqueId);
+    const closed = await this.money.closePages(site, isOn);
+    return { ...(await this.money.post(site)), ...(closed ? { closed } : {}) };
+  }
+
+  /**
+   * Ask the payment company for the messages of the last days, in case one never arrived. Once a
+   * day it looks back as far as the company allows, which also fills the gap after a restore.
+   */
+  private async catchUp(): Promise<{ found: number; failed: number }> {
+    const now = this.parts.now?.() ?? new Date();
+    const days = now.getUTCHours() === 3 ? 29 : SIGNED_WAIT_DAYS;
+    let found = 0;
+    let failed = 0;
+    for (const site of await this.database.moneySites())
+      try {
+        found += await this.money.catchUp(site, days);
+      } catch (error) {
+        failed += 1;
+        this.parts.log.error(
+          { mosqueId: site.mosqueId, error: nameOf(error) },
+          'could not ask the payment company',
+        );
+      }
+    return { found, failed };
   }
 
   private async run(queue: string, work: () => Promise<unknown>): Promise<void> {
