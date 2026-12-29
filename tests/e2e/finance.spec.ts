@@ -386,7 +386,8 @@ test('from an empty book to a bank statement that two people agree to', async ({
   await expect(button(treasurer, 'Take it back')).toBeVisible();
   await reviewer.reload();
   // What nobody matched comes first, with who explained it.
-  const gap = 'Explained, but not matched: 1 line of the bank (£1.00) and 1 entry of the book';
+  const gap =
+    'Explained, but not matched: 1 line of the bank (£1.00 in, £0.00 out) and 1 entry of the book (£0.00 in, £10.00 out).';
   await expect(says(reviewer, gap)).toBeVisible();
   await expect(says(reviewer, 'the bank has £24.50, and the book has £13.50')).toBeVisible();
   await expect(button(reviewer, 'Explained (1)')).toHaveAttribute('aria-pressed', 'true');
