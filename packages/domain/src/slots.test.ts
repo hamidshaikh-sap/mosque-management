@@ -195,3 +195,9 @@ it('puts an Isha after midnight on its real civil day, linked to the evening bef
 it('uses the Friday from the example, which really is a Friday', () => {
   expect(new Date(`${FRIDAY}T12:00:00Z`).getUTCDay()).toBe(5);
 });
+
+it('tells the reviewer when a Friday lists no Jumu’ah', () => {
+  const codes = (date: string) => checkDay(ordinaryInput(date)).issues.map((i) => i.code);
+  expect(codes('2027-07-09')).toEqual(['friday_without_jumuah']);
+  expect(codes('2027-07-10')).toEqual([]);
+});

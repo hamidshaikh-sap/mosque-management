@@ -1,6 +1,7 @@
 import type pg from 'pg';
-import type { Role } from '@mosque/domain';
+import type { DayInput, Role } from '@mosque/domain';
 import { ROLES } from '@mosque/domain';
+import { mustResolve } from '@mosque/domain/testing';
 import { sha256 } from './scoped-tx.js';
 
 /**
@@ -101,14 +102,12 @@ export async function insertNetwork(
         listed ? 'listed' : 'pending',
       ],
     );
-    if (listed) {
-      await db.query(
-        `insert into pub.site (mosque_id, org_id, slug, name, operator_name, locality, outward, address, phone, zone, languages, facilities, visit, updated_at)
-         select m.id, m.org_id, m.slug, m.name, o.name, m.locality, m.outward, m.address, m.phone, m.zone, m.languages, m.facilities, m.visit, now()
-         from registry.mosque m join registry.organisation o on o.id = m.org_id where m.id = $1`,
-        [s.id],
-      );
-    }
+    await db.query(
+      `insert into pub.site (mosque_id, org_id, slug, name, operator_name, locality, outward, address, phone, zone, languages, facilities, visit, visible, updated_at)
+       select m.id, m.org_id, m.slug, m.name, o.name, m.locality, m.outward, m.address, m.phone, m.zone, m.languages, m.facilities, m.visit, $2, now()
+       from registry.mosque m join registry.organisation o on o.id = m.org_id where m.id = $1`,
+      [s.id, listed],
+    );
   }
 }
 
@@ -171,3 +170,78 @@ export const siteOf = (key: 'a1' | 'a2' | 'b1') => ({
   mosqueId: IDS[key],
   orgId: key === 'b1' ? IDS.orgB : IDS.orgA,
 });
+
+/**
+ * Put a day live the way publication does: draft, revision, slots, head and projection.
+ * `day` null withdraws it. Returns the new revision.
+ */
+export async function insertPublishedDay(
+  db: pg.Pool | pg.Client,
+  site: 'a1' | 'a2' | 'b1',
+  input: DayInput | { withdraw: string },
+  people: { author: string; approver: string },
+  options: { at?: Date; source?: string; sourceExpiresAt?: Date | null } = {},
+): Promise<number> {
+  const { orgId, mosqueId } = siteOf(site);
+  const at = options.at ?? new Date();
+  const day = 'withdraw' in input ? null : mustResolve(input);
+  const date = 'withdraw' in input ? input.withdraw : input.date;
+  const action = day ? 'publish' : 'withdraw';
+  const source = day ? (options.source ?? 'Fictional timetable for testing') : null;
+  const expires = options.sourceExpiresAt ?? null;
+  const { rows } = await db.query<{ revision: number }>(
+    `with head as (
+       insert into worship.day_head (org_id, mosque_id, local_date, revision, status)
+       values ($1,$2,$3,1,$4)
+       on conflict (mosque_id, local_date) do update set revision = day_head.revision + 1, status = excluded.status
+       returning revision),
+     d as (
+       insert into worship.draft (org_id, mosque_id, local_date, action, status, author_id, base_revision, day, issues, source_reference, source_expires_at, note, decided_by, decided_at, created_at)
+       select $1,$2,$3,$5,'published',$6,revision - 1,$7,'[]',$8,$9,'Fixture',$10,$11,$11 from head
+       returning id)
+     insert into worship.day_revision (org_id, mosque_id, local_date, revision, action, draft_id, day, source_reference, source_expires_at, note, author_id, approver_id, published_at)
+     select $1,$2,$3,head.revision,$5,d.id,$7,$8,$9,'Fixture',$6,$10,$11 from head, d
+     returning revision`,
+    [
+      orgId,
+      mosqueId,
+      date,
+      day ? 'live' : 'withdrawn',
+      action,
+      people.author,
+      day,
+      source,
+      expires,
+      people.approver,
+      at,
+    ],
+  );
+  const revision = rows[0]?.revision;
+  if (!revision) throw new Error('day was not published');
+  for (const s of day?.slots ?? []) {
+    await db.query(
+      `insert into worship.slot (org_id, mosque_id, local_date, revision, kind, seq, adhan_at, khutbah_at, congregation_at, venue)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [
+        orgId,
+        mosqueId,
+        date,
+        revision,
+        s.kind,
+        s.seq,
+        s.adhan?.instant,
+        s.khutbah?.instant,
+        s.congregation?.instant,
+        s.venue,
+      ],
+    );
+  }
+  await db.query(
+    `insert into pub.day (org_id, mosque_id, local_date, revision, day, source_expires_at, published_at)
+     values ($1,$2,$3,$4,$5,$6,$7)
+     on conflict (mosque_id, local_date) do update set revision = excluded.revision, day = excluded.day,
+       source_expires_at = excluded.source_expires_at, published_at = excluded.published_at`,
+    [orgId, mosqueId, date, revision, day, expires, at],
+  );
+  return revision;
+}

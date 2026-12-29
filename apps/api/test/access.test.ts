@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { allRoutes, type Route } from '@mosque/contracts';
 import { ROLES, type Role } from '@mosque/domain';
-import { fridayInput } from '../../../packages/domain/src/testing.js';
+import { fridayInput } from '@mosque/domain/testing';
 import { csrfToken } from '../src/http/session.js';
 import { IDS, startHarness, type Harness } from './harness.js';
 

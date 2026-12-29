@@ -79,6 +79,7 @@ export type DayIssueCode =
   | 'duplicate_slot'
   | 'sequence_gap'
   | 'jumuah_not_friday'
+  | 'friday_without_jumuah'
   | 'occasion_required'
   | 'adhan_not_used'
   | 'times_on_unheld_slot'
@@ -228,6 +229,9 @@ export function checkDay(input: DayInput): DayCheck {
     }
   }
   checkOrderAcross(slots, sunrise, add);
+  if (isFriday(input.date) && !slots.some((s) => s.kind === 'jumuah')) {
+    add('warning', 'friday_without_jumuah', 'jumuah', 'This Friday lists no Jumu’ah session.');
+  }
 
   slots.sort((a, b) => slotOrder(a) - slotOrder(b));
   const day: ResolvedDay = {

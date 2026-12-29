@@ -168,6 +168,14 @@ export const Operator = z
         slug: Slug,
         locality: z.string(),
         status: z.enum(['pending', 'listed', 'suspended']),
+        timetable: z
+          .strictObject({
+            today: z.enum(['approved', 'withdrawn', 'missing']),
+            approvedThrough: LocalDate.nullable().meta({
+              description: 'Last date of the unbroken run of approved days that starts today.',
+            }),
+          })
+          .meta({ id: 'TimetableHealth' }),
       }),
     ),
   })

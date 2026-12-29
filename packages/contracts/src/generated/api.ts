@@ -1883,7 +1883,17 @@ export interface components {
                 locality: string;
                 /** @enum {string} */
                 status: "pending" | "listed" | "suspended";
+                timetable: components["schemas"]["TimetableHealth"];
             }[];
+        };
+        TimetableHealth: {
+            /** @enum {string} */
+            today: "approved" | "withdrawn" | "missing";
+            /**
+             * Format: date
+             * @description Last date of the unbroken run of approved days that starts today.
+             */
+            approvedThrough: string | null;
         };
         OperatorInput: {
             name: string;

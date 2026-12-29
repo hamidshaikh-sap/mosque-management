@@ -29,6 +29,27 @@
       "when": 1798520698656,
       "tag": "0003_site_visibility_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798521228078,
+      "tag": "0004_name_search",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798521228779,
+      "tag": "0005_worship",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798521229414,
+      "tag": "0006_worship_rules",
+      "breakpoints": true
     }
   ]
 }

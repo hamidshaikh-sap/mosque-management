@@ -23,6 +23,8 @@ import { OidcProvider } from './identity/oidc.js';
 import { NetworkService } from './registry/network.service.js';
 import { RegistryController } from './registry/registry.controller.js';
 import { SiteService } from './registry/site.service.js';
+import { WorshipController } from './worship/worship.controller.js';
+import { WorshipService } from './worship/worship.service.js';
 
 @Module({})
 export class AppModule implements OnApplicationShutdown {
@@ -33,7 +35,7 @@ export class AppModule implements OnApplicationShutdown {
   static with(config: Config, database: Database): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, IdentityController, RegistryController],
+      controllers: [HealthController, IdentityController, RegistryController, WorshipController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: Database, useValue: database },
@@ -41,6 +43,7 @@ export class AppModule implements OnApplicationShutdown {
         IdentityService,
         NetworkService,
         SiteService,
+        WorshipService,
       ],
     };
   }

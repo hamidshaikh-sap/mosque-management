@@ -370,3 +370,28 @@ describe('history and retries', () => {
     ).toBe(0);
   });
 });
+
+describe('name search', () => {
+  it.each([
+    ['Al-Noor', 'al noor'],
+    ['Masjid al-Mithāl', 'Masjid Al Mithal'],
+    ['مدرسة', 'مدرسه'],
+    ['مؤمن', 'مومن'],
+    ['أحمد', 'احمد'],
+    ['مُصَلَّى', 'مصلي'],
+    ['ʿUmar', "'Umar"],
+    ['ابوبکر', 'أبو بكر'],
+  ])('treats %s and %s as one name', async (a, b) => {
+    const { rows } = await t.admin.query<{ same: boolean }>(
+      'select app.search_text($1) = app.search_text($2) as same',
+      [a, b],
+    );
+    expect(rows[0]?.same).toBe(true);
+  });
+  it('keeps different names apart', async () => {
+    const { rows } = await t.admin.query<{ same: boolean }>(
+      "select app.search_text('نور') = app.search_text('بدر') as same",
+    );
+    expect(rows[0]?.same).toBe(false);
+  });
+});

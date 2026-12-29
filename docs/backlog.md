@@ -22,18 +22,18 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | B06  | Sessions: host-only cookie, CSRF, idle and absolute limits, sign-out | A signed-out cookie fails on the next request       | Built |
 | N02  | Operator registry: verify, list, suspend and restore                 | A suspended operator cannot publish or send         | Built |
 | N03  | Grants by site, role and expiry, with invitations and audit          | A revoked grant fails on the next request           | Built |
-| N04  | Isolation proof across sites, operators, jobs and pooled connections | Every cross-site read, write and job fails          | Open  |
+| N04  | Isolation proof across sites, operators, jobs and pooled connections | Every cross-site read, write and job fails          | Built |
 
 ## Pilot: weeks 9–14
 
 | Item | What it is                                                  | Check that proves it                              | State |
 | ---- | ----------------------------------------------------------- | ------------------------------------------------- | ----- |
-| B07  | CSV import with gaps, duplicates and clock changes reported | No time is invented; every problem names its line | Open  |
-| B08  | Immutable drafts with an exact difference                   | Editing a submitted draft is impossible           | Open  |
-| B09  | Two-person publication with `If-Match` and idempotency      | Two simultaneous approvals give one winner        | Open  |
-| B10  | Corrections and withdrawal                                  | Withdrawn days clear from connected screens       | Open  |
-| N05  | Independent schedules for each site                         | Publishing at one site changes nothing at another | Open  |
-| N06  | Network view of publication health without site records     | Support sees status, never drafts                 | Open  |
+| B07  | CSV import with gaps, duplicates and clock changes reported | No time is invented; every problem names its line | Built |
+| B08  | Immutable drafts with an exact difference                   | Editing a submitted draft is impossible           | Built |
+| B09  | Two-person publication with `If-Match` and idempotency      | Two simultaneous approvals give one winner        | Built |
+| B10  | Corrections and withdrawal                                  | Withdrawn days clear from connected screens       | Built |
+| N05  | Independent schedules for each site                         | Publishing at one site changes nothing at another | Built |
+| N06  | Network view of publication health without site records     | Support sees status, never drafts                 | Built |
 
 ## Pilot: weeks 15–20
 

@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { OperatorInput, SiteInput } from '@mosque/contracts';
 import { Database, type Credential, type Tx } from '@mosque/db';
 import { mosque, organisation } from '@mosque/db/schema/registry';
-import { site } from '@mosque/db/schema/pub';
+import { day, site } from '@mosque/db/schema/pub';
+import { addDays, localDateAt } from '@mosque/domain';
 import { ApiProblem, notFound } from '../http/problem.js';
 import { uniqueAs } from './shared.js';
 
@@ -23,9 +24,20 @@ export class NetworkService {
   constructor(private readonly database: Database) {}
 
   list(credential: Credential) {
-    return this.database.withNetwork(credential, 'registry:status', async ({ db }) => {
+    return this.database.withNetwork(credential, 'registry:status', async (tx) => {
+      const { db } = tx;
       const orgs = await db.select().from(organisation).orderBy(asc(organisation.name));
       const sites = await db.select().from(mosque).orderBy(asc(mosque.name));
+      const today = localDateAt(tx.now.getTime());
+      const days = await db
+        .select({
+          id: day.mosqueId,
+          date: day.localDate,
+          withdrawn: sql<boolean>`${day.day} is null`,
+        })
+        .from(day)
+        .where(gte(day.localDate, today))
+        .orderBy(asc(day.localDate));
       return {
         items: orgs.map((o) => ({
           id: o.id,
@@ -44,6 +56,10 @@ export class NetworkService {
               slug: s.slug,
               locality: s.locality,
               status: s.status,
+              timetable: health(
+                days.filter((d) => d.id === s.id),
+                today,
+              ),
             })),
         })),
       };
@@ -91,7 +107,7 @@ export class NetworkService {
   createSite(credential: Credential, orgId: string, input: z.output<typeof SiteInput>) {
     return this.database.withNetwork(credential, 'registry:verify', async (tx) => {
       const [org] = await tx.db
-        .select({ id: organisation.id })
+        .select({ name: organisation.name })
         .from(organisation)
         .where(eq(organisation.id, orgId));
       if (!org) throw notFound('This operator');
@@ -102,11 +118,12 @@ export class NetworkService {
           tx.db
             .insert(mosque)
             .values({ ...input, orgId, facilities: UNKNOWN })
-            .returning({ id: mosque.id }),
+            .returning(),
       );
       if (!row) throw new Error('site was not created');
+      await projectSite(tx.db, row, org.name, tx.now);
       await tx.audit('site.created', row.id, { orgId });
-      return row;
+      return { id: row.id };
     });
   }
 
@@ -132,7 +149,6 @@ export class NetworkService {
           'Verify the operator before listing its mosque.',
         );
       await tx.db.update(mosque).set({ status }).where(eq(mosque.id, mosqueId));
-      if (status === 'listed') await publishSite(tx.db, { ...row.m, status }, row.org.name, tx.now);
       await showOrHide(tx.db, eq(mosque.id, mosqueId));
       await tx.audit(`site.${status}`, mosqueId, { orgId: row.m.orgId, note });
       return { ok: true as const };
@@ -140,8 +156,8 @@ export class NetworkService {
   }
 }
 
-/** Copy what visitors may see. Later profile edits go through the site's own scope. */
-export async function publishSite(
+/** Copy what visitors may see. A new row stays hidden until the site is listed. */
+export async function projectSite(
   db: Tx,
   m: typeof mosque.$inferSelect,
   operatorName: string,
@@ -163,7 +179,7 @@ export async function publishSite(
   };
   await db
     .insert(site)
-    .values({ mosqueId: m.id, orgId: m.orgId, ...shown })
+    .values({ mosqueId: m.id, orgId: m.orgId, visible: false, ...shown })
     .onConflictDoUpdate({ target: site.mosqueId, set: shown });
 }
 
@@ -180,4 +196,19 @@ async function showOrHide(db: Tx, which: ReturnType<typeof eq>) {
       .set({ visible: r.site === 'listed' && r.org === 'verified' })
       .where(eq(site.mosqueId, r.id));
   }
+}
+
+/** How far ahead visitors can rely on this site. Dates and status only; no times. */
+export function health(days: { date: string; withdrawn: boolean }[], today: string) {
+  const first = days.find((d) => d.date === today);
+  let next = today;
+  for (const d of days) if (d.date === next && !d.withdrawn) next = addDays(next, 1);
+  return {
+    today: !first
+      ? ('missing' as const)
+      : first.withdrawn
+        ? ('withdrawn' as const)
+        : ('approved' as const),
+    approvedThrough: next === today ? null : addDays(next, -1),
+  };
 }

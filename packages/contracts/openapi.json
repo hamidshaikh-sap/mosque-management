@@ -820,6 +820,9 @@
                     "listed",
                     "suspended"
                   ]
+                },
+                "timetable": {
+                  "$ref": "#/components/schemas/TimetableHealth"
                 }
               },
               "required": [
@@ -827,7 +830,8 @@
                 "name",
                 "slug",
                 "locality",
-                "status"
+                "status",
+                "timetable"
               ],
               "additionalProperties": false
             }
@@ -843,6 +847,33 @@
           "status",
           "verifiedAt",
           "sites"
+        ],
+        "additionalProperties": false
+      },
+      "TimetableHealth": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "withdrawn",
+              "missing"
+            ]
+          },
+          "approvedThrough": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Last date of the unbroken run of approved days that starts today."
+          }
+        },
+        "required": [
+          "today",
+          "approvedThrough"
         ],
         "additionalProperties": false
       },

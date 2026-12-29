@@ -61,7 +61,7 @@ export interface SiteTx {
   audit(action: string, subject: string, detail?: Record<string, unknown>): Promise<void>;
   /** Queue work that must happen if, and only if, this transaction commits. */
   emit(event: OutboxEvent): Promise<void>;
-  /** Check the grant again and hold it, after waiting on a lock. */
+  /** Check the grant and the site again, and hold the grant, after waiting on a lock. */
   recheck(permission: Permission): Promise<void>;
 }
 
@@ -320,6 +320,7 @@ export class Database {
           this.now().getTime(),
         );
         if (!allowed) throw new AccessError('forbidden');
+        await requireOpenSite(db, mosqueId, false);
       },
     };
   }

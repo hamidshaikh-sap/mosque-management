@@ -18,11 +18,10 @@ import {
   roleGrant,
 } from '@mosque/db/schema/registry';
 import { audit } from '@mosque/db/schema/ops';
-import { site } from '@mosque/db/schema/pub';
 import { ROLES, type Role } from '@mosque/domain';
 import { CONFIG, type Config } from '../config.js';
 import { ApiProblem, notFound } from '../http/problem.js';
-import { publishSite } from './network.service.js';
+import { projectSite } from './network.service.js';
 import { decodeCursor, pageOf, UUID } from './shared.js';
 
 type Invite = z.output<typeof InvitationInput>;
@@ -53,11 +52,7 @@ export class SiteService {
         .select({ name: organisation.name })
         .from(organisation)
         .where(eq(organisation.id, tx.orgId));
-      const [shown] = await tx.db
-        .select({ id: site.mosqueId })
-        .from(site)
-        .where(eq(site.mosqueId, mosqueId));
-      if (shown && org) await publishSite(tx.db, row, org.name, tx.now);
+      if (org) await projectSite(tx.db, row, org.name, tx.now);
       await tx.audit('site.profile_changed', mosqueId, { fields: Object.keys(changes) });
       return profile(row);
     });
