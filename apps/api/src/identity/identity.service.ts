@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, isNull, lte, sql } from 'drizzle-orm';
 import { Database, IDLE_MS, setContext, sha256, type Credential, type Tx } from '@mosque/db';
+import { audit } from '@mosque/db/schema/ops';
 import {
   invitation,
   loginAttempt,
@@ -27,7 +28,8 @@ const ATTEMPT_MS = 10 * 60_000;
 const ABSOLUTE_MS: Record<Host, number> = { staff: 12 * 3_600_000, public: 14 * 24 * 3_600_000 };
 const secret = () => randomBytes(32).toString('base64url');
 
-export type InvitationResult = 'accepted' | 'invalid' | 'other_email' | null;
+export type InvitationResult = 'accepted' | 'invalid' | 'other_email' | 'needs_mfa' | null;
+type Offer = typeof invitation.$inferSelect;
 
 @Injectable()
 export class IdentityService {
@@ -71,6 +73,7 @@ export class IdentityService {
     attemptId: string | undefined,
     search: string,
     previousToken: string | null,
+    requestId: string,
   ) {
     if (!attemptId) return null;
     const idHash = sha256(attemptId);
@@ -84,7 +87,7 @@ export class IdentityService {
       attempt,
       host === 'staff',
     );
-    const result = await this.open(host, who, attempt.invitationHash, previousToken);
+    const result = await this.open(host, who, attempt.invitationHash, previousToken, requestId);
     return result && { ...result, returnTo: attempt.returnTo };
   }
 
@@ -93,6 +96,7 @@ export class IdentityService {
     who: SignIn,
     invitationHash: string | null,
     previousToken: string | null,
+    requestId: string,
   ) {
     const now = this.database.now();
     return this.database.withLogin({ credential: `${who.issuer} ${who.subject}` }, async (db) => {
@@ -111,15 +115,19 @@ export class IdentityService {
         .returning();
       if (!row || row.disabledAt) return null;
       const token = secret();
-      await setContext(db, {
+      const login = {
         scope: 'login',
         credential: sha256(token),
         actorId: row.id,
         invitationHash,
-      });
-      const invited = invitationHash
-        ? await accept(db, invitationHash, row.id, who.email, now)
-        : null;
+      };
+      await setContext(db, login);
+      let invited: InvitationResult = null;
+      // Without a second factor the link stays unused, so it works after a full sign-in.
+      if (invitationHash && !who.mfa) invited = 'needs_mfa';
+      else if (invitationHash) {
+        invited = await accept(db, login, invitationHash, row.id, who.email, now, requestId);
+      }
       await db.insert(session).values({
         tokenHash: sha256(token),
         personId: row.id,
@@ -172,7 +180,9 @@ export class IdentityService {
         csrfToken: csrfToken(credential.token ?? ''),
         authenticatedAt: actor.authenticatedAt.toISOString(),
       };
-      if (credential.host !== 'staff') return { ...base, sites: [], operators: [], network: [] };
+      // Staff sites stay unnamed until the second factor is proved.
+      if (credential.host !== 'staff' || !actor.mfa)
+        return { ...base, sites: [], operators: [], network: [] };
       const may = (target: Target) =>
         (Object.keys(PERMISSIONS) as Permission[]).filter((p) =>
           isAllowed(grants, p, target, now.getTime()),
@@ -221,16 +231,24 @@ function distinct(grants: Grant[], key: (g: Grant) => string | null): Grant[] {
 export function safeReturnTo(value: string | undefined): string {
   if (!value || !/^\/(?![/\\])[^\\\u0000-\u001f]*$/.test(value)) return '/';
   const url = new URL(value, 'https://same.invalid');
-  return url.host === 'same.invalid' ? url.pathname + url.search : '/';
+  const path = url.pathname + url.search;
+  // "/.//host" is harmless until its dot is resolved, so check the resolved path as well.
+  return url.host === 'same.invalid' && !path.startsWith('//') ? path : '/';
 }
+
+/** Undoes the acceptance and nothing else: the sign-in itself still succeeds. */
+class OfferEnded extends Error {}
 
 async function accept(
   db: Tx,
+  login: Parameters<typeof setContext>[1],
   tokenHash: string,
   personId: string,
   email: string | null,
   now: Date,
+  requestId: string,
 ): Promise<InvitationResult> {
+  // Locked, so a cancellation or a second account waits. A used or cancelled link is not found.
   const [offer] = await db
     .select()
     .from(invitation)
@@ -238,45 +256,120 @@ async function accept(
     .for('update');
   if (
     !offer ||
-    offer.acceptedAt ||
     offer.expiresAt <= now ||
     offer.grantExpiresAt <= now ||
     offer.createdBy === personId
   )
     return 'invalid';
   if (!email || offer.email.toLowerCase() !== email) return 'other_email';
-  const [taken] = await db
-    .update(invitation)
-    .set({ acceptedAt: now, acceptedBy: personId })
+  // The audit rows belong to the place the role is for.
+  await setContext(db, {
+    ...login,
+    ...(offer.orgId ? { orgId: offer.orgId } : {}),
+    ...(offer.mosqueId ? { mosqueId: offer.mosqueId } : {}),
+  });
+  try {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(invitation)
+        .set({ acceptedAt: now, acceptedBy: personId })
+        .where(eq(invitation.id, offer.id));
+      // A renewal replaces the old grant, so one person never holds two for the same role.
+      const replaced = await tx
+        .update(roleGrant)
+        .set({ revokedAt: now, revokedBy: offer.createdBy })
+        .where(
+          and(
+            eq(roleGrant.personId, personId),
+            eq(roleGrant.role, offer.role),
+            sql`${roleGrant.orgId} is not distinct from ${offer.orgId}`,
+            sql`${roleGrant.mosqueId} is not distinct from ${offer.mosqueId}`,
+            isNull(roleGrant.revokedAt),
+          ),
+        )
+        .returning({ id: roleGrant.id });
+      await tx.insert(roleGrant).values({
+        personId,
+        level: offer.level,
+        orgId: offer.orgId,
+        mosqueId: offer.mosqueId,
+        role: offer.role as Role,
+        reason: offer.reason,
+        grantedBy: offer.createdBy,
+        grantedAt: now,
+        expiresAt: offer.grantExpiresAt,
+      });
+      // Read last: the new grant holds the site row, so a suspension in progress has finished.
+      if (!(await stillOffered(tx, offer, now))) throw new OfferEnded();
+      const row = {
+        orgId: offer.orgId,
+        mosqueId: offer.mosqueId,
+        actorId: personId,
+        requestId,
+        at: now,
+      };
+      await tx.insert(audit).values([
+        { ...row, action: 'invitation.accepted', subject: offer.id, detail: { role: offer.role } },
+        ...replaced.map(({ id }) => ({
+          ...row,
+          action: 'grant.replaced',
+          subject: id,
+          detail: { role: offer.role },
+        })),
+      ]);
+    });
+    return 'accepted';
+  } catch (error) {
+    if (error instanceof OfferEnded) return 'invalid';
+    throw error;
+  }
+}
+
+/** A link is only as good as its sender's access today, and works only where work is allowed. */
+async function stillOffered(db: Tx, offer: Offer, now: Date): Promise<boolean> {
+  const [sender] = await db
+    .select({ disabledAt: person.disabledAt })
+    .from(person)
+    .where(eq(person.id, offer.createdBy));
+  if (!sender || sender.disabledAt) return false;
+  if (offer.orgId) {
+    const [org] = await db
+      .select({ status: organisation.status })
+      .from(organisation)
+      .where(eq(organisation.id, offer.orgId));
+    if (!org || org.status === 'suspended') return false;
+  }
+  if (offer.mosqueId) {
+    const [site] = await db
+      .select({ status: mosque.status })
+      .from(mosque)
+      .where(eq(mosque.id, offer.mosqueId));
+    if (!site || site.status === 'suspended') return false;
+  }
+  // Access given back after a removal must not revive links sent before it.
+  const held = await db
+    .select()
+    .from(roleGrant)
     .where(
       and(
-        eq(invitation.id, offer.id),
-        isNull(invitation.acceptedAt),
-        gt(invitation.expiresAt, now),
+        eq(roleGrant.personId, offer.createdBy),
+        isNull(roleGrant.revokedAt),
+        lte(roleGrant.grantedAt, offer.createdAt),
       ),
-    )
-    .returning({ id: invitation.id });
-  if (!taken) return 'invalid';
-  const same = and(
-    eq(roleGrant.personId, personId),
-    eq(roleGrant.role, offer.role),
-    sql`${roleGrant.orgId} is not distinct from ${offer.orgId}`,
-    sql`${roleGrant.mosqueId} is not distinct from ${offer.mosqueId}`,
-    isNull(roleGrant.revokedAt),
-    ne(roleGrant.personId, offer.createdBy),
-  );
-  // A renewal replaces the old grant, so one person never holds two for the same role.
-  await db.update(roleGrant).set({ revokedAt: now, revokedBy: offer.createdBy }).where(same);
-  await db.insert(roleGrant).values({
-    personId,
-    level: offer.level,
-    orgId: offer.orgId,
-    mosqueId: offer.mosqueId,
-    role: offer.role as Role,
-    reason: offer.reason,
-    grantedBy: offer.createdBy,
-    grantedAt: now,
-    expiresAt: offer.grantExpiresAt,
-  });
-  return 'accepted';
+    );
+  const grants = held.map((g) => ({
+    role: g.role as Role,
+    orgId: g.orgId,
+    mosqueId: g.mosqueId,
+    expiresAt: g.expiresAt.getTime(),
+    revokedAt: null,
+  }));
+  const { orgId, mosqueId } = offer;
+  if (offer.level === 'operator')
+    return isAllowed(grants, 'registry:verify', { level: 'network' }, now.getTime());
+  if (offer.role === 'site_admin' && orgId)
+    return isAllowed(grants, 'operator:admins', { level: 'operator', orgId }, now.getTime());
+  if (offer.level === 'mosque' && orgId && mosqueId)
+    return isAllowed(grants, 'site:grants', { level: 'mosque', orgId, mosqueId }, now.getTime());
+  return false;
 }

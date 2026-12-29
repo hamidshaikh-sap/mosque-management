@@ -76,7 +76,10 @@ export class OidcProvider {
           ? claims.name.trim().slice(0, 120)
           : 'Unnamed account',
       email:
-        typeof claims.email === 'string' && claims.email_verified === true
+        // Plain ASCII only: some other letters turn into ASCII ones when lower-cased.
+        typeof claims.email === 'string' &&
+        claims.email_verified === true &&
+        /^[\x21-\x7e]+$/.test(claims.email)
           ? claims.email.toLowerCase()
           : null,
       mfa:

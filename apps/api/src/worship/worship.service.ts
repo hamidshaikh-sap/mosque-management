@@ -206,8 +206,6 @@ export class WorshipService {
       const body = { date, ifMatch: request.ifMatch, draftId: request.draftId };
       const result = await once(tx, { key: request.key, route: 'publishDay', body }, async () => {
         const head = await lockHead(tx, date);
-        // Another reviewer, or a revocation, may have finished while this one waited.
-        await tx.recheck('timetable:approve');
         if (request.ifMatch !== dayTag(date, head.revision))
           throw new ApiProblem(
             412,

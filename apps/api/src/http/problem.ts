@@ -102,6 +102,17 @@ export function toProblem(error: unknown): ApiProblem {
   );
 }
 
+/** Where it failed. The message goes first: a database error quotes the values it was given. */
+export function framesOf(error: Error): string[] {
+  const stack = error.stack ?? '';
+  const at = error.message ? stack.indexOf(error.message) : -1;
+  const frames = at < 0 ? stack : stack.slice(at + error.message.length);
+  return frames
+    .split('\n')
+    .filter((l) => /^\s+at .*:\d+:\d+\)?$/.test(l))
+    .slice(0, 12);
+}
+
 export function sendProblem(request: FastifyRequest, reply: FastifyReply, error: unknown) {
   const problem = toProblem(error);
   if (problem.status >= 500) {
@@ -113,10 +124,7 @@ export function sendProblem(request: FastifyRequest, reply: FastifyReply, error:
         code: problem.code,
         error: e.name,
         database: databaseCode(error),
-        stack: e.stack
-          ?.split('\n')
-          .filter((l) => /^\s+at /.test(l))
-          .slice(0, 12),
+        stack: framesOf(e),
       },
       'request failed',
     );

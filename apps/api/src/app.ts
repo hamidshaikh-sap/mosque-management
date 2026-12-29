@@ -10,16 +10,23 @@ import {
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
-import { LogController, type FastifyBaseLogger, type FastifyInstance } from 'fastify';
+import {
+  LogController,
+  type FastifyBaseLogger,
+  type FastifyInstance,
+  type FastifyReply,
+  type FastifyRequest,
+} from 'fastify';
 import { Database } from '@mosque/db';
 import { CONFIG, type Config } from './config.js';
 import { checkResponse } from './http/conformance.js';
 import { HealthController } from './http/health.controller.js';
-import { ProblemFilter } from './http/problem.js';
+import { ProblemFilter, sendProblem } from './http/problem.js';
 import { guardRequest, hostOf } from './http/session.js';
 import { IdentityController } from './identity/identity.controller.js';
 import { IdentityService } from './identity/identity.service.js';
 import { OidcProvider } from './identity/oidc.js';
+import { AccessService } from './registry/access.service.js';
 import { NetworkService } from './registry/network.service.js';
 import { RegistryController } from './registry/registry.controller.js';
 import { SiteService } from './registry/site.service.js';
@@ -41,6 +48,7 @@ export class AppModule implements OnApplicationShutdown {
         { provide: Database, useValue: database },
         OidcProvider,
         IdentityService,
+        AccessService,
         NetworkService,
         SiteService,
         WorshipService,
@@ -66,6 +74,9 @@ export async function createApp(
     genReqId: () => randomUUID(),
     bodyLimit: 1024 * 1024,
     logController: new LogController({ disableRequestLogging: true }),
+    // A malformed address never reaches the filter below, so answer it in the same form here.
+    frameworkErrors: (error: Error, request: FastifyRequest, reply: FastifyReply) =>
+      void sendProblem(request, reply, error),
     logger: {
       level: config.LOG_LEVEL,
       base: { service: 'api' },
@@ -84,10 +95,9 @@ export async function createApp(
   await server.register(cookie);
   await server.register(rateLimit, {
     // Many phones in one mosque share an address, so public pages get a high ceiling.
-    max: (request) => (request.url.startsWith('/v1/auth/') ? 60 : 6000),
+    max: (request) => (isSignIn(request) ? 60 : 6000),
     timeWindow: '1 minute',
-    keyGenerator: (request) =>
-      `${request.url.startsWith('/v1/auth/') ? 'auth' : 'all'}:${request.ip}`,
+    keyGenerator: (request) => `${isSignIn(request) ? 'auth' : 'all'}:${request.ip}`,
   });
   server.decorateRequest('site', 'public');
   server.addHook('onRequest', async (request, reply) => {
@@ -127,6 +137,10 @@ export async function createApp(
   await server.ready();
   return app;
 }
+
+/** The matched route, never the address: one route can be spelled in many ways. */
+const isSignIn = (request: FastifyRequest) =>
+  request.routeOptions.url?.startsWith('/v1/auth/') === true;
 
 /** Framework messages in the same structured log. */
 class PinoBridge implements LoggerService {

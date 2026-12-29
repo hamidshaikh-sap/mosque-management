@@ -199,55 +199,78 @@ describe('simultaneous and repeated decisions', () => {
     expect(results.map((r) => r.status).sort()).toEqual([200, 412]);
     expect((await shown(date))?.revision).toBe(2);
   });
-  it.each(['grant', 'site'] as const)(
-    'stops when the %s ends while the decision waits',
-    async (what) => {
-      const date = what === 'grant' ? '2027-07-28' : '2027-07-29';
-      const who = `waiting-${what}`;
-      await h.person(who, [{ role: 'timetable_approver', at: 'a1' }]);
-      await insertPublishedDay(h.t.admin, 'a1', ordinaryInput(date), {
-        author: h.personId('editor'),
-        approver: h.personId('approver'),
-      });
-      const draft = await submit({ ...ordinaryInput(date), sunrise: { time: '04:55' } });
-      const before = await tag(date);
-      const other = await h.t.admin.connect();
-      try {
-        await other.query('begin');
-        await other.query('select 1 from worship.day_head where local_date = $1 for update', [
-          date,
-        ]);
-        const waiting = approve(date, draft.json.id, before, who);
-        await expect
-          .poll(
-            async () =>
-              (
-                await h.t.admin.query(
-                  "select 1 from pg_stat_activity where datname = current_database() and usename = 'mosque_api' and wait_event_type = 'Lock'",
-                )
-              ).rowCount,
-          )
-          .toBe(1);
-        if (what === 'grant')
-          await h.t.admin.query(
-            'update registry.role_grant set revoked_at = now() where person_id = $1',
-            [h.personId(who)],
-          );
-        else
-          await h.t.admin.query("update registry.mosque set status = 'suspended' where id = $1", [
-            IDS.a1,
-          ]);
-        await other.query('commit');
-        expect((await waiting).json.code).toBe(what === 'grant' ? 'forbidden' : 'suspended');
-      } finally {
-        other.release();
-        await h.t.admin.query("update registry.mosque set status = 'listed' where id = $1", [
-          IDS.a1,
-        ]);
-      }
-      expect((await shown(date))?.revision).toBe(1);
-    },
-  );
+  const endings = [
+    [
+      'grant',
+      'forbidden',
+      'update registry.role_grant set revoked_at = now() where person_id = $1',
+    ],
+    ['site', 'suspended', "update registry.mosque set status = 'suspended' where id = $1"],
+  ] as const;
+  const waitingFor = (user: string) => async () =>
+    (
+      await h.t.admin.query(
+        "select 1 from pg_stat_activity where datname = current_database() and usename = $1 and wait_event_type = 'Lock'",
+        [user],
+      )
+    ).rowCount;
+  async function racing(what: 'grant' | 'site', date: string) {
+    const who = `racing-${date}`;
+    await h.person(who, [{ role: 'timetable_approver', at: 'a1' }]);
+    await insertPublishedDay(h.t.admin, 'a1', ordinaryInput(date), {
+      author: h.personId('editor'),
+      approver: h.personId('approver'),
+    });
+    const draft = await submit({ ...ordinaryInput(date), sunrise: { time: '04:55' } });
+    const before = await tag(date);
+    return {
+      id: what === 'grant' ? h.personId(who) : IDS.a1,
+      decide: () => approve(date, draft.json.id, before, who),
+    };
+  }
+  const reopen = () =>
+    h.t.admin.query("update registry.mosque set status = 'listed' where id = $1", [IDS.a1]);
+
+  it.each(endings)('stops when the %s was already ending', async (what, code, change) => {
+    const date = what === 'grant' ? '2027-07-28' : '2027-07-29';
+    const { id, decide } = await racing(what, date);
+    const other = await h.t.admin.connect();
+    try {
+      await other.query('begin');
+      await other.query(change, [id]);
+      const waiting = decide();
+      await expect.poll(waitingFor('mosque_api')).toBe(1);
+      await other.query('commit');
+      expect((await waiting).json.code).toBe(code);
+    } finally {
+      other.release();
+      await reopen();
+    }
+    expect((await shown(date))?.revision).toBe(1);
+  });
+  it.each(endings)('finishes before the %s can end, then stops', async (what, code, change) => {
+    const date = what === 'grant' ? '2027-07-10' : '2027-07-11';
+    const { id, decide } = await racing(what, date);
+    const [other, ending] = [await h.t.admin.connect(), await h.t.admin.connect()];
+    try {
+      const { rows } = await ending.query<{ user: string }>('select current_user as user');
+      await other.query('begin');
+      await other.query('select 1 from worship.day_head where local_date = $1 for update', [date]);
+      const waiting = decide();
+      await expect.poll(waitingFor('mosque_api')).toBe(1);
+      const ended = ending.query(change, [id]);
+      await expect.poll(waitingFor(rows[0]?.user ?? '')).toBe(1);
+      await other.query('commit');
+      expect((await waiting).status).toBe(200);
+      await ended;
+      expect((await decide()).json.code).toBe(code);
+    } finally {
+      other.release();
+      ending.release();
+      await reopen();
+    }
+    expect((await shown(date))?.revision).toBe(2);
+  });
   it('refuses a draft sent to another day’s address', async () => {
     const draft = await submit(ordinaryInput('2027-07-30'));
     const res = await approve('2027-07-31', draft.json.id, await tag('2027-07-31'));

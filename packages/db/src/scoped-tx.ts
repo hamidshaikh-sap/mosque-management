@@ -61,8 +61,6 @@ export interface SiteTx {
   audit(action: string, subject: string, detail?: Record<string, unknown>): Promise<void>;
   /** Queue work that must happen if, and only if, this transaction commits. */
   emit(event: OutboxEvent): Promise<void>;
-  /** Check the grant and the site again, and hold the grant, after waiting on a lock. */
-  recheck(permission: Permission): Promise<void>;
 }
 
 export interface WideTx {
@@ -163,6 +161,15 @@ export class Database {
       if (!isAllowed(grants, permission, target, now.getTime())) throw new AccessError('forbidden');
       requireStepUp(permission, actor, now);
       await setContext(db, { scope: 'staff', orgId, mosqueId, actorId: actor.personId });
+      if (READ_ONLY.has(permission)) {
+        await db.execute(sql`set transaction read only`);
+      } else {
+        // Hold the site and the grant until this commits. A suspension or a revocation
+        // already under way finishes first and stops us; a later one waits for us.
+        await holdSite(db, mosqueId, permission === 'site:profile');
+        const held = await ownGrants(db, actor.personId, mosqueId, true);
+        if (!isAllowed(held, permission, target, now.getTime())) throw new AccessError('forbidden');
+      }
       await requireOpenSite(db, mosqueId, READ_ONLY.has(permission));
       if (module) await requireModule(db, mosqueId, module);
       return fn(this.siteTx(db, { orgId, mosqueId, actor, now, credential }));
@@ -191,6 +198,7 @@ export class Database {
         mosqueId,
         actorId: actor.personId,
       });
+      await holdSite(db, mosqueId, false);
       await requireOpenSite(db, mosqueId, false);
       await requireModule(db, mosqueId, module);
       return fn(this.siteTx(db, { orgId: found.orgId, mosqueId, actor, now, credential }));
@@ -311,17 +319,6 @@ export class Database {
       emit: async (event) => {
         await db.insert(outbox).values({ orgId, mosqueId, ...event, createdAt: now });
       },
-      recheck: async (permission) => {
-        const grants = await ownGrants(db, actor.personId, mosqueId, true);
-        const allowed = isAllowed(
-          grants,
-          permission,
-          { level: 'mosque', orgId, mosqueId },
-          this.now().getTime(),
-        );
-        if (!allowed) throw new AccessError('forbidden');
-        await requireOpenSite(db, mosqueId, false);
-      },
     };
   }
 }
@@ -368,7 +365,6 @@ async function ownGrants(
         mosqueId ? eq(roleGrant.mosqueId, mosqueId) : undefined,
       ),
     );
-  // Holding the row makes a simultaneous revocation wait for, or stop, this change.
   const rows = hold ? await query.for('share') : await query;
   return rows.map((r) => ({
     role: r.role as Role,
@@ -391,6 +387,15 @@ function requireStepUp(permission: Permission, actor: Actor, now: Date) {
   ) {
     throw new AccessError('step_up_required');
   }
+}
+
+/** Suspending a site takes the opposite lock, so the two can never overlap. */
+async function holdSite(db: Tx, mosqueId: string, editing: boolean) {
+  await db
+    .select({ id: mosque.id })
+    .from(mosque)
+    .where(eq(mosque.id, mosqueId))
+    .for(editing ? 'no key update' : 'share');
 }
 
 async function requireOpenSite(db: Tx, mosqueId: string, readOnly: boolean) {

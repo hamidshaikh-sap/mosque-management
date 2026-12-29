@@ -8,6 +8,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { mosque } from './registry.js';
@@ -69,7 +70,7 @@ export const delivery = ops.table(
       .default(sql`uuidv7()`),
     orgId: uuid('org_id').notNull(),
     mosqueId: uuid('mosque_id').notNull(),
-    dedupeKey: text('dedupe_key').notNull().unique('delivery_dedupe'),
+    dedupeKey: text('dedupe_key').notNull(),
     channel: text('channel', { enum: ['email', 'push'] }).notNull(),
     topic: text('topic').notNull(),
     personId: uuid('person_id'),
@@ -79,6 +80,7 @@ export const delivery = ops.table(
     updatedAt: at('updated_at').notNull(),
   },
   (t) => [
+    unique('delivery_dedupe').on(t.mosqueId, t.dedupeKey),
     foreignKey({
       name: 'delivery_site',
       columns: [t.orgId, t.mosqueId],

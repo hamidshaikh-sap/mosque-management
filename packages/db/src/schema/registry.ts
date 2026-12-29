@@ -104,6 +104,8 @@ export const organisation = registry.table(
     verifiedBy: uuid('verified_by').references(() => person.id),
     verifiedAt: at('verified_at'),
     verificationNote: text('verification_note'),
+    /** Why the status last changed. Editable, so personal details can be corrected or removed. */
+    statusNote: text('status_note'),
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [
@@ -137,6 +139,7 @@ export const mosque = registry.table(
     status: text('status', { enum: ['pending', 'listed', 'suspended'] })
       .notNull()
       .default('pending'),
+    statusNote: text('status_note'),
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [
@@ -209,6 +212,8 @@ export const invitation = registry.table(
     createdAt: at('created_at').notNull().defaultNow(),
     acceptedAt: at('accepted_at'),
     acceptedBy: uuid('accepted_by').references(() => person.id),
+    cancelledAt: at('cancelled_at'),
+    cancelledBy: uuid('cancelled_by').references(() => person.id),
   },
   (t) => [
     foreignKey({
@@ -216,6 +221,7 @@ export const invitation = registry.table(
       columns: [t.orgId, t.mosqueId],
       foreignColumns: [mosque.orgId, mosque.id],
     }),
+    check('invitation_one_end', sql`${t.acceptedAt} is null or ${t.cancelledAt} is null`),
   ],
 );
 

@@ -152,7 +152,7 @@ describe('site administration', () => {
   it('removes access at once, during a live session', async () => {
     expect((await h.call('GET', `/v1/mosques/${IDS.a1}`, { as: 'editor-a1' })).status).toBe(200);
     const grants = await h.call('GET', `/v1/mosques/${IDS.a1}/grants`, { as: 'admin-a1' });
-    const grant = (grants.json.items as { id: string; role: string; person: string }[]).find(
+    const grant = (grants.json.grants as { id: string; role: string; person: string }[]).find(
       (g) => g.role === 'timetable_editor',
     );
     expect(grant?.person).toBe('Person editor-a1');

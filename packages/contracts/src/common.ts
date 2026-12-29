@@ -17,17 +17,13 @@ export const Slug = z
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
   .max(80);
 export const Outward = z.string().regex(/^[A-Z]{1,2}\d[A-Z\d]?$/);
-/** Free text with control and text-direction override characters refused. */
+/** No control characters, text-direction overrides or broken characters. */
+export const isPlainText = (v: string) =>
+  v.isWellFormed() &&
+  !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/.test(v);
+/** Free text with hidden characters refused. */
 export const text = (max: number, min = 1) =>
-  z
-    .string()
-    .trim()
-    .min(min)
-    .max(max)
-    .refine(
-      (v) => !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/.test(v),
-      'Remove hidden characters.',
-    );
+  z.string().trim().min(min).max(max).refine(isPlainText, 'Remove hidden characters.');
 
 export const LANGUAGES = ['en', 'ar', 'ur', 'bn'] as const;
 export const Language = z.enum(LANGUAGES).meta({ id: 'Language' });

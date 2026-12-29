@@ -31,7 +31,8 @@ const Env = z
     OIDC_MFA_ACR: List,
   })
   .superRefine((env, ctx) => {
-    if (env.PUBLIC_ORIGIN === env.STAFF_ORIGIN)
+    // Cookies ignore the port, so a second port on one name is not a separate host.
+    if (new URL(env.PUBLIC_ORIGIN).hostname === new URL(env.STAFF_ORIGIN).hostname)
       ctx.addIssue({
         code: 'custom',
         path: ['STAFF_ORIGIN'],

@@ -32,6 +32,7 @@ beforeAll(async () => {
   await insertNetwork(t.admin);
   const people = {
     'editor-a1': [['timetable_editor', 'a1']],
+    'leaver-a1': [['timetable_editor', 'a1']],
     'admin-a1': [['site_admin', 'a1']],
     'editor-b1': [['timetable_editor', 'b1']],
     trustee: [['operator_admin', 'orgA']],
@@ -242,19 +243,28 @@ describe('revoked during an active session', () => {
       await code(db.withSite(staff('editor-b1'), IDS.b1, 'timetable:draft', async () => 1)),
     ).toBe('forbidden');
   });
-  it('fails inside a transaction that was already waiting', async () => {
-    const result = code(
-      db.withSite(staff('editor-a1'), IDS.a1, 'timetable:draft', async (tx) => {
-        await t.admin.query('update registry.role_grant set revoked_at = now() where id = $1', [
-          grants['editor-a1'],
-        ]);
-        await tx.recheck('timetable:draft');
-      }),
+  it.each([
+    [
+      'revocation',
+      'update registry.role_grant set revoked_at = now() where id = $1',
+      () => grants['leaver-a1'],
+    ],
+    ['suspension', 'update registry.mosque set status = status where id = $1', () => IDS.a1],
+  ])('a %s waits for a write in progress, so the two never overlap', async (name, change, id) => {
+    const order: string[] = [];
+    let later: Promise<unknown> | undefined;
+    await db.withSite(
+      staff(name === 'revocation' ? 'leaver-a1' : 'editor-a1'),
+      IDS.a1,
+      'timetable:draft',
+      async () => {
+        later = t.admin.query(change, [id()]).then(() => order.push('change'));
+        await new Promise((done) => setTimeout(done, 200));
+        order.push('write');
+      },
     );
-    expect(await result).toBe('forbidden');
-    await t.admin.query('update registry.role_grant set revoked_at = null where id = $1', [
-      grants['editor-a1'],
-    ]);
+    await later;
+    expect(order).toEqual(['write', 'change']);
   });
 });
 

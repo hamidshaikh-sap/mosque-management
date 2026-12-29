@@ -12,6 +12,7 @@ import {
   ResolvedDay,
   ResolvedSlot,
   Slug,
+  isPlainText,
   text,
 } from './common.js';
 import { route } from './route.js';
@@ -236,7 +237,9 @@ export const InvitationCreated = z
 export const GrantView = z
   .strictObject({
     id: Id,
+    mosqueId: Id.nullable(),
     person: z.string(),
+    mine: z.boolean(),
     role: RoleName,
     reason: z.string(),
     grantedAt: Instant,
@@ -244,6 +247,20 @@ export const GrantView = z
     revokedAt: Instant.nullable(),
   })
   .meta({ id: 'GrantView' });
+export const InvitationView = z
+  .strictObject({
+    id: Id,
+    mosqueId: Id.nullable(),
+    role: RoleName,
+    email: z.string(),
+    reason: z.string(),
+    invitedBy: z.string(),
+    expiresAt: Instant,
+  })
+  .meta({ id: 'InvitationView' });
+export const AccessList = z
+  .strictObject({ grants: z.array(GrantView), invitations: z.array(InvitationView) })
+  .meta({ id: 'AccessList', description: 'Who has access, and links that are still unused.' });
 const ModuleName = z
   .enum(['community', 'operations', 'education', 'care', 'finance'])
   .meta({ id: 'ModuleName' });
@@ -374,7 +391,11 @@ export const PublishResult = z
   })
   .meta({ id: 'PublishResult' });
 export const ImportInput = z
-  .strictObject({ csv: z.string().min(1).max(500_000), source: Source, commit: z.boolean() })
+  .strictObject({
+    csv: z.string().min(1).max(500_000).refine(isPlainText, 'Remove hidden characters.'),
+    source: Source,
+    commit: z.boolean(),
+  })
   .meta({ id: 'ImportInput' });
 export const ImportResult = z
   .strictObject({
@@ -587,6 +608,60 @@ export const pilotRoutes = {
     body: InvitationInput,
     responses: { 201: ok(InvitationCreated) },
   }),
+  networkAccess: route({
+    method: 'get',
+    path: '/v1/network/operators/{orgId}/access',
+    tag: 'Network',
+    access: 'staff',
+    summary: 'Operator administrators and unused invitations',
+    params: params({ orgId: Id }),
+    responses: { 200: ok(AccessList) },
+  }),
+  networkRevokeGrant: route({
+    method: 'delete',
+    path: '/v1/network/operators/{orgId}/grants/{grantId}',
+    tag: 'Network',
+    access: 'staff',
+    summary: 'Remove one of these administrators immediately',
+    params: params({ orgId: Id, grantId: Id }),
+    responses: { 200: ok(Ok) },
+  }),
+  networkCancelInvitation: route({
+    method: 'delete',
+    path: '/v1/network/operators/{orgId}/invitations/{invitationId}',
+    tag: 'Network',
+    access: 'staff',
+    summary: 'Stop an unused invitation',
+    params: params({ orgId: Id, invitationId: Id }),
+    responses: { 200: ok(Ok) },
+  }),
+  operatorAccess: route({
+    method: 'get',
+    path: '/v1/operators/{orgId}/access',
+    tag: 'Operator',
+    access: 'staff',
+    summary: 'Site administrators and unused invitations',
+    params: params({ orgId: Id }),
+    responses: { 200: ok(AccessList) },
+  }),
+  operatorRevokeGrant: route({
+    method: 'delete',
+    path: '/v1/operators/{orgId}/grants/{grantId}',
+    tag: 'Operator',
+    access: 'staff',
+    summary: 'Remove one of these administrators immediately',
+    params: params({ orgId: Id, grantId: Id }),
+    responses: { 200: ok(Ok) },
+  }),
+  operatorCancelInvitation: route({
+    method: 'delete',
+    path: '/v1/operators/{orgId}/invitations/{invitationId}',
+    tag: 'Operator',
+    access: 'staff',
+    summary: 'Stop an unused invitation',
+    params: params({ orgId: Id, invitationId: Id }),
+    responses: { 200: ok(Ok) },
+  }),
   inviteSiteAdmin: route({
     method: 'post',
     path: '/v1/operators/{orgId}/mosques/{mosqueId}/invitations',
@@ -622,9 +697,9 @@ export const pilotRoutes = {
     path: '/v1/mosques/{mosqueId}/grants',
     tag: 'Site',
     access: 'staff',
-    summary: 'Who can do what here',
+    summary: 'Who can do what here, and unused invitations',
     params: Site,
-    responses: { 200: ok(z.strictObject({ items: z.array(GrantView) })) },
+    responses: { 200: ok(AccessList) },
   }),
   invite: route({
     method: 'post',
@@ -643,6 +718,15 @@ export const pilotRoutes = {
     access: 'staff',
     summary: 'Remove access immediately',
     params: params({ mosqueId: Id, grantId: Id }),
+    responses: { 200: ok(Ok) },
+  }),
+  cancelInvitation: route({
+    method: 'delete',
+    path: '/v1/mosques/{mosqueId}/invitations/{invitationId}',
+    tag: 'Site',
+    access: 'staff',
+    summary: 'Stop an unused invitation',
+    params: params({ mosqueId: Id, invitationId: Id }),
     responses: { 200: ok(Ok) },
   }),
   listAudit: route({

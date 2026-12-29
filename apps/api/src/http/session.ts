@@ -43,8 +43,11 @@ export const Cred = createParamDecorator((_: unknown, ctx: ExecutionContext): Cr
 const byKey = new Map<string, Route>(
   allRoutes.map((r) => [`${r.method.toUpperCase()} ${fastifyPath(r.path)}`, r]),
 );
+/** HEAD follows the rules of GET, because it runs the same handler. */
 export const routeFor = (request: FastifyRequest): Route | undefined =>
-  byKey.get(`${request.method} ${request.routeOptions.url ?? ''}`);
+  byKey.get(
+    `${request.method === 'HEAD' ? 'GET' : request.method} ${request.routeOptions.url ?? ''}`,
+  );
 
 /**
  * Runs before every handler. A signed-in write must come from our own page
@@ -52,7 +55,12 @@ export const routeFor = (request: FastifyRequest): Route | undefined =>
  */
 export function guardRequest(config: Config, request: FastifyRequest, reply: FastifyReply) {
   const route = routeFor(request);
-  if (!route) return;
+  if (!route) {
+    // A handler that the contract does not list has no access rule, so nobody may reach it.
+    if (request.routeOptions.url?.startsWith('/v1/'))
+      throw new ApiProblem(404, 'not_found', 'There is nothing at this address.');
+    return;
+  }
   if (route.access === 'staff' && request.site !== 'staff')
     throw new ApiProblem(404, 'not_found', 'There is nothing at this address.');
   if (route.access === 'member' && request.site !== 'public')

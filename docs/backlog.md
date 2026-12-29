@@ -22,7 +22,7 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | B06  | Sessions: host-only cookie, CSRF, idle and absolute limits, sign-out | A signed-out cookie fails on the next request       | Built |
 | N02  | Operator registry: verify, list, suspend and restore                 | A suspended operator cannot publish or send         | Built |
 | N03  | Grants by site, role and expiry, with invitations and audit          | A revoked grant fails on the next request           | Built |
-| N04  | Isolation proof across sites, operators, jobs and pooled connections | Every cross-site read, write and job fails          | Built |
+| N04  | Isolation proof across sites, operators, jobs and pooled connections | Every cross-site read, write and job fails          | Open  |
 
 ## Pilot: weeks 9–14
 

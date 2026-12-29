@@ -132,11 +132,12 @@ export async function insertGrant(
   role: Role,
   site: { orgId?: string; mosqueId?: string } = {},
   expiresAt = new Date(Date.now() + 90 * 86_400_000),
+  grantedAt = new Date(),
 ): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    `insert into registry.role_grant (person_id, level, org_id, mosque_id, role, reason, expires_at)
-     values ($1,$2,$3,$4,$5,'fixture',$6) returning id`,
-    [personId, ROLES[role], site.orgId ?? null, site.mosqueId ?? null, role, expiresAt],
+    `insert into registry.role_grant (person_id, level, org_id, mosque_id, role, reason, expires_at, granted_at)
+     values ($1,$2,$3,$4,$5,'fixture',$6,$7) returning id`,
+    [personId, ROLES[role], site.orgId ?? null, site.mosqueId ?? null, role, expiresAt, grantedAt],
   );
   const id = rows[0]?.id;
   if (!id) throw new Error('grant was not created');

@@ -42,6 +42,7 @@ export class IdentityController {
         request.cookies[LOGIN_COOKIE],
         search,
         sessionToken(request),
+        request.id,
       );
       if (!done) return await reply.redirect(`${origin}/sign-in?problem=expired`, 302);
       void reply.setCookie(cookieName(request.site), done.token, COOKIE);

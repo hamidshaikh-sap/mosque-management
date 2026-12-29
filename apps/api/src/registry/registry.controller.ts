@@ -3,6 +3,7 @@ import { routes } from '@mosque/contracts';
 import type { Credential } from '@mosque/db';
 import { Endpoint, Input, type InputOf } from '../http/endpoint.js';
 import { Cred } from '../http/session.js';
+import { AccessService } from './access.service.js';
 import { NetworkService } from './network.service.js';
 import { SiteService } from './site.service.js';
 
@@ -11,6 +12,7 @@ export class RegistryController {
   constructor(
     private readonly network: NetworkService,
     private readonly sites: SiteService,
+    private readonly access: AccessService,
   ) {}
 
   @Endpoint(routes.listOperators)
@@ -50,14 +52,14 @@ export class RegistryController {
     @Cred() cred: Credential,
     @Input(routes.inviteOperatorAdmin) { params, body }: InputOf<typeof routes.inviteOperatorAdmin>,
   ) {
-    return this.sites.inviteOperatorAdmin(cred, params.orgId, body);
+    return this.access.inviteOperatorAdmin(cred, params.orgId, body);
   }
   @Endpoint(routes.inviteSiteAdmin)
   inviteSiteAdmin(
     @Cred() cred: Credential,
     @Input(routes.inviteSiteAdmin) { params, body }: InputOf<typeof routes.inviteSiteAdmin>,
   ) {
-    return this.sites.inviteSiteAdmin(cred, params.orgId, params.mosqueId, body);
+    return this.access.inviteSiteAdmin(cred, params.orgId, params.mosqueId, body);
   }
 
   @Endpoint(routes.getSite)
@@ -79,21 +81,72 @@ export class RegistryController {
     @Cred() cred: Credential,
     @Input(routes.listGrants) { params }: InputOf<typeof routes.listGrants>,
   ) {
-    return this.sites.grants(cred, params.mosqueId);
+    return this.access.listAtSite(cred, params.mosqueId);
   }
   @Endpoint(routes.invite)
   invite(
     @Cred() cred: Credential,
     @Input(routes.invite) { params, body }: InputOf<typeof routes.invite>,
   ) {
-    return this.sites.invite(cred, params.mosqueId, body);
+    return this.access.invite(cred, params.mosqueId, body);
   }
   @Endpoint(routes.revokeGrant)
   revokeGrant(
     @Cred() cred: Credential,
     @Input(routes.revokeGrant) { params }: InputOf<typeof routes.revokeGrant>,
   ) {
-    return this.sites.revoke(cred, params.mosqueId, params.grantId);
+    return this.access.revokeAtSite(cred, params.mosqueId, params.grantId);
+  }
+  @Endpoint(routes.cancelInvitation)
+  cancelInvitation(
+    @Cred() cred: Credential,
+    @Input(routes.cancelInvitation) { params }: InputOf<typeof routes.cancelInvitation>,
+  ) {
+    return this.access.cancelAtSite(cred, params.mosqueId, params.invitationId);
+  }
+  @Endpoint(routes.networkAccess)
+  networkAccess(
+    @Cred() cred: Credential,
+    @Input(routes.networkAccess) { params }: InputOf<typeof routes.networkAccess>,
+  ) {
+    return this.access.listForNetwork(cred, params.orgId);
+  }
+  @Endpoint(routes.networkRevokeGrant)
+  networkRevokeGrant(
+    @Cred() cred: Credential,
+    @Input(routes.networkRevokeGrant) { params }: InputOf<typeof routes.networkRevokeGrant>,
+  ) {
+    return this.access.revokeForNetwork(cred, params.orgId, params.grantId);
+  }
+  @Endpoint(routes.networkCancelInvitation)
+  networkCancelInvitation(
+    @Cred() cred: Credential,
+    @Input(routes.networkCancelInvitation)
+    { params }: InputOf<typeof routes.networkCancelInvitation>,
+  ) {
+    return this.access.cancelForNetwork(cred, params.orgId, params.invitationId);
+  }
+  @Endpoint(routes.operatorAccess)
+  operatorAccess(
+    @Cred() cred: Credential,
+    @Input(routes.operatorAccess) { params }: InputOf<typeof routes.operatorAccess>,
+  ) {
+    return this.access.listForOperator(cred, params.orgId);
+  }
+  @Endpoint(routes.operatorRevokeGrant)
+  operatorRevokeGrant(
+    @Cred() cred: Credential,
+    @Input(routes.operatorRevokeGrant) { params }: InputOf<typeof routes.operatorRevokeGrant>,
+  ) {
+    return this.access.revokeForOperator(cred, params.orgId, params.grantId);
+  }
+  @Endpoint(routes.operatorCancelInvitation)
+  operatorCancelInvitation(
+    @Cred() cred: Credential,
+    @Input(routes.operatorCancelInvitation)
+    { params }: InputOf<typeof routes.operatorCancelInvitation>,
+  ) {
+    return this.access.cancelForOperator(cred, params.orgId, params.invitationId);
   }
   @Endpoint(routes.listAudit)
   listAudit(

@@ -1,40 +1,19 @@
-import { randomBytes } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, isNull, lt } from 'drizzle-orm';
+import { Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, lt } from 'drizzle-orm';
 import type { z } from 'zod';
-import {
-  type InvitationInput,
-  LANGUAGES,
-  type ModuleUpdate,
-  type SiteProfileUpdate,
-} from '@mosque/contracts';
-import { Database, sha256, type Credential, type Module, type Tx } from '@mosque/db';
-import {
-  invitation,
-  moduleState,
-  mosque,
-  organisation,
-  person,
-  roleGrant,
-} from '@mosque/db/schema/registry';
+import { LANGUAGES, type ModuleUpdate, type SiteProfileUpdate } from '@mosque/contracts';
+import { Database, type Credential, type Module, type Tx } from '@mosque/db';
+import { moduleState, mosque, organisation, person } from '@mosque/db/schema/registry';
 import { audit } from '@mosque/db/schema/ops';
-import { ROLES, type Role } from '@mosque/domain';
-import { CONFIG, type Config } from '../config.js';
 import { ApiProblem, notFound } from '../http/problem.js';
 import { projectSite } from './network.service.js';
 import { decodeCursor, pageOf, UUID } from './shared.js';
 
-type Invite = z.output<typeof InvitationInput>;
-const INVITATION_MS = 7 * 86_400_000;
-const MAX_GRANT_MS = 366 * 86_400_000;
 const MODULES: readonly Module[] = ['community', 'operations', 'education', 'care', 'finance'];
 
 @Injectable()
 export class SiteService {
-  constructor(
-    @Inject(CONFIG) private readonly config: Config,
-    private readonly database: Database,
-  ) {}
+  constructor(private readonly database: Database) {}
 
   get(credential: Credential, mosqueId: string) {
     return this.database.withSite(credential, mosqueId, 'site:read', async ({ db }) =>
@@ -55,105 +34,6 @@ export class SiteService {
       if (org) await projectSite(tx.db, row, org.name, tx.now);
       await tx.audit('site.profile_changed', mosqueId, { fields: Object.keys(changes) });
       return profile(row);
-    });
-  }
-
-  grants(credential: Credential, mosqueId: string) {
-    return this.database.withSite(credential, mosqueId, 'site:grants', async ({ db }) => {
-      const rows = await db
-        .select({ g: roleGrant, name: person.displayName })
-        .from(roleGrant)
-        .innerJoin(person, eq(person.id, roleGrant.personId))
-        .where(eq(roleGrant.mosqueId, mosqueId))
-        .orderBy(desc(roleGrant.grantedAt))
-        .limit(500);
-      return {
-        items: rows.map(({ g, name }) => ({
-          id: g.id,
-          person: name,
-          role: g.role as Role,
-          reason: g.reason,
-          grantedAt: g.grantedAt.toISOString(),
-          expiresAt: g.expiresAt.toISOString(),
-          revokedAt: g.revokedAt?.toISOString() ?? null,
-        })),
-      };
-    });
-  }
-
-  revoke(credential: Credential, mosqueId: string, grantId: string) {
-    return this.database.withSite(credential, mosqueId, 'site:grants', async (tx) => {
-      const [row] = await tx.db
-        .update(roleGrant)
-        .set({ revokedAt: tx.now, revokedBy: tx.actor.personId })
-        .where(
-          and(
-            eq(roleGrant.id, grantId),
-            eq(roleGrant.mosqueId, mosqueId),
-            isNull(roleGrant.revokedAt),
-          ),
-        )
-        .returning({ role: roleGrant.role });
-      if (!row) throw notFound('This active grant');
-      await tx.audit('grant.revoked', grantId, { role: row.role });
-      return { ok: true as const };
-    });
-  }
-
-  invite(credential: Credential, mosqueId: string, input: Invite) {
-    return this.database.withSite(credential, mosqueId, 'site:grants', async (tx) => {
-      if (ROLES[input.role] !== 'mosque' || input.role === 'site_admin')
-        throw new ApiProblem(
-          422,
-          'role_not_yours',
-          'A site administrator cannot give this role. Ask the operator.',
-        );
-      return createInvitation(
-        this.config,
-        tx,
-        { level: 'mosque', orgId: tx.orgId, mosqueId },
-        input,
-      );
-    });
-  }
-
-  inviteSiteAdmin(credential: Credential, orgId: string, mosqueId: string, input: Invite) {
-    return this.database.withOperator(credential, orgId, 'operator:admins', async (tx) => {
-      if (input.role !== 'site_admin')
-        throw new ApiProblem(
-          422,
-          'role_not_yours',
-          'An operator appoints site administrators only. They give the other roles.',
-        );
-      const [found] = await tx.db
-        .select({ id: mosque.id })
-        .from(mosque)
-        .where(and(eq(mosque.id, mosqueId), eq(mosque.orgId, orgId)));
-      if (!found) throw notFound('This mosque');
-      return createInvitation(this.config, tx, { level: 'mosque', orgId, mosqueId }, input);
-    });
-  }
-
-  inviteOperatorAdmin(credential: Credential, orgId: string, input: Invite) {
-    return this.database.withNetwork(credential, 'registry:verify', async (tx) => {
-      if (input.role !== 'operator_admin')
-        throw new ApiProblem(
-          422,
-          'role_not_yours',
-          'The network appoints operator administrators only.',
-        );
-      const [org] = await tx.db
-        .select({ status: organisation.status })
-        .from(organisation)
-        .where(eq(organisation.id, orgId));
-      if (!org) throw notFound('This operator');
-      if (org.status !== 'verified')
-        throw new ApiProblem(
-          409,
-          'operator_not_verified',
-          'Verify the operator before you invite its administrator.',
-        );
-      return createInvitation(this.config, tx, { level: 'operator', orgId, mosqueId: null }, input);
     });
   }
 
@@ -267,52 +147,3 @@ const moduleView = (module: Module, row?: typeof moduleState.$inferSelect) => ({
   evidence: row?.evidence ?? null,
   reviewDue: row?.reviewDue?.toISOString() ?? null,
 });
-
-interface Inviter {
-  db: Tx;
-  now: Date;
-  actor: { personId: string };
-  audit(action: string, subject: string, detail?: Record<string, unknown>): Promise<void>;
-}
-
-async function createInvitation(
-  config: Config,
-  tx: Inviter,
-  scope: { level: 'operator' | 'mosque'; orgId: string; mosqueId: string | null },
-  input: Invite,
-) {
-  const until = new Date(input.grantExpiresAt);
-  if (until <= tx.now || until.getTime() - tx.now.getTime() > MAX_GRANT_MS)
-    throw new ApiProblem(
-      422,
-      'bad_expiry',
-      'Access must end within one year. Choose a date in that time.',
-    );
-  const link = randomBytes(32).toString('base64url');
-  const expiresAt = new Date(tx.now.getTime() + INVITATION_MS);
-  const [row] = await tx.db
-    .insert(invitation)
-    .values({
-      ...scope,
-      role: input.role,
-      email: input.email.toLowerCase(),
-      reason: input.reason,
-      tokenHash: sha256(link),
-      grantExpiresAt: until,
-      expiresAt,
-      createdBy: tx.actor.personId,
-      createdAt: tx.now,
-    })
-    .returning({ id: invitation.id });
-  if (!row) throw new Error('invitation was not created');
-  // The address stays out of the audit log; the invitation row holds it.
-  await tx.audit('invitation.created', row.id, {
-    role: input.role,
-    grantExpiresAt: until.toISOString(),
-  });
-  return {
-    id: row.id,
-    link: `${config.STAFF_ORIGIN}/v1/auth/login?invitation=${link}`,
-    expiresAt: expiresAt.toISOString(),
-  };
-}

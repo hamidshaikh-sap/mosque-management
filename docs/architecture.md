@@ -13,7 +13,7 @@ Staff browser ────┘                                         │       
 
 **One tenant per operator, one site per mosque.** Every scoped row carries both `org_id` and `mosque_id`, joined by composite foreign keys.
 
-A request passes four checks. Each one works even if another fails.
+A request passes four checks. The first two decide who may act. The last two stop a mistaken query from reaching another site. They do not stop an attacker who already controls the API process ([decision 0006](decisions/0006-limits-of-row-security.md)).
 
 | Check                                                                           | Where                                                     |
 | ------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -21,6 +21,10 @@ A request passes four checks. Each one works even if another fails.
 | A current grant for this exact site and permission, read again on every request | `isAllowed` in `packages/domain/src/grants.ts`            |
 | Transaction-local context, so a reused connection carries nothing over          | `setContext` in `packages/db/src/scoped-tx.ts`            |
 | Forced row security under roles that do not own the tables                      | `packages/db/migrations`                                  |
+
+A write also holds its site and grant until it commits. A suspension or removal already under way finishes first and stops the write. A later one waits, then stops the next request.
+
+**Who removes whom.** Each level appoints and removes only the level below: network, operator administrators, site administrators, everyone else. An invitation works only while its sender still has that right, and only at a site that is not suspended.
 
 | Database role   | May do                                                |
 | --------------- | ----------------------------------------------------- |

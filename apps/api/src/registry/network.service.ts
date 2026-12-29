@@ -94,12 +94,19 @@ export class NetworkService {
       } as const;
       const [row] = await tx.db
         .update(organisation)
-        .set(status === 'verified' ? verified : { status })
+        .set({ ...(status === 'verified' ? verified : { status }), statusNote: note })
         .where(eq(organisation.id, orgId))
         .returning({ id: organisation.id });
       if (!row) throw notFound('This operator');
+      // Waits for writes in progress at these sites, and stops new ones.
+      await tx.db
+        .select({ id: mosque.id })
+        .from(mosque)
+        .where(eq(mosque.orgId, orgId))
+        .orderBy(asc(mosque.id))
+        .for('update');
       await showOrHide(tx.db, eq(mosque.orgId, orgId));
-      await tx.audit(`operator.${status}`, orgId, { note });
+      await tx.audit(`operator.${status}`, orgId);
       return { ok: true as const };
     });
   }
@@ -135,22 +142,27 @@ export class NetworkService {
   ) {
     const permission = status === 'suspended' ? 'registry:suspend' : 'registry:verify';
     return this.database.withNetwork(credential, permission, async (tx) => {
-      const [row] = await tx.db
-        .select({ m: mosque, org: organisation })
+      const [held] = await tx.db
+        .select({ id: mosque.id })
         .from(mosque)
-        .innerJoin(organisation, eq(organisation.id, mosque.orgId))
         .where(eq(mosque.id, mosqueId))
         .for('update');
+      if (!held) throw notFound('This mosque');
+      const [row] = await tx.db
+        .select({ orgId: mosque.orgId, orgStatus: organisation.status })
+        .from(mosque)
+        .innerJoin(organisation, eq(organisation.id, mosque.orgId))
+        .where(eq(mosque.id, mosqueId));
       if (!row) throw notFound('This mosque');
-      if (status === 'listed' && row.org.status !== 'verified')
+      if (status === 'listed' && row.orgStatus !== 'verified')
         throw new ApiProblem(
           409,
           'operator_not_verified',
           'Verify the operator before listing its mosque.',
         );
-      await tx.db.update(mosque).set({ status }).where(eq(mosque.id, mosqueId));
+      await tx.db.update(mosque).set({ status, statusNote: note }).where(eq(mosque.id, mosqueId));
       await showOrHide(tx.db, eq(mosque.id, mosqueId));
-      await tx.audit(`site.${status}`, mosqueId, { orgId: row.m.orgId, note });
+      await tx.audit(`site.${status}`, mosqueId, { orgId: row.orgId });
       return { ok: true as const };
     });
   }

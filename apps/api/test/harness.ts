@@ -84,7 +84,14 @@ export async function startHarness(options: { issuer?: string; at?: Date; listed
               : g.at === 'orgB'
                 ? { orgId: IDS.orgB }
                 : siteOf(g.at as SiteKey);
-        await insertGrant(t.admin, id, g.role, where, new Date(clock.getTime() + 90 * 86_400_000));
+        await insertGrant(
+          t.admin,
+          id,
+          g.role,
+          where,
+          new Date(clock.getTime() + 90 * 86_400_000),
+          clock,
+        );
       }
       await insertSession(t.admin, id, token, { at: clock, ...session });
       return id;

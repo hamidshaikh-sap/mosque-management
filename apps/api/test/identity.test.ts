@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { insertGrant, siteOf } from '@mosque/db/testing';
 import { IDS, PUBLIC, STAFF, startHarness, type Harness } from './harness.js';
 import { startProvider, type Account, type TestProvider } from './provider.js';
 import { safeReturnTo } from '../src/identity/identity.service.js';
@@ -262,21 +263,27 @@ describe('invitations', () => {
   });
   it('cannot be used by the person who made them', async () => {
     const admin = await signIn(account('self-admin'), await invite('self-admin@example.org'));
-    await h.t.admin.query(
-      `update registry.role_grant set role = 'site_admin' where person_id = (select id from identity.person where subject = 'self-admin')`,
+    const { rows } = await h.t.admin.query<{ id: string }>(
+      `select id from identity.person where subject = 'self-admin'`,
     );
-    const own = await h.call('POST', `/v1/mosques/${IDS.a1}/invitations`, {
-      as: admin.token,
-      body: {
-        role: 'care_lead',
-        email: 'self-admin@example.org',
-        reason: 'Give myself care records',
-        grantExpiresAt: new Date(h.now().getTime() + 86_400_000).toISOString(),
-      },
-    });
+    const id = rows[0]?.id ?? '';
+    await insertGrant(h.t.admin, id, 'site_admin', siteOf('a1'), undefined, h.now());
+    const ask = (email: string) =>
+      h.call('POST', `/v1/mosques/${IDS.a1}/invitations`, {
+        as: admin.token,
+        body: {
+          role: 'care_lead',
+          email,
+          reason: 'Give myself care records',
+          grantExpiresAt: new Date(h.now().getTime() + 86_400_000).toISOString(),
+        },
+      });
+    expect((await ask('Self-Admin@example.org')).json.code).toBe('own_address');
+    // The same person, after changing their address at the provider.
+    const own = await ask('self-admin-new@example.org');
     expect(own.status).toBe(201);
     const { done } = await signIn(
-      account('self-admin'),
+      account('self-admin', { email: 'self-admin-new@example.org' }),
       `?invitation=${new URL(String(own.json.link)).searchParams.get('invitation')}`,
     );
     expect(done.headers.location).toBe(`${STAFF}/?invitation=invalid`);
