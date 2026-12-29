@@ -47,6 +47,7 @@ export const AUDIT_ACTIONS = [
   'operator.created',
   'operator.suspended',
   'operator.verified',
+  'record.erased',
   'register.saved',
   'repair.assigned',
   'repair.closed',

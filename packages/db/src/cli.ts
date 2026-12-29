@@ -1,4 +1,5 @@
 import { bootstrapDatabase, isVerifiedConnection } from './bootstrap.js';
+import { eraseRecord } from './erase.js';
 import { migrateDatabase } from './migrate.js';
 import { restoreSite, settleAfterRestore } from './restore.js';
 import { seedNetwork } from './seed.js';
@@ -8,6 +9,7 @@ import { seedNetwork } from './seed.js';
  * migrate:   apply reviewed migrations (owner connection).
  * seed:      add the fictional network. Refuses a database that already has one.
  * restore-site <mosque> [--apply]: bring one mosque's lost records back from RESTORE_COPY_URL.
+ * erase <mosque> <table>/<number> [--apply]: erase one record because a person asked for it.
  * after-restore: settle a whole database that came back from a backup, before the worker starts.
  */
 function need(name: string): string {
@@ -67,9 +69,22 @@ switch (command) {
     );
     break;
   }
+  case 'erase': {
+    const [slug, record] = process.argv.slice(3);
+    if (!slug || !record) throw new Error('Use: erase <mosque> <table>/<number> [--apply]');
+    const apply = process.argv.includes('--apply');
+    const report = await eraseRecord({ liveUrl: adminUrl(), slug, record, apply });
+    console.table(report.erased);
+    console.log(
+      report.applied
+        ? 'Erased, and written down so that a restore leaves it out.'
+        : 'Nothing was changed. Check the counts, then run it again with --apply.',
+    );
+    break;
+  }
   case 'after-restore':
     console.log(JSON.stringify(await settleAfterRestore(adminUrl()), null, 2));
     break;
   default:
-    throw new Error('Use: bootstrap | migrate | seed | restore-site | after-restore');
+    throw new Error('Use: bootstrap | migrate | seed | restore-site | erase | after-restore');
 }

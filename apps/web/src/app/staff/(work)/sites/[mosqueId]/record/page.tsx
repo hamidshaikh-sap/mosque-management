@@ -31,6 +31,7 @@ const ACTIONS: Record<AuditAction, string> = {
   'site.suspended': 'Suspended this mosque',
   'site.profile_changed': 'Changed the mosque’s details',
   'site.restored': 'Brought lost records back from a backup',
+  'record.erased': 'Erased a record because someone asked for it',
   'event.drafted': 'Prepared an event',
   'event.saved': 'Changed an event before approval',
   'event.approved': 'Approved an event',
