@@ -67,7 +67,7 @@ export function WhenFields<Typed extends FieldValues, Sent>({
   optional = false,
 }: {
   form: UseFormReturn<Typed, unknown, Sent>;
-  at?: '' | 'from.' | 'until.';
+  at?: '' | 'from.' | 'until.' | 'opens.' | 'closes.';
   dateLabel?: string;
   timeLabel?: string;
   optional?: boolean;

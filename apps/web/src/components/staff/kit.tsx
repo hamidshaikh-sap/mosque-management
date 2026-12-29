@@ -80,8 +80,8 @@ export function Refusal({ error }: { error: unknown }) {
       {code === 'step_up_required' ? (
         <>
           <p>
-            Sign in again to continue. This page changes who can do what, so it needs a sign-in from
-            the last ten minutes. Copy anything you have typed first.
+            Sign in again to continue. This is an important decision, so it needs a sign-in from the
+            last ten minutes. Copy anything you have typed first.
           </p>
           <a className="button button-main mt-3" href={signInLink({ stepUp: '1' })}>
             Sign in again
