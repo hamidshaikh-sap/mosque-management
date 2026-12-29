@@ -69,6 +69,7 @@ There is no advertising or tracking. Reading any public page needs no account. B
 | Sign-in cookie                | Keeps a member signed in. Set only when they sign in                | 30 minutes without use, 14 days at most, or on sign-out |
 | `lang` cookie                 | Remembers a chosen language                                         | 1 year                                                  |
 | `text` cookie                 | Remembers large text                                                | 1 year                                                  |
+| Reference of a gift           | So that somebody back from the payment page need not type it        | When they hide it, or when the tab closes               |
 | Saved mosques and their pages | Works without a connection. Kept only when the visitor presses Save | When the visitor removes it                             |
 
 ## Changing a period

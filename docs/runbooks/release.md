@@ -48,7 +48,9 @@ Do this as soon as something is worse than before. Look for the cause afterwards
    - Make a **restricted** key that may write Checkout Sessions and read Balance, Payouts, Charges, Refunds, Disputes and Events. The programs refuse a full key, because it could send money out.
    - Add a webhook to `https://<public host>/v1/payments/<acct_…>/events` for the events listed in `packages/payments/src/facts.ts`, and copy its signing secret.
    - Keep payouts **automatic**. The company cannot say what is inside a payout that somebody asks for by hand.
-   - Put both into `PAYMENTS` as one JSON object, `{"acct_…":{"key":"…","webhook":"…"}}`, and set `payments = { mode = "test" }` first. Give, refund and wait for one deposit in test mode before you change to `live`.
+   - Put both into `PAYMENTS` as one JSON object, `{"acct_…":{"key":"…","webhook":"…"}}`.
+   - Try payments first in a separate environment with its own database, such as staging, with `payments = { mode = "test" }`. Give, refund and wait for one deposit there. Production uses `live` only, because a book never changes from test to real.
+   - Every charity record that existed before migration 0027 counts as test mode. That is right, because no real payment was ever made.
 9. Run the smoke check. **Never run `seed`**: it is fictional, and production refuses it.
 
 Moving to another host later needs the same three things: the images, the settings, and a database restored from `pg_dump`.
