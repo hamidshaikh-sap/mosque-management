@@ -1,0 +1,235 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { allRoutes, type Route } from '@mosque/contracts';
+import { ROLES, type Role } from '@mosque/domain';
+import { fridayInput } from '../../../packages/domain/src/testing.js';
+import { csrfToken } from '../src/http/session.js';
+import { IDS, startHarness, type Harness } from './harness.js';
+
+let h: Harness;
+const later = new Date(Date.now() + 30 * 86_400_000).toISOString();
+const invitation = {
+  role: 'timetable_editor',
+  email: 'new@example.org',
+  reason: 'Fixture',
+  grantExpiresAt: later,
+};
+
+/** One valid request per staff route. A new route without a sample fails the test below. */
+const BODIES: Record<string, unknown> = {
+  'post /v1/network/operators': {
+    name: 'New Trust',
+    legalName: 'New Trust (fictional)',
+    nation: 'scotland',
+    privacyContact: 'p@example.org',
+  },
+  'put /v1/network/operators/{orgId}/status': { status: 'suspended', note: 'Checking the matrix' },
+  'post /v1/network/operators/{orgId}/mosques': {
+    slug: 'new-site',
+    name: 'New',
+    locality: 'Town',
+    outward: 'ZZ9',
+    address: '1 Road',
+    phone: '01632 960199',
+  },
+  'put /v1/network/mosques/{mosqueId}/status': { status: 'suspended', note: 'Checking the matrix' },
+  'post /v1/network/operators/{orgId}/invitations': { ...invitation, role: 'operator_admin' },
+  'post /v1/operators/{orgId}/mosques/{mosqueId}/invitations': {
+    ...invitation,
+    role: 'site_admin',
+  },
+  'patch /v1/mosques/{mosqueId}': { phone: '01632 960111' },
+  'post /v1/mosques/{mosqueId}/invitations': invitation,
+  'put /v1/mosques/{mosqueId}/modules/{module}': { enabled: false },
+  'post /v1/mosques/{mosqueId}/drafts': {
+    action: 'publish',
+    day: fridayInput(),
+    source: { reference: 'Fixture' },
+  },
+  'post /v1/mosques/{mosqueId}/drafts/{draftId}/rejection': { reason: 'No' },
+  'put /v1/mosques/{mosqueId}/days/{date}': { draftId: IDS.a1 },
+  'post /v1/mosques/{mosqueId}/imports': {
+    csv: 'x',
+    source: { reference: 'Fixture' },
+    commit: false,
+  },
+  'post /v1/mosques/{mosqueId}/notices': {
+    title: 'T',
+    body: 'B',
+    urgent: false,
+    validFrom: later,
+    validUntil: later,
+    owner: 'Office',
+  },
+  'put /v1/mosques/{mosqueId}/notices/{noticeId}/texts/{language}': { title: 'T', body: 'B' },
+};
+const NO_BODY = new Set([
+  'delete /v1/mosques/{mosqueId}/grants/{grantId}',
+  'post /v1/mosques/{mosqueId}/notices/{noticeId}/texts/{language}/approval',
+  'post /v1/mosques/{mosqueId}/notices/{noticeId}/withdrawal',
+]);
+const key = (r: Route) => `${r.method} ${r.path}`;
+const staffRoutes = allRoutes.filter((r) => r.access === 'staff');
+/** Every route the application serves today. The rest arrive with their modules. */
+let served: Route[] = [];
+
+const urlFor = (r: Route, mosqueId: string, orgId: string) =>
+  r.path
+    .replace('{mosqueId}', mosqueId)
+    .replace('{orgId}', orgId)
+    .replace('{date}', '2027-07-09')
+    .replace('{language}', 'ur')
+    .replace('{module}', 'community')
+    .replace(/\{\w+Id\}/, IDS.a1);
+const send = (
+  r: Route,
+  as: string | null,
+  mosqueId: string,
+  orgId: string,
+  extra: { host?: 'public' | 'staff'; headers?: Record<string, string> } = {},
+) =>
+  h.call(r.method.toUpperCase(), urlFor(r, mosqueId, orgId), {
+    as,
+    ...(BODIES[key(r)] ? { body: BODIES[key(r)] } : {}),
+    ...extra,
+    headers: {
+      ...(r.headers ? { 'idempotency-key': 'matrix-key-0123456789', 'if-match': '"x"' } : {}),
+      ...extra.headers,
+    },
+  });
+
+beforeAll(async () => {
+  h = await startHarness();
+  const siteRoles = (Object.keys(ROLES) as Role[]).filter((r) => ROLES[r] === 'mosque');
+  await h.person(
+    'b1-everything',
+    siteRoles.map((role) => ({ role, at: 'b1' as const })),
+  );
+  await h.person('orgB-admin', [{ role: 'operator_admin', at: 'orgB' }]);
+  await h.person('network-support', [{ role: 'network_support' }]);
+  await h.person('network-admin', [{ role: 'network_admin' }]);
+  await h.person('a1-one-factor', [{ role: 'site_admin', at: 'a1' }], { mfa: false });
+  await h.person('nobody', []);
+  served = staffRoutes.filter((r) =>
+    h.server.hasRoute({
+      method: r.method.toUpperCase(),
+      url: r.path.replace(/\{(\w+)\}/g, ':$1'),
+    }),
+  );
+});
+afterAll(() => h.stop());
+
+describe('every staff route', () => {
+  it('has a sample request here', () => {
+    for (const r of staffRoutes.filter((x) => x.method !== 'get'))
+      expect(BODIES[key(r)] !== undefined || NO_BODY.has(key(r)), key(r)).toBe(true);
+    expect(served.length).toBeGreaterThan(12);
+  });
+  it('needs a session', async () => {
+    for (const r of served)
+      expect((await send(r, null, IDS.a1, IDS.orgA)).status, key(r)).toBe(401);
+  });
+  it('refuses a cookie that names no session', async () => {
+    for (const r of served)
+      expect((await send(r, 'made-up', IDS.a1, IDS.orgA)).status, key(r)).toBe(401);
+  });
+  it('does not exist on the public host', async () => {
+    for (const r of served)
+      expect(
+        (await send(r, 'b1-everything', IDS.b1, IDS.orgB, { host: 'public' })).status,
+        key(r),
+      ).toBe(404);
+  });
+  it('refuses a write without the CSRF token or from another origin', async () => {
+    for (const r of served.filter((x) => x.method !== 'get')) {
+      expect(
+        (
+          await send(r, 'b1-everything', IDS.b1, IDS.orgB, {
+            headers: { 'x-csrf-token': csrfToken('another-session') },
+          })
+        ).json.code,
+        key(r),
+      ).toBe('csrf');
+      expect(
+        (
+          await send(r, 'b1-everything', IDS.b1, IDS.orgB, {
+            headers: { origin: 'https://evil.example' },
+          })
+        ).json.code,
+        key(r),
+      ).toBe('wrong_origin');
+    }
+  });
+  it('refuses someone who holds every role at another operator’s mosque', async () => {
+    for (const r of served) {
+      const res = await send(r, 'b1-everything', IDS.a1, IDS.orgA);
+      expect([res.status, res.json.code], key(r)).toEqual([403, 'forbidden']);
+    }
+  });
+  it('refuses a signed-in person with no grant', async () => {
+    for (const r of served)
+      expect((await send(r, 'nobody', IDS.a1, IDS.orgA)).json.code, key(r)).toBe('forbidden');
+  });
+  it('refuses staff who used one factor', async () => {
+    for (const r of served)
+      expect((await send(r, 'a1-one-factor', IDS.a1, IDS.orgA)).json.code, key(r)).toBe(
+        'mfa_required',
+      );
+  });
+  it('gives network and operator administrators no site records', async () => {
+    for (const r of served.filter((x) => x.path.startsWith('/v1/mosques/'))) {
+      for (const who of ['network-admin', 'network-support', 'orgB-admin'])
+        expect((await send(r, who, IDS.b1, IDS.orgB)).json.code, `${who} ${key(r)}`).toBe(
+          'forbidden',
+        );
+    }
+  });
+});
+
+describe('addresses', () => {
+  it('refuses a host it does not serve', async () => {
+    const res = await h.call('GET', '/v1/me', { headers: { host: 'evil.example' } });
+    expect([res.status, res.json.code]).toEqual([421, 'wrong_host']);
+  });
+  it('ignores a forwarded host from an untrusted sender', async () => {
+    const res = await h.call('GET', '/v1/me', {
+      host: 'public',
+      as: 'b1-everything',
+      headers: { 'x-forwarded-host': 'staff.localhost:3000' },
+    });
+    expect(res.status).toBe(401);
+  });
+  it('answers unreadable and oversized bodies in the standard error form', async () => {
+    const url = `/v1/mosques/${IDS.b1}`;
+    const as = 'b1-everything';
+    const json = { 'content-type': 'application/json' };
+    const broken = await h.call('PATCH', url, { as, body: '{"phone":', headers: json });
+    expect([broken.status, broken.json.code]).toEqual([400, 'invalid_request']);
+    const huge = await h.call('PATCH', url, {
+      as,
+      body: `"${'x'.repeat(1_100_000)}"`,
+      headers: json,
+    });
+    expect([huge.status, huge.json.code]).toEqual([413, 'too_large']);
+    const wrong = await h.call('PATCH', url, {
+      as,
+      body: '<a/>',
+      headers: { 'content-type': 'text/xml' },
+    });
+    expect(wrong.status).toBe(415);
+  });
+  it('answers an unknown address in the standard error form', async () => {
+    const res = await h.call('GET', '/v1/nothing-here');
+    expect(res.status).toBe(404);
+    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(res.json).toMatchObject({ code: 'not_found', requestId: res.headers['x-request-id'] });
+  });
+  it('slows down repeated sign-in attempts from one address', async () => {
+    let status = 0;
+    for (let i = 0; i < 61; i++) status = (await h.call('GET', '/v1/auth/callback?code=x')).status;
+    expect(status).toBe(429);
+    expect((await h.call('GET', '/v1/auth/callback')).json.code).toBe('rate_limited');
+    expect((await h.call('GET', `/v1/mosques/${IDS.b1}`, { as: 'b1-everything' })).status).toBe(
+      200,
+    );
+  });
+});

@@ -614,21 +614,6 @@
         ],
         "additionalProperties": false
       },
-      "Ok": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          }
-        },
-        "required": [
-          "ok"
-        ],
-        "additionalProperties": false
-      },
       "Me": {
         "type": "object",
         "properties": {
@@ -898,6 +883,21 @@
           "legalName",
           "nation",
           "privacyContact"
+        ],
+        "additionalProperties": false
+      },
+      "Ok": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "ok"
         ],
         "additionalProperties": false
       },
@@ -2587,7 +2587,7 @@
         "tags": [
           "Session"
         ],
-        "summary": "End this session",
+        "summary": "End this session. Follow redirectTo to sign out of the identity provider too.",
         "security": [
           {
             "staffSession": [],
@@ -2600,7 +2600,26 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ok"
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "redirectTo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "redirectTo"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }

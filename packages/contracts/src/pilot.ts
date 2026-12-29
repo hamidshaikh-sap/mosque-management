@@ -504,8 +504,10 @@ export const pilotRoutes = {
     path: '/v1/auth/logout',
     tag: 'Session',
     access: 'session',
-    summary: 'End this session',
-    responses: { 200: ok(Ok) },
+    summary: 'End this session. Follow redirectTo to sign out of the identity provider too.',
+    responses: {
+      200: ok(z.strictObject({ ok: z.literal(true), redirectTo: z.string().nullable() })),
+    },
   }),
   me: route({
     method: 'get',

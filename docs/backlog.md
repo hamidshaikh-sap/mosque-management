@@ -18,10 +18,10 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 | Item | What it is                                                           | Check that proves it                                | State |
 | ---- | -------------------------------------------------------------------- | --------------------------------------------------- | ----- |
 | B04  | PostgreSQL schema, roles and forced row security                     | A table with `mosque_id` and no policy fails a test | Built |
-| B05  | Staff sign-in with code, PKCE, state, nonce and second factor        | A replayed or altered callback is refused           | Open  |
-| B06  | Sessions: host-only cookie, CSRF, idle and absolute limits, sign-out | A signed-out cookie fails on the next request       | Open  |
-| N02  | Operator registry: verify, list, suspend and restore                 | A suspended operator cannot publish or send         | Open  |
-| N03  | Grants by site, role and expiry, with invitations and audit          | A revoked grant fails on the next request           | Open  |
+| B05  | Staff sign-in with code, PKCE, state, nonce and second factor        | A replayed or altered callback is refused           | Built |
+| B06  | Sessions: host-only cookie, CSRF, idle and absolute limits, sign-out | A signed-out cookie fails on the next request       | Built |
+| N02  | Operator registry: verify, list, suspend and restore                 | A suspended operator cannot publish or send         | Built |
+| N03  | Grants by site, role and expiry, with invitations and audit          | A revoked grant fails on the next request           | Built |
 | N04  | Isolation proof across sites, operators, jobs and pooled connections | Every cross-site read, write and job fails          | Open  |
 
 ## Pilot: weeks 9–14

@@ -307,7 +307,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** End this session */
+        /** End this session. Follow redirectTo to sign out of the identity provider too. */
         post: {
             parameters: {
                 query?: never;
@@ -323,7 +323,11 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Ok"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            redirectTo: string | null;
+                        };
                     };
                 };
                 /** @description Problem */
@@ -1833,10 +1837,6 @@ export interface components {
             /** Format: date-time */
             validUntil: string;
         };
-        Ok: {
-            /** @enum {boolean} */
-            ok: true;
-        };
         Me: {
             displayName: string;
             mfa: boolean;
@@ -1893,6 +1893,10 @@ export interface components {
             registerNumber?: string;
             /** Format: email */
             privacyContact: string;
+        };
+        Ok: {
+            /** @enum {boolean} */
+            ok: true;
         };
         OperatorStatusInput: {
             /** @enum {string} */

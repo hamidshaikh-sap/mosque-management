@@ -6,6 +6,8 @@ packages:
 # One place for every version. Pin exact releases; upgrade on purpose.
 catalog:
   '@asteasolutions/zod-to-openapi': 9.3.0
+  '@fastify/cookie': 11.1.6
+  '@fastify/rate-limit': 11.3.1
   '@nestjs/common': 12.7.6
   '@nestjs/core': 12.7.6
   '@nestjs/platform-fastify': 12.7.6
@@ -13,10 +15,12 @@ catalog:
   '@swc/core': 1.16.32
   '@testcontainers/postgresql': 12.2.4
   '@types/node': 24.19.5
+  '@types/oidc-provider': 9.16.1
   '@types/pg': 8.23.1
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   fastify: 5.12.10
+  oidc-provider: 9.16.4
   openapi-fetch: 0.17.0
   openapi-typescript: 7.13.0
   openid-client: 6.9.1
