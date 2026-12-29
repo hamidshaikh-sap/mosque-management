@@ -373,6 +373,20 @@ async function entryViews(tx: SiteTx, rows: EntryRow[]) {
   const items = itemIds.length
     ? await tx.db.select().from(depositItem).where(inArray(depositItem.id, itemIds))
     : [];
+  const wrongIds = rows.flatMap((r) => (r.corrects ? [r.corrects] : []));
+  const wrong = wrongIds.length
+    ? await tx.db
+        .select({
+          id: journal.id,
+          kind: entry.kind,
+          payee: entry.payee,
+          purpose: entry.purpose,
+          bookedOn: journal.bookedOn,
+        })
+        .from(journal)
+        .innerJoin(entry, eq(journal.source, sql`'entry:' || ${entry.id}`))
+        .where(inArray(journal.id, wrongIds))
+    : [];
   const name = await namesOf(tx, rows.flatMap(peopleOf));
   return rows.map((r) => {
     const item = items.find((i) => i.id === r.itemId);
@@ -390,7 +404,7 @@ async function entryViews(tx: SiteTx, rows: EntryRow[]) {
           ? { id: item.id, kind: item.kind, pence: item.pence, account: r.itemAccount }
           : null,
       claimId: r.claimId,
-      corrects: r.corrects,
+      corrects: wrong.find((w) => w.id === r.corrects) ?? null,
       ...checked(tx, r, name),
     };
   });

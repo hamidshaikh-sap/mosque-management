@@ -54,10 +54,11 @@ export class SetupService {
 
   overview(credential: Credential, mosqueId: string) {
     return this.read(credential, mosqueId, async (tx) => {
-      const [current] = await tx.db
+      const current = await tx.db
         .select()
         .from(recipient)
         .where(and(eq(recipient.result, 'approved'), isNull(recipient.endedAt)));
+      const [charity = null] = await this.charityViews(tx, current);
       const waiting = async (table: PgTable, where = sql`result is null`) => {
         const { rows } = await tx.db.execute<{ n: number }>(
           sql`select count(*)::int as n from ${table} where ${where}`,
@@ -73,7 +74,7 @@ export class SetupService {
         .orderBy(asc(fund.name), asc(fund.id));
       return {
         test: this.payments.test,
-        charity: current ? await this.charityView(tx, current) : null,
+        charity,
         funds,
         toCheck: {
           charity: await waiting(recipient),
@@ -145,7 +146,7 @@ export class SetupService {
   charities(credential: Credential, mosqueId: string, paging: Paging) {
     return this.read(credential, mosqueId, async (tx) => {
       const { rows, nextCursor } = await newest(tx, recipient, paging);
-      return { items: await Promise.all(rows.map((r) => this.charityView(tx, r))), nextCursor };
+      return { items: await this.charityViews(tx, rows), nextCursor };
     });
   }
 
@@ -160,15 +161,16 @@ export class SetupService {
         await tx.audit('charity.prepared', made.id);
         return { status: 201, body: made };
       });
-      const [row] = await tx.db.select().from(recipient).where(eq(recipient.id, body.id));
-      if (!row) throw notFound('This charity');
-      return this.charityView(tx, row);
+      const rows = await tx.db.select().from(recipient).where(eq(recipient.id, body.id));
+      const [view] = await this.charityViews(tx, rows);
+      if (!view) throw notFound('This charity');
+      return view;
     });
   }
 
-  private async charityView(tx: SiteTx, r: typeof recipient.$inferSelect) {
-    const name = await namesOf(tx, peopleOf(r));
-    return {
+  private async charityViews(tx: SiteTx, rows: (typeof recipient.$inferSelect)[]) {
+    const name = await namesOf(tx, rows.flatMap(peopleOf));
+    return rows.map((r) => ({
       id: r.id,
       legalName: r.legalName,
       register: r.register,
@@ -180,7 +182,7 @@ export class SetupService {
       connected: this.payments.for(r.providerAccount) !== undefined,
       endedAt: r.endedAt?.toISOString() ?? null,
       ...checked(tx, r, name),
-    };
+    }));
   }
 
   // Funds

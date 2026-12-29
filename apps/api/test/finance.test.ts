@@ -876,7 +876,15 @@ describe('entries by people', () => {
       corrects: wrong?.id,
       purpose: 'It was entered twice',
     });
-    expect(fix).toMatchObject({ kind: 'correction', pence: 1000, corrects: wrong?.id, parts: [] });
+    expect(fix).toMatchObject({ kind: 'correction', pence: 1000, parts: [] });
+    // The reviewer sees which entry goes away, not only a number.
+    expect(fix.corrects).toEqual({
+      id: wrong?.id,
+      kind: 'payment_out',
+      payee: 'Example Food Bank',
+      purpose: wrong?.purpose,
+      bookedOn: wrong?.bookedOn,
+    });
     await approve('entry', fix.id);
     expect(await balance(fixture.zakat)).toBe(held + 1000);
     const [back, first] = await itemsOf('tre', `/journal?limit=2&fundId=${fixture.zakat}`);

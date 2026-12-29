@@ -291,7 +291,15 @@ export const MoneyEntry = z
       })
       .nullable(),
     claimId: Id.nullable(),
-    corrects: Id.nullable(),
+    corrects: z
+      .strictObject({
+        id: Id,
+        kind: z.enum(ENTRY_KINDS),
+        payee: z.string().nullable(),
+        purpose: z.string(),
+        bookedOn: LocalDate,
+      })
+      .nullable(),
     ...Checked,
   })
   .meta({ id: 'MoneyEntry' });
@@ -395,6 +403,17 @@ export const ClaimSchedule = z
     backPence: Pence.meta({ description: 'Goes in the box for adjustments, not in the schedule.' }),
   })
   .meta({ id: 'ClaimSchedule', description: 'In the order of HMRC’s own spreadsheet.' });
+
+export const ClaimMark = z
+  .strictObject({ sentOn: LocalDate.optional(), held: z.boolean().optional() })
+  .refine((v) => v.sentOn !== undefined || v.held !== undefined, 'Say what changed.')
+  .meta({ id: 'ClaimMark' });
+export const ProblemExplanation = z
+  .strictObject({ explanation: text(500, 3) })
+  .meta({ id: 'ProblemExplanation' });
+export const EntryExplanation = z
+  .strictObject({ explanation: text(300, 3) })
+  .meta({ id: 'EntryExplanation' });
 
 const Balance = z.number().int().min(-MOST_PENCE).max(MOST_PENCE);
 export const StatementInput = z
@@ -699,7 +718,7 @@ export const financeRoutes = {
     path: `${FINANCE}/payment-problems/{eventId}/explanation`,
     summary: 'Say what it was. Nothing is posted.',
     params: params({ mosqueId: Id, eventId: z.string().max(255) }),
-    body: z.strictObject({ explanation: text(500, 3) }).meta({ id: 'ProblemExplanation' }),
+    body: ProblemExplanation,
     responses: { 200: ok(Ok) },
   }),
   getGiftRecord: route({
@@ -750,10 +769,7 @@ export const financeRoutes = {
     path: `${FINANCE}/claims/{claimId}`,
     summary: 'Say when it was sent to HMRC, or that HMRC is asking about it',
     params: one('claimId'),
-    body: z
-      .strictObject({ sentOn: LocalDate.optional(), held: z.boolean().optional() })
-      .refine((v) => v.sentOn !== undefined || v.held !== undefined, 'Say what changed.')
-      .meta({ id: 'ClaimMark' }),
+    body: ClaimMark,
     responses: { 200: ok(Claim) },
   }),
   listStatements: route({
@@ -816,7 +832,7 @@ export const financeRoutes = {
     path: `${FINANCE}/statements/{statementId}/entries/{journalId}`,
     summary: 'Say why the bank does not show it yet',
     params: params({ mosqueId: Id, statementId: Id, journalId: Id }),
-    body: z.strictObject({ explanation: text(300, 3) }).meta({ id: 'EntryExplanation' }),
+    body: EntryExplanation,
     responses: { 200: ok(Statement) },
   }),
   moveStatement: route({

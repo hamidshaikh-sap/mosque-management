@@ -9661,6 +9661,12 @@ export interface components {
          * @enum {string}
          */
         Confirmed: "yes" | "no" | "unknown";
+        EntryExplanation: {
+            explanation: string;
+        };
+        ProblemExplanation: {
+            explanation: string;
+        };
         /**
          * @description Teachers: only the teachers of this class and the safeguarding lead can read it. It never changes.
          * @enum {string}
@@ -9702,6 +9708,10 @@ export interface components {
              * @description The payment company’s own page.
              */
             url: string;
+        };
+        ClaimMark: {
+            sentOn?: components["schemas"]["LocalDate"];
+            held?: boolean;
         };
         FieldChange: {
             path: string;
@@ -11359,48 +11369,6 @@ export interface components {
             spokeAt: string | null;
             safeNow: boolean;
         };
-        MoneyEntry: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "payment_out" | "provider_item" | "gift_aid" | "correction";
-            /** @description Whole pence in pounds sterling. */
-            pence: number;
-            payee: string | null;
-            purpose: string;
-            parts: {
-                fund: {
-                    /** Format: uuid */
-                    id: string;
-                    name: string;
-                };
-                /** @description Whole pence in pounds sterling. */
-                pence: number;
-            }[];
-            item: {
-                id: string;
-                kind: string;
-                /** @description Whole pence in pounds sterling. */
-                pence: number;
-                /** @enum {string} */
-                account: "donations" | "fees" | "refunds" | "disputes";
-            } | null;
-            /** Format: uuid */
-            claimId: string | null;
-            /** Format: uuid */
-            corrects: string | null;
-            preparedBy: string;
-            /** Format: date-time */
-            preparedAt: string;
-            /** @description You prepared it, so somebody else has to check it. */
-            mine: boolean;
-            /** @enum {string|null} */
-            result: "approved" | "refused" | null;
-            reviewedBy: string | null;
-            /** Format: date-time */
-            reviewedAt: string | null;
-            reason: string | null;
-        };
         PublicDay: {
             slug: string;
             siteName: string;
@@ -11491,6 +11459,55 @@ export interface components {
         AccessList: {
             grants: components["schemas"]["GrantView"][];
             invitations: components["schemas"]["InvitationView"][];
+        };
+        MoneyEntry: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "payment_out" | "provider_item" | "gift_aid" | "correction";
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            payee: string | null;
+            purpose: string;
+            parts: {
+                fund: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+            }[];
+            item: {
+                id: string;
+                kind: string;
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+                /** @enum {string} */
+                account: "donations" | "fees" | "refunds" | "disputes";
+            } | null;
+            /** Format: uuid */
+            claimId: string | null;
+            corrects: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "payment_out" | "provider_item" | "gift_aid" | "correction";
+                payee: string | null;
+                purpose: string;
+                bookedOn: components["schemas"]["LocalDate"];
+            } | null;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
         };
         MonthlyReport: {
             month: components["schemas"]["Month"];
@@ -11941,16 +11958,6 @@ export interface components {
         CaseReviewTake: {
             /** @description Take it over from the reviewer who has it now. */
             over: boolean;
-        };
-        ProblemExplanation: {
-            explanation: string;
-        };
-        ClaimMark: {
-            sentOn?: components["schemas"]["LocalDate"];
-            held?: boolean;
-        };
-        EntryExplanation: {
-            explanation: string;
         };
         StatementMove: {
             /** @enum {string} */

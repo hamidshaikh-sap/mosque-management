@@ -185,6 +185,34 @@
         ],
         "description": "`unknown` means nobody has confirmed it. Show it as \"not confirmed\", never as \"no\"."
       },
+      "EntryExplanation": {
+        "type": "object",
+        "properties": {
+          "explanation": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "explanation"
+        ],
+        "additionalProperties": false
+      },
+      "ProblemExplanation": {
+        "type": "object",
+        "properties": {
+          "explanation": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "explanation"
+        ],
+        "additionalProperties": false
+      },
       "NoteAudience": {
         "type": "string",
         "enum": [
@@ -346,6 +374,18 @@
           "reference",
           "url"
         ],
+        "additionalProperties": false
+      },
+      "ClaimMark": {
+        "type": "object",
+        "properties": {
+          "sentOn": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "held": {
+            "type": "boolean"
+          }
+        },
         "additionalProperties": false
       },
       "FieldChange": {
@@ -6886,179 +6926,6 @@
         ],
         "additionalProperties": false
       },
-      "MoneyEntry": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "payment_out",
-              "provider_item",
-              "gift_aid",
-              "correction"
-            ]
-          },
-          "pence": {
-            "type": "integer",
-            "description": "Whole pence in pounds sterling."
-          },
-          "payee": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "purpose": {
-            "type": "string"
-          },
-          "parts": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "fund": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "name": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name"
-                  ],
-                  "additionalProperties": false
-                },
-                "pence": {
-                  "type": "integer",
-                  "description": "Whole pence in pounds sterling."
-                }
-              },
-              "required": [
-                "fund",
-                "pence"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "item": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "kind": {
-                "type": "string"
-              },
-              "pence": {
-                "type": "integer",
-                "description": "Whole pence in pounds sterling."
-              },
-              "account": {
-                "type": "string",
-                "enum": [
-                  "donations",
-                  "fees",
-                  "refunds",
-                  "disputes"
-                ]
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "pence",
-              "account"
-            ],
-            "additionalProperties": false
-          },
-          "claimId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "corrects": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "preparedBy": {
-            "type": "string"
-          },
-          "preparedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "mine": {
-            "type": "boolean",
-            "description": "You prepared it, so somebody else has to check it."
-          },
-          "result": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "approved",
-              "refused",
-              null
-            ]
-          },
-          "reviewedBy": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "reviewedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "pence",
-          "payee",
-          "purpose",
-          "parts",
-          "item",
-          "claimId",
-          "corrects",
-          "preparedBy",
-          "preparedAt",
-          "mine",
-          "result",
-          "reviewedBy",
-          "reviewedAt",
-          "reason"
-        ],
-        "additionalProperties": false
-      },
       "PublicDay": {
         "type": "object",
         "properties": {
@@ -7431,6 +7298,213 @@
         ],
         "additionalProperties": false,
         "description": "Who has access, and links that are still unused."
+      },
+      "MoneyEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "payment_out",
+              "provider_item",
+              "gift_aid",
+              "correction"
+            ]
+          },
+          "pence": {
+            "type": "integer",
+            "description": "Whole pence in pounds sterling."
+          },
+          "payee": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fund": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "pence": {
+                  "type": "integer",
+                  "description": "Whole pence in pounds sterling."
+                }
+              },
+              "required": [
+                "fund",
+                "pence"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "item": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "pence": {
+                "type": "integer",
+                "description": "Whole pence in pounds sterling."
+              },
+              "account": {
+                "type": "string",
+                "enum": [
+                  "donations",
+                  "fees",
+                  "refunds",
+                  "disputes"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "pence",
+              "account"
+            ],
+            "additionalProperties": false
+          },
+          "claimId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "corrects": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "payment_out",
+                  "provider_item",
+                  "gift_aid",
+                  "correction"
+                ]
+              },
+              "payee": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "bookedOn": {
+                "$ref": "#/components/schemas/LocalDate"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "payee",
+              "purpose",
+              "bookedOn"
+            ],
+            "additionalProperties": false
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "You prepared it, so somebody else has to check it."
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "refused",
+              null
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "pence",
+          "payee",
+          "purpose",
+          "parts",
+          "item",
+          "claimId",
+          "corrects",
+          "preparedBy",
+          "preparedAt",
+          "mine",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "reason"
+        ],
+        "additionalProperties": false
       },
       "MonthlyReport": {
         "type": "object",
@@ -9151,46 +9225,6 @@
         },
         "required": [
           "over"
-        ],
-        "additionalProperties": false
-      },
-      "ProblemExplanation": {
-        "type": "object",
-        "properties": {
-          "explanation": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "explanation"
-        ],
-        "additionalProperties": false
-      },
-      "ClaimMark": {
-        "type": "object",
-        "properties": {
-          "sentOn": {
-            "$ref": "#/components/schemas/LocalDate"
-          },
-          "held": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
-      "EntryExplanation": {
-        "type": "object",
-        "properties": {
-          "explanation": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 300
-          }
-        },
-        "required": [
-          "explanation"
         ],
         "additionalProperties": false
       },
