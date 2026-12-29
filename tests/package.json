@@ -17,6 +17,7 @@
     "@mosque/worker": "workspace:*",
     "@playwright/test": "1.66.1",
     "@types/pg": "catalog:",
+    "jose": "catalog:",
     "pg": "catalog:"
   }
 }

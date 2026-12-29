@@ -46,7 +46,7 @@ export type SiteKey = 'a1' | 'a2' | 'b1';
 const SERVER = fileURLToPath(
   new URL('../../apps/web/.next/standalone/apps/web/server.js', import.meta.url),
 );
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   const probe = createServer().listen(0, '127.0.0.1');
   await once(probe, 'listening');
   const { port } = probe.address() as AddressInfo;
@@ -56,7 +56,7 @@ async function freePort(): Promise<number> {
 }
 
 /** Start the built site as it runs in production. */
-export async function startWeb(port: number, apiPort: number, drafts: boolean) {
+export async function startWeb(port: number, apiPort: number, drafts: boolean, more = {}) {
   const child = spawn(process.execPath, [SERVER], {
     env: {
       PATH: process.env.PATH,
@@ -67,6 +67,7 @@ export async function startWeb(port: number, apiPort: number, drafts: boolean) {
       STAFF_ORIGIN: `http://staff.localhost:${port}`,
       API_INTERNAL_URL: `http://127.0.0.1:${apiPort}`,
       SHOW_DRAFT_TRANSLATIONS: String(drafts),
+      ...more,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

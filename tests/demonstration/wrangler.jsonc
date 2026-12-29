@@ -1,0 +1,8 @@
+{
+  // Settings and secrets are given at deployment. See docs/runbooks/demonstration.md.
+  "name": "mosque-demonstration-sign-in",
+  "main": "sign-in.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+}

@@ -95,7 +95,7 @@ The rules live in `packages/domain/src/freshness.ts` and are the same for phones
 
 ## Running it
 
-Four images come from one [Dockerfile](../Dockerfile): web, API, worker and a database tool. They run as an ordinary user, write nothing to disk, and get every setting from outside. Staging and production run the same digests.
+Four images come from one [Dockerfile](../Dockerfile): web, API, worker and a database tool. A fifth holds all three programs for a [public demonstration](runbooks/demonstration.md) with invented data. They run as an ordinary user, write nothing to disk, and get every setting from outside. Staging and production run the same digests.
 
 ```
 Visitor ── load balancer ── web ×2 ── API ×2 ── PostgreSQL 18 + standby

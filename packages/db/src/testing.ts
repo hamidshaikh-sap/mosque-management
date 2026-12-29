@@ -85,3 +85,4 @@ export async function createTestDatabase(
   };
 }
 export * from './fixtures.js';
+export { PEOPLE, seedNetwork } from './seed.js';
