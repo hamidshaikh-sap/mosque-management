@@ -23,3 +23,5 @@ Append-only — supersede an old choice with a NEW entry (`forge decide`), never
 - **D-0019** (2026-12-29): A site administrator sees in the Record who did what to money and when, never an amount or a donor — somebody outside the two money roles can see that the steps were taken (docs/decisions/0012)
 - **D-0020** (2026-12-29): Nobody approves a bank statement that they matched, explained or marked ready — matching is the work that the second person checks (docs/decisions/0012)
 - **D-0021** (2026-12-29): When nobody knows whether a gift was paid, the page says so and offers the lookup — a wrong 'nothing was paid' makes people pay twice
+- **D-0022** (2026-12-29): A deposit that came back is booked back from the signed list of the later one, and nobody is asked about it — people who explained it counted the same gifts as new income (docs/decisions/0012)
+- **D-0023** (2026-12-29): Migrations 0027 and 0029 leave older records alone, and each stricter rule holds for every record wherever no older one breaks it — a release must not stop on what the older rule allowed, and a restore has to bring such a record back

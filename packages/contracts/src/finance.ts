@@ -339,6 +339,10 @@ const DepositItem = z.strictObject({
   feePence: Pence,
   /** No signed message comes for it, or none came in time. */
   needsPerson: z.boolean(),
+  cameBack: z.boolean().meta({
+    description:
+      'An earlier deposit that the bank refused. Its entry comes by itself once that deposit is in the book.',
+  }),
   prepared: z.boolean().meta({ description: 'An entry for it waits for the reviewer.' }),
 });
 export const Deposit = z

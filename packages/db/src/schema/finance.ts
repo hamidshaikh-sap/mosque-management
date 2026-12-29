@@ -44,7 +44,9 @@ const oneOf = (column: AnyPgColumn, values: readonly string[]) =>
   sql`${column} in (${sql.raw(values.map((v) => `'${v}'`).join(','))})`;
 // Neither a space, a digit, a sign nor something that nobody can see, twice. Vowel signs of Bengali
 // and Urdu count as letters.
-const WORD = '[^[:space:]!-@\\u005b-\\u0060{-~\\u00ad\\u061c\\u2000-\\u206f\\ufeff]{2}';
+const UNSEEN =
+  '\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5\\u180b-\\u180f\\u2000-\\u206f\\u3164\\ufe00-\\ufe0f\\ufeff\\uffa0\\U000e0000-\\U000e0fff';
+const WORD = `[^[:space:]!-@\\u005b-\\u0060{-~${UNSEEN}]{2}`;
 /** At least two words, because three dots explain nothing. */
 const saysSomething = (column: AnyPgColumn) =>
   sql`${column} ~ ${sql.raw(`'${WORD}.*[[:space:]].*${WORD}'`)}`;
@@ -471,6 +473,10 @@ export const depositItem = finance.table(
     }),
     uniqueIndex('deposit_item_once').on(t.journalId),
     index('deposit_item_of').on(t.depositId),
+    // The worker asks for these at every mosque once a minute, and there are very few.
+    index('deposit_item_returned')
+      .on(t.orgId, t.mosqueId)
+      .where(sql`${t.source} like 'deposit_failed:%'`),
   ],
 );
 

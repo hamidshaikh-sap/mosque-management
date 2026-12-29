@@ -33,7 +33,7 @@ Never turn the whole database back to repair one mosque. The others would lose t
 6. If the numbers make sense, run it again with `--apply`. It works in one step: either all of it happens or nothing does, and it stops if another mosque would change.
 7. Compare the public page, the staff record and the paper timetable.
 8. **Private help.** Requests that come back are with nobody. Who had each one before is kept as a record. The care lead gives them out again.
-9. **Money.** The tool refuses a book that does not add up. The payment account and every campaign that comes back are ended, because either may have been stopped since. Two people check the account and each campaign again before anybody can give. Then compare the payment company's list, the bank and the claims sent to HMRC with the book.
+9. **Money.** The tool refuses a book that does not add up. If the backup holds a money record from before a rule became stricter, no mosque can write to the same money tables until the tool ends. Do it at a quiet time. The payment account and every campaign that comes back are ended, because either may have been stopped since. Two people check the account and each campaign again before anybody can give. Then compare the payment company's list, the bank and the claims sent to HMRC with the book.
 10. Set both addresses back to `none` and delete the copy.
 
 People's access never comes back this way. Invite them again.

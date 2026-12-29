@@ -558,6 +558,12 @@ describe('the charity behind the money', () => {
     await decide('recipient', await charity({ providerAccount: 'acct_ExampleNew3' }));
   });
 
+  it('goes to real money also when a practised campaign is over and nobody stopped it', async () => {
+    const first = await charity({ ...next, test: false });
+    await later(31 * DAY);
+    await decide('recipient', first);
+  });
+
   it('asks the mode of the account in use, not of the first one', async () => {
     // The book opened in test mode and went to real money while it was empty.
     await stop();
@@ -1160,6 +1166,9 @@ describe('F03: what the payment company signed', () => {
       '“” ‘’',
       '\u200b\u200b \u200b\u200b',
       '\u00ad\u00ad \ufeff\ufeff',
+      ...['\u034f', '\u115f', '\u3164', '\ufe0f', '\uffa0', '\u{e0100}'].map(
+        (c) => `${c}${c} ${c}${c}`,
+      ),
     ])
       expect(await refusal(explain('evt_1', { explanation: nothing })), nothing).toBe('event_says');
     expect(await settle('evt_1', 'done')).toBe('23001');
@@ -1818,6 +1827,43 @@ describe('F06: deposits', () => {
     expect(await refusal(decide('entry', row))).toBe('entry_item');
     expect(await balance(at.a1.zakat, 'provider')).toBe(6_000);
   });
+
+  it.each([
+    ['is open and complete', { status: 'open', problem: null }, 'entry_item_waits'],
+    ['is in the book', { status: 'posted', problem: null }, 'entry_item_waits'],
+    ['never adds up', { status: 'open', problem: 'sum' }, 'allowed'],
+  ] as const)(
+    'that came back are explained by nobody while the first one %s',
+    async (_what, first, answer) => {
+      // Only how the first one stands matters here, and not how it came to that.
+      const c = await t.admin.connect();
+      try {
+        await c.query('begin; set local session_replication_role = replica');
+        await c.query(
+          `insert into finance.deposit (id, org_id, mosque_id, pence, arrives_on, seen_at, status, problem)
+           select 'po_0', org_id, id, 500, '2027-07-04', $2, $3, $4 from registry.mosque where id = $1`,
+          [IDS.a1, now, first.status, first.problem],
+        );
+        await c.query('commit');
+      } finally {
+        c.release();
+      }
+      await seen('po_1', 500, [
+        {
+          id: 'txn_1',
+          kind: 'payout_failure',
+          pence: 500,
+          feePence: 0,
+          source: 'deposit_failed:po_0',
+        },
+      ]);
+      const row = await propose(
+        { kind: 'provider_item', itemId: 'txn_1', itemAccount: 'fees' },
+        { [at.a1.zakat]: 500 },
+      );
+      expect(await refusal(decide('entry', row))).toBe(answer);
+    },
+  );
 
   it('that the bank sent back undo what they posted', async () => {
     const d = await bank([await paid()]);

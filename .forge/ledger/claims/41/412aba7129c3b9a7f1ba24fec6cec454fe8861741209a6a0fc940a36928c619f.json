@@ -1,0 +1,1 @@
+{"body":{"id":"D-0023","text":"Migrations 0027 and 0029 leave older records alone, and each stricter rule holds for every record wherever no older one breaks it — a release must not stop on what the older rule allowed, and a restore has to bring such a record back"},"kind":"decision","scope":{"level":"repo"},"v":1}

@@ -161,9 +161,16 @@ export async function restoreSite(o: {
     // them, and only for this transaction. Links between tables are checked by hand below.
     await live.query("set local session_replication_role = 'replica'");
     const tables: TableReport[] = [];
+    // A record from before a stricter rule comes back as it was. No other mosque can write to those
+    // tables until this ends, so it happens only where the backup holds such a record.
+    const stricter = await rulesWithExceptions(copy);
+    for (const { at, name } of stricter)
+      await live.query(`alter table ${at} drop constraint ${name}`);
     for (const [table, rule] of Object.entries(RESTORE_RULES))
       if (rule === 'history' || rule === 'record')
         tables.push(await bringBack(copy, live, site, table, rule));
+    for (const { at, name, rule } of stricter)
+      await live.query(`alter table ${at} add constraint ${name} ${rule}`);
     await requireRoom(live, site);
     tables.push(...(await rebuild(live, site)));
     await recount(live, site);
@@ -185,6 +192,15 @@ export async function restoreSite(o: {
     await Promise.all([copy.end(), live.end()]);
   }
 }
+
+/** Checks that hold for new records only, because an older one breaks them. */
+const rulesWithExceptions = async (db: pg.Client) =>
+  (
+    await db.query<{ at: string; name: string; rule: string }>(
+      `select conrelid::regclass::text as at, quote_ident(conname) as name, pg_get_constraintdef(oid) as rule
+         from pg_constraint where contype = 'c' and conrelid <> 0 and not convalidated`,
+    )
+  ).rows;
 
 const sum = (tables: TableReport[], key: 'restored' | 'repaired') =>
   tables.reduce((n, t) => n + t[key], 0);

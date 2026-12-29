@@ -72,6 +72,15 @@ describe('the migrations of the money service, on a database where its first ver
     await admin.query(correction(', true'));
     await admin.query(explained('Interest from the bank'));
     await expect(admin.query(declared(other ?? '', '"1'))).rejects.toThrow('declaration_plain');
+    // Rules that no older record breaks hold for every record.
+    const { rows: open } = await admin.query<{ name: string }>(
+      `select conname as name from pg_constraint where contype = 'c' and not convalidated order by 1`,
+    );
+    expect(open.map((c) => c.name)).toEqual([
+      'declaration_plain',
+      'entry_independent',
+      'statement_line_says',
+    ]);
     // Whoever gave it can still take it back.
     const withdrawn = await admin.query(
       `update finance.declaration set cancelled_at = now(), cancelled_by = '${someone ?? ''}'`,

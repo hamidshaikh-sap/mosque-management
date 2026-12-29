@@ -52,6 +52,7 @@ Do this as soon as something is worse than before. Look for the cause afterwards
    - Put both into `PAYMENTS` as one JSON object, `{"acct_…":{"key":"…","webhook":"…"}}`.
    - Try payments first in a separate environment with its own database, such as staging, with `payments = { mode = "test" }`. Give, refund and wait for one deposit there. Production uses `live` only, because a book never changes from test to real.
    - Every charity record that existed before migration 0027 counts as test mode. That is right, because no real payment was ever made.
+   - Migration 0027 was changed once after it was merged, before any mosque used it. A backup from before 0027 cannot be restored into a database that ran its first version. Such a database can only be a test one: make it new.
 9. Run the smoke check. **Never run `seed`**: it is fictional, and production refuses it.
 
 Moving to another host later needs the same three things: the images, the settings, and a database restored from `pg_dump`.

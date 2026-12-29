@@ -143,10 +143,11 @@ export const startsPlain = (v: string): boolean => !NOT_PLAIN.test(v);
 
 /**
  * An explanation has at least two words. Three dots, a number, or signs that nobody can see tell
- * the reviewer nothing.
+ * the reviewer nothing. Some of those signs count as letters, such as the Hangul fillers.
  */
-export const saysSomething = (v: string): boolean =>
-  /[\p{L}\p{M}]{2}.*[ \t\r\n].*[\p{L}\p{M}]{2}/su.test(v);
+const WORD = '(?:(?!\\p{Default_Ignorable_Code_Point})[\\p{L}\\p{M}]){2}';
+const WORDS = new RegExp(`${WORD}.*[ \\t\\r\\n].*${WORD}`, 'su');
+export const saysSomething = (v: string): boolean => WORDS.test(v);
 
 export interface Donor {
   title: string | null;

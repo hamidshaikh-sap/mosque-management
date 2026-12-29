@@ -220,6 +220,17 @@ describe('an explanation', () => {
       '\u200b\u200b \u200b\u200b',
       '\u2060\u2060 \u2060\u2060',
       '\u00ad\u00ad \ufeff\ufeff',
+      ...[
+        '\u034f',
+        '\u115f',
+        '\u1160',
+        '\u17b4',
+        '\u180b',
+        '\u3164',
+        '\ufe0f',
+        '\uffa0',
+        '\u{e0100}',
+      ].map((c) => `${c}${c} ${c}${c}`),
     ])
       expect(saysSomething(text), text).toBe(false);
   });
