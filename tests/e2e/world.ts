@@ -59,11 +59,13 @@ export async function startWeb(port: number, apiPort: number, drafts: boolean) {
   const lines: string[] = [];
   child.stdout.on('data', (d: Buffer) => lines.push(d.toString()));
   child.stderr.on('data', (d: Buffer) => lines.push(d.toString()));
-  for (let i = 0; i < 100; i++) {
-    const up = await fetch(`http://127.0.0.1:${port}/`).catch(() => null);
-    // Any answer will do: this address is not one of its two hosts.
-    if (up) break;
-    if (child.exitCode !== null) throw new Error(lines.join(''));
+  const until = Date.now() + 15_000;
+  // Ask by name, not by number: localhost is 127.0.0.1 on some machines and ::1 on others.
+  while (!(await fetch(`http://localhost:${port}/manifest.webmanifest`).catch(() => null))) {
+    if (child.exitCode !== null || Date.now() > until) {
+      child.kill('SIGKILL');
+      throw new Error(`The website did not start. ${lines.join('')}`);
+    }
     await new Promise((r) => setTimeout(r, 100));
   }
   return {

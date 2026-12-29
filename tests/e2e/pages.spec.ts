@@ -64,7 +64,7 @@ test('the contact page gives a number to call for a funeral, not a form', async 
 
 test('each host serves only its own side', async ({ world, page, request }) => {
   const staff = (path: string) =>
-    request.get(`http://127.0.0.1:${new URL(world.publicOrigin).port}${path}`, {
+    request.get(`${world.publicOrigin}${path}`, {
       headers: { host: new URL(world.staffOrigin).host },
     });
   expect((await staff('/sw.js')).status()).toBe(404);

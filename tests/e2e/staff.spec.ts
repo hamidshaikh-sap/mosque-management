@@ -234,10 +234,11 @@ test('nothing is lost when the connection drops during a send', async ({ world, 
   await edris.route(
     '**/drafts',
     async (route) => {
-      // Only the browser knows that staff.localhost is this machine.
+      // Only the browser knows that staff.localhost is this machine. Use the name, not a number:
+      // localhost is 127.0.0.1 on some machines and ::1 on others.
       const url = new URL(route.request().url());
       const headers = { ...(await route.request().allHeaders()), host: url.host };
-      url.hostname = '127.0.0.1';
+      url.hostname = 'localhost';
       expect((await route.fetch({ url: url.href, headers })).status()).toBe(201);
       await route.abort();
     },
