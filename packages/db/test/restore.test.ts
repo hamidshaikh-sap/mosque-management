@@ -15,6 +15,7 @@ import {
   insertEducation,
   insertEvent,
   insertFacilities,
+  insertFinance,
   insertGrant,
   insertNetwork,
   insertPerson,
@@ -59,6 +60,7 @@ beforeEach(async () => {
     });
     if (site === 'a1') north = school;
     await insertCare(live.admin, site, { lead: people.approver, volunteer: people.author });
+    await insertFinance(live.admin, site, { treasurer: people.author, reviewer: people.approver });
     for (const name of ['First Guest', 'Second Guest', 'Third Guest']) await book(site, name);
     const shift = await insertShift(
       live.admin,
@@ -123,6 +125,13 @@ async function insertNotice(site: 'a1' | 'a2' | 'b1', title: string): Promise<st
   return id;
 }
 
+/** An entry of the book is gone, and so is all that pointed at it. */
+const without = (kind: string) =>
+  `with j as (select id from finance.journal where mosque_id = $1 and kind = '${kind}'),
+        a as (delete from finance.line where journal_id in (select id from j)),
+        b as (update finance.deposit_item set journal_id = null where journal_id in (select id from j)),
+        c as (update finance.statement_line set journal_id = null where journal_id in (select id from j))
+   delete from finance.journal where id in (select id from j)`;
 /** Damage that the ordinary protections would refuse, as a fault or a wrong script could do. */
 async function damage(text: string, values: unknown[] = []) {
   const db = await live.admin.connect();
@@ -198,6 +207,18 @@ describe('one mosque', () => {
     );
     expect(open).toEqual([]);
     apart['care.assignment'] = had;
+    // The account may have changed and a campaign may have been stopped, so two people look again.
+    for (const table of ['finance.recipient', 'finance.campaign']) {
+      expect(after[table], table).toHaveLength(before[table]?.length ?? 0);
+      expect(after[table], table).not.toEqual(before[table]);
+      apart[table] = after[table] ?? [];
+    }
+    const { rows: giving } = await live.admin.query(
+      `select ended_at as at from finance.recipient where mosque_id = $1 and ended_at is null
+       union all select stopped_at from finance.campaign where mosque_id = $1 and stopped_at is null`,
+      [IDS.a1],
+    );
+    expect(giving).toEqual([]);
     expect({ ...after, 'ops.audit': [] }).toEqual({ ...before, ...apart });
     expect(await everything(live, IDS.a2)).toEqual(west);
     expect(await everything(live, IDS.b1)).toEqual(central);
@@ -339,6 +360,39 @@ describe('one mosque', () => {
     expect(after['ops.outbox']).toEqual([]);
   });
 
+  it('counts again what went back from a gift after the backup', async () => {
+    await backUp();
+    await atSite(
+      live.admin,
+      'a1',
+      async (c) => {
+        await c.query(`select set_config('app.time', '2027-07-06T09:00:00Z', true)`);
+        const { rows } = await c.query<{ id: string }>(
+          `insert into finance.journal (org_id, mosque_id, kind, source, gift_id, booked_on, posted_at)
+           select org_id, mosque_id, 'refund', 'refund:re_1', id, '2027-07-06', app.time() from finance.gift where mosque_id = $1 returning id`,
+          [IDS.a1],
+        );
+        await c.query(
+          `insert into finance.line (org_id, mosque_id, journal_id, fund_id, account, pence)
+           select org_id, mosque_id, $1, fund_id, a, p from finance.gift, (values ('provider', -4000), ('refunds', 4000)) v(a, p) where mosque_id = $2`,
+          [rows[0]?.id, IDS.a1],
+        );
+      },
+      'finance:prepare',
+    );
+    const returned = async () =>
+      (
+        await live.admin.query<{ n: number }>(
+          'select returned_pence as n from finance.gift where mosque_id = $1',
+          [IDS.a1],
+        )
+      ).rows;
+    expect(await returned()).toEqual([{ n: 4000 }]);
+    await damage('delete from finance.gift where mosque_id = $1', [IDS.a1]);
+    await restore();
+    expect(await returned()).toEqual([{ n: 4000 }]);
+  });
+
   it('lets a newer draft keep its place', async () => {
     const draft = (at: string) =>
       live.admin.query(
@@ -432,6 +486,23 @@ describe('refuses', () => {
     expect(await everything(live, IDS.b1)).toEqual(central);
     expect(await snapshot(live, 'worship.day_revision', IDS.a1)).toEqual([]);
   });
+  it.each([
+    [`delete from finance.line where mosque_id = $1 and account = 'donations'`, 'do not balance'],
+    [`delete from finance.gift where mosque_id = $1`, 'missing row of finance.gift'],
+    [
+      `update finance.gift set status = 'started', payment_ref = null, paid_at = null, receipt_no = null where mosque_id = $1`,
+      'not in their own record',
+    ],
+    [without('gift'), 'paid gifts that are not in the book'],
+    [without('deposit'), 'deposits that are posted and not in the book'],
+    [`update finance.deposit set status = 'open' where mosque_id = $1`, 'still open'],
+  ])('a book that does not add up: %s', async (fault, says) => {
+    await damage(fault, [IDS.a1]);
+    await backUp();
+    await loseNorth();
+    await expect(restore()).rejects.toThrow(says);
+    expect(await snapshot(live, 'finance.journal', IDS.a1)).toEqual([]);
+  });
   it('records whose writer no longer exists', async () => {
     await backUp();
     await loseNorth();
@@ -450,15 +521,25 @@ it('settles a whole database that came back from a backup', async () => {
     [IDS.orgA, IDS.a1],
   );
   await live.admin.query(`insert into jobs.job (name, data) values ('site-event', '{}')`);
+  await damage(
+    `update finance.campaign set opens_at = now(), closes_at = now() + interval '1 day'`,
+  );
   expect(await settleAfterRestore(live.adminUrl)).toEqual({
     sessionsEnded: 1,
     eventsHeld: [{ site: 'example-north', topic: 'draft.submitted', events: 1 }],
     jobsRemoved: 1,
     accessToCheck: [{ place: 'example-north', people: 1 }],
+    campaignsStopped: [
+      { site: 'example-central', campaigns: 1 },
+      { site: 'example-north', campaigns: 1 },
+      { site: 'example-west', campaigns: 1 },
+    ],
   });
   const { rows } = await live.admin.query(
     `select (select count(*) from identity.session where revoked_at is null)::int as open,
-            (select count(*) from ops.outbox where dispatched_at is null)::int as waiting`,
+            (select count(*) from ops.outbox where dispatched_at is null)::int as waiting,
+            (select count(*) from finance.campaign where stopped_at is null)::int as campaigns,
+            (select count(*) from finance.recipient where ended_at is null)::int as accounts`,
   );
-  expect(rows).toEqual([{ open: 0, waiting: 0 }]);
+  expect(rows).toEqual([{ open: 0, waiting: 0, campaigns: 0, accounts: 0 }]);
 });

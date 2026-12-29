@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { sql } from 'drizzle-orm';
 import { fridayInput } from '@mosque/domain/testing';
-import { AccessError, Database } from '../src/index.js';
+import { AccessError, Database, sha256 } from '../src/index.js';
 import {
   atSite,
   createTestDatabase,
@@ -21,6 +21,7 @@ import {
   insertCare,
   insertEducation,
   insertFacilities,
+  insertFinance,
   insertShift,
   siteOf,
   type TestDatabase,
@@ -145,6 +146,10 @@ beforeAll(async () => {
       lead: writers.approver,
       volunteer: people.teacher ?? '',
     });
+    await insertFinance(t.admin, key, {
+      treasurer: writers.author,
+      reviewer: writers.approver,
+    });
     await t.admin.query(
       `insert into registry.invitation (level, org_id, mosque_id, role, email, reason, token_hash, grant_expires_at, expires_at, created_by)
        values ('mosque',$1,$2,'teacher','t@example.org','seed',$3,now()+interval '9 days',now()+interval '7 days',$4)`,
@@ -203,6 +208,23 @@ const SITE_TABLES = [
   'care.entry',
   'care.decision',
   'care.review',
+  'finance.recipient',
+  'finance.fund',
+  'finance.campaign',
+  'finance.gift',
+  'finance.declaration',
+  'finance.event',
+  'finance.journal',
+  'finance.line',
+  'finance.deposit',
+  'finance.deposit_item',
+  'finance.claim',
+  'finance.claim_item',
+  'finance.entry',
+  'finance.entry_part',
+  'finance.statement',
+  'finance.statement_line',
+  'finance.open_item',
 ];
 const TIME = '2027-07-05T12:00:00Z';
 /** The teacher at every site is the same account, and so is the guardian. */
@@ -223,6 +245,10 @@ const waysIn = () =>
     ['mosque_api', { ...A1, purpose: 'care:triage', time: TIME }],
     ['mosque_api', { ...A1, purpose: 'care:work', ...teacher() }],
     ['mosque_api', { ...A1, purpose: 'care:review', time: TIME }],
+    ['mosque_api', { ...A1, purpose: 'finance:read', time: TIME }],
+    ['mosque_api', { ...A1, purpose: 'finance:prepare', time: TIME }],
+    ['mosque_api', { ...A1, purpose: 'finance:review', time: TIME }],
+    ['mosque_worker', { ...A1, scope: 'money', time: TIME }],
     ['mosque_worker', { ...A1, scope: 'job' }],
   ] as const;
 
@@ -235,6 +261,8 @@ describe('E. one honest context never reaches another site', () => {
       ['mosque_api', { ...A1, scope: 'self', ...guardian() }],
       ['mosque_api', { ...A1, scope: 'enter' }],
       ['mosque_api', { ...A1, scope: 'help', credential: 'open a1', time: TIME }],
+      ['mosque_api', { ...A1, scope: 'gift', credential: sha256('gift a1'), time: TIME }],
+      ['mosque_api', { ...A1, scope: 'provider', credential: 'acct_Examplea1', time: TIME }],
     ] as const) {
       const res = await as(role, context, `select mosque_id from ${table}`);
       const others = res.rows.filter((r) => r.mosque_id !== IDS.a1);
@@ -285,6 +313,23 @@ describe('E. one honest context never reaches another site', () => {
       'care.entry',
       'care.decision',
       'care.review',
+      'finance.recipient',
+      'finance.fund',
+      'finance.campaign',
+      'finance.gift',
+      'finance.declaration',
+      'finance.event',
+      'finance.journal',
+      'finance.line',
+      'finance.deposit',
+      'finance.deposit_item',
+      'finance.claim',
+      'finance.claim_item',
+      'finance.entry',
+      'finance.entry_part',
+      'finance.statement',
+      'finance.statement_line',
+      'finance.open_item',
       'registry.consent',
     ])
       expect((await as('mosque_api', scope, `select 1 from ${table}`)).count, table).toBe(0);

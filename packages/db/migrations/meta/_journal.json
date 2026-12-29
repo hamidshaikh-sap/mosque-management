@@ -176,6 +176,20 @@
       "when": 1798546593911,
       "tag": "0024_care_promises_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798549444442,
+      "tag": "0025_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798549445336,
+      "tag": "0026_finance_rules",
+      "breakpoints": true
     }
   ]
 }

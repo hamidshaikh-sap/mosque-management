@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type pg from 'pg';
 import { openPool } from './pool.js';
@@ -7,6 +7,7 @@ import { delivery, idempotencyKey, outbox } from './schema/ops.js';
 import { request } from './schema/care.js';
 import { child, introduction } from './schema/education.js';
 import { appointment, loan } from './schema/facilities.js';
+import { declaration, event as moneyEvent, gift, recipient } from './schema/finance.js';
 import { helper, registration } from './schema/participation.js';
 import { invitation, loginAttempt, moduleState, mosque, session } from './schema/registry.js';
 import { requireOpenSite, setContext, type Module, type Tx } from './scoped-tx.js';
@@ -27,6 +28,12 @@ export interface EventTx extends JobTx {
   event: { id: string; topic: string; payload: unknown };
 }
 export type { DeliveryStatus };
+/** One mosque and one payment account that two people have approved for it, now or in the past. */
+export interface MoneySite {
+  orgId: string;
+  mosqueId: string;
+  account: string;
+}
 
 export interface WorkerDatabaseOptions {
   url: string;
@@ -155,6 +162,52 @@ export class WorkerDatabase {
     });
   }
 
+  /** Where an event belongs, before it is known whether that mosque is open. */
+  eventSite(
+    eventId: string,
+  ): Promise<{ orgId: string; mosqueId: string; topic: string } | undefined> {
+    return this.root.transaction(async (db) => {
+      await setContext(db, { scope: 'relay' });
+      const [event] = await db
+        .select({ orgId: outbox.orgId, mosqueId: outbox.mosqueId, topic: outbox.topic })
+        .from(outbox)
+        .where(eq(outbox.id, eventId));
+      return event;
+    });
+  }
+
+  /** Every payment account that was ever approved. An old one still sends refunds and deposits. */
+  moneySites(): Promise<MoneySite[]> {
+    return this.root.transaction(async (db) => {
+      await setContext(db, { scope: 'relay' });
+      return db
+        .selectDistinct({
+          orgId: recipient.orgId,
+          mosqueId: recipient.mosqueId,
+          account: recipient.providerAccount,
+        })
+        .from(recipient)
+        .where(eq(recipient.result, 'approved'))
+        .orderBy(recipient.mosqueId, recipient.providerAccount);
+    });
+  }
+
+  /**
+   * The book of one mosque. It opens while the mosque is suspended or giving is switched off,
+   * because refunds and deposits do not stop. Nothing here can send a message or see a donor.
+   */
+  withMoney<T>(
+    site: { orgId: string; mosqueId: string },
+    fn: (tx: JobTx) => Promise<T>,
+  ): Promise<T> {
+    const { orgId, mosqueId } = site;
+    return this.root.transaction(async (db) => {
+      const now = this.now();
+      await setContext(db, { scope: 'money', orgId, mosqueId, now });
+      return fn({ db, orgId, mosqueId, now });
+    });
+  }
+
   private async enter(db: Tx, orgId: string, mosqueId: string): Promise<void> {
     await setContext(db, { scope: 'job', orgId, mosqueId });
     await requireOpenSite(db, mosqueId, false);
@@ -206,6 +259,20 @@ export class WorkerDatabase {
             and(eq(request.stage, 'waiting'), lt(request.callBy, before(365))),
           ),
         ),
+        // Never paid, so there is nothing in the book. Its declaration goes with it.
+        gifts: await db
+          .delete(gift)
+          .where(and(ne(gift.status, 'paid'), lt(gift.createdAt, before(30)))),
+        // The database keeps every one that a claim still needs.
+        declarations: await db.delete(declaration).where(lt(declaration.givenAt, before(5 * 366))),
+        moneyEvents: await db
+          .delete(moneyEvent)
+          .where(
+            and(
+              inArray(moneyEvent.state, ['done', 'explained']),
+              lt(moneyEvent.receivedAt, before(400)),
+            ),
+          ),
       };
       return Object.fromEntries(Object.entries(gone).map(([k, r]) => [k, r.rowCount ?? 0]));
     });
