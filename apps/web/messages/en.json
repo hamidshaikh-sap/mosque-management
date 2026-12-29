@@ -607,6 +607,7 @@
       "gift_aid_not_offered": "Gift Aid is no longer claimed here. Untick it and continue.",
       "page_over": "This payment page has closed. Nothing was paid on it. Reload the page and start again.",
       "gift_finished": "This gift is finished already. Look it up with its reference.",
+      "maybe_paid": "We do not know yet whether this gift was paid. If you have its reference, look it up. Otherwise wait a few minutes and try again.",
       "payments_unavailable": "The payment page cannot be opened at the moment. Nothing was paid. Try again in a few minutes.",
       "other": "That did not work and nothing was changed. Try again, or call the mosque office."
     }

@@ -38,14 +38,13 @@ export default function MoneyOverview() {
           return (
             <>
               <div className="mb-6 grid gap-3 empty:hidden">
-                {m.test && <Note>Test mode. No real money moves, and no card is charged.</Note>}
                 {!services.includes('finance') && (
                   <Note>
                     Giving is switched off, so nobody can give now. Refunds, deposits and claims go
                     on here.
                   </Note>
                 )}
-                {m.charity && !m.charity.connected && (
+                {m.charity && m.charity.test === m.test && !m.charity.connected && (
                   <Note tone="alert">
                     The server has no key for the payment account of {m.charity.legalName}, so
                     nobody can give. Ask the person who runs the platform to add it.

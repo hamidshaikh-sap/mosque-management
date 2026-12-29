@@ -411,7 +411,7 @@ function OneGift() {
       >
         <TextField
           label="Receipt number"
-          hint="Ask the person who gave to read it from their receipt."
+          hint="Ask the person who gave to read it from their receipt, with the day and the amount."
           inputMode="numeric"
           maxLength={9}
           value={typed}

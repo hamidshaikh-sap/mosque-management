@@ -2,13 +2,14 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSelectedLayoutSegments } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { MoneyDecision } from '@mosque/contracts';
 import { pounds } from '@mosque/domain';
 import { api, ask, useWrite, type Shape } from '@/lib/staff-api';
 import { useStaffForm } from '@/lib/staff-form';
-import { moneyKey } from '@/lib/staff-money';
+import { moneyKey, moneyQuery } from '@/lib/staff-money';
 import { momentText } from '@/lib/staff-time';
-import { AreaField, Buttons, CheckField } from './kit';
+import { AreaField, Buttons, CheckField, Note } from './kit';
 import { useSite } from './shell';
 
 const PARTS = [
@@ -39,6 +40,31 @@ export function MoneyNav() {
         ))}
       </ul>
     </nav>
+  );
+}
+
+/** Play money looks like real money, so every page says it, and so does what is printed. */
+export function MoneyMode() {
+  const { mosqueId } = useSite();
+  const { data } = useQuery(moneyQuery(mosqueId));
+  const inTest = data?.bookTest ?? data?.test;
+  if (!data || (!inTest && !data.test)) return null;
+  return (
+    <div className="mb-6">
+      {inTest === data.test ? (
+        <Note>Test mode. No real money moves, and no card is charged.</Note>
+      ) : inTest ? (
+        <Note tone="alert">
+          This book was made in test mode, so nothing in it is real. Never pay anybody from it, and
+          never send its claims to HMRC. Nobody can give to it any more.
+        </Note>
+      ) : (
+        <Note tone="alert">
+          This book is for real money, but the platform runs in test mode now. Until that changes,
+          nobody can give, and no payment or claim can be approved.
+        </Note>
+      )}
+    </div>
   );
 }
 
@@ -84,6 +110,8 @@ interface Checked {
   preparedBy: string;
   preparedAt: string;
   mine: boolean;
+  /** Everybody who had a part in a bank statement. */
+  workedBy?: string[];
   result: 'approved' | 'refused' | null;
   reviewedBy: string | null;
   reviewedAt: string | null;
@@ -95,7 +123,7 @@ export function Standing({
   what,
   item,
   name,
-  independent = false,
+  independent,
   waits = 'It waits for the reviewer.',
   sendBack,
   children,
@@ -104,8 +132,8 @@ export function Standing({
   item: Checked;
   /** For people who hear the buttons without the list around them. */
   name: string;
-  /** A payment out needs the reviewer to say that they gain nothing from it. */
-  independent?: boolean;
+  /** What the reviewer has to say that they gain nothing from. */
+  independent?: 'payment' | 'correction' | undefined;
   waits?: string;
   /** A statement is not refused. It goes back to the treasurer with a note. */
   sendBack?: (note: string) => Promise<unknown>;
@@ -118,6 +146,7 @@ export function Standing({
   const reviewer = result === null && may('finance:review');
   const no = sendBack ? 'Send it back' : 'Refuse';
   const named = <span className="sr-only">: {name}</span>;
+  const others = item.workedBy?.filter((who) => who !== item.preparedBy) ?? [];
   return (
     <div className="mt-3">
       <p className="text-[0.93em] text-quiet">
@@ -125,10 +154,13 @@ export function Standing({
         {result === null
           ? waits
           : `${result === 'approved' ? 'Approved' : 'Refused'} by ${reviewedBy ?? 'somebody'}${reviewedAt ? `, ${momentText(reviewedAt)}` : ''}.`}
+        {others.length > 0 && ` Also worked on by ${others.join(', ')}.`}
       </p>
       {item.reason && <p className="mt-1 max-w-2xl whitespace-pre-line">Reason: {item.reason}</p>}
       {reviewer && item.mine && (
-        <p className="mt-1">You prepared this, so somebody else has to check it.</p>
+        <p className="mt-1">
+          You {item.workedBy ? 'worked on' : 'prepared'} this, so somebody else has to check it.
+        </p>
       )}
       {reviewer && !item.mine && answer === null && (
         <div className="mt-3 flex flex-wrap gap-3">
@@ -182,7 +214,7 @@ function Approve({
 }: {
   what: What;
   id: string;
-  independent: boolean;
+  independent: 'payment' | 'correction' | undefined;
   onDone: () => void;
   children: ReactNode;
 }) {
@@ -196,17 +228,17 @@ function Approve({
         event.preventDefault();
         setAsked(true);
         if (!independent || sure)
-          send.mutate({ result: 'approved', what, id, independent: independent && sure });
+          send.mutate({ result: 'approved', what, id, independent: Boolean(independent) && sure });
       }}
     >
       <div className="mb-4 grid max-w-2xl gap-2">{children}</div>
       {independent && (
         <CheckField
-          label="My family and I gain nothing from this payment"
+          label={`My family and I gain nothing from this ${independent}`}
           hint="If you cannot say this, somebody else has to check it."
           checked={sure}
           onChange={(e) => setSure(e.target.checked)}
-          error={asked && !sure ? 'Tick this to approve the payment.' : undefined}
+          error={asked && !sure ? `Tick this to approve the ${independent}.` : undefined}
         />
       )}
       <Buttons act="Approve it" send={send} onDone={onDone} />
