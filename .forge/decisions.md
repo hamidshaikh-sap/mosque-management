@@ -17,3 +17,5 @@ Append-only — supersede an old choice with a NEW entry (`forge decide`), never
 - **D-0013** (2026-12-29): No funeral kind and no reason field exist for appointments — a family in need calls, and what is never asked cannot leak
 - **D-0014** (2026-12-29): The monthly review is worked out on opening, only for months that ended, with groups of one to nine hidden together with their total — nothing about one person can be read or subtracted
 - **D-0015** (2026-12-29): Guardian links are always listed even when the checker's name cannot be read — a hidden link is access nobody can end
+- **D-0016** (2026-12-29): The private-help form switches off stored names and numbers (autocomplete off), against WCAG 1.3.5 — a browser that fills in also shows what was typed to whoever uses the phone next (docs/decisions/0011)
+- **D-0017** (2026-12-29): The care lead sees the name on a request and never the number or notes — they must not give a case to a relative, and need nothing more

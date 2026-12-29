@@ -1,0 +1,1 @@
+{"body":{"id":"D-0016","text":"The private-help form switches off stored names and numbers (autocomplete off), against WCAG 1.3.5 — a browser that fills in also shows what was typed to whoever uses the phone next (docs/decisions/0011)"},"kind":"decision","scope":{"level":"repo"},"v":1}

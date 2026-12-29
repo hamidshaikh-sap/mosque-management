@@ -34,7 +34,8 @@ A person can ask for a call without an account and without writing why. One name
 - **Nobody leaves a voice message** and nobody sends a text or an email. Somebody else may be holding the phone.
 - **Calls happen only in the times the person chose.** The volunteer's page says "Do not call now" outside them.
 - **"I no longer need a call"** erases the name and number at once.
-- **A quick way out** replaces the page with a weather page.
+- **A quick way out** replaces the page with a weather page, and going back does not return to it. The browser's history still holds the page, and the page says so.
+- **Nothing is left on the device.** No store, no offline copy, no cached page and no suggestions from what was typed. The address of the page is not passed on to the next site.
 - **An honest time.** The page says by when the mosque aims to call, counted in days when somebody is there. When that time passes, the page says so and gives the number again, and the lead is told once a day.
 
 ## The answer and the review
@@ -46,6 +47,8 @@ A person can ask for a call without an account and without writing why. One name
 
 A volunteer who knows the family can give the case back. A reviewer can take a review over when the first one is away. The lead can take a request back when the person phones to say so.
 
+The next volunteer reads why a reviewer asked for a fresh look, because they have to act on it. Reviewers aim to finish within 7 days and are reminded once a day after that.
+
 ## Emergency numbers
 
 The page shows only numbers that work in the whole United Kingdom, copied from their own pages on 29 December 2026:
@@ -56,10 +59,18 @@ The page shows only numbers that work in the whole United Kingdom, copied from t
 
 NHS 111 is left out, because I found no official page that covers all four nations. The launch checklist asks for a yearly check of these numbers.
 
+## What we chose against a rule
+
+WCAG 2.2 asks forms to offer a stored name and phone number (1.3.5, level AA). This form switches that off on purpose. A browser that fills in a name also remembers what was typed, and shows it to whoever uses the phone next. The cost is that some people have to type two short fields. Someone who tests with disabled people should confirm this before the service opens.
+
 ## Limits
 
 - A reference that is lost cannot be shown again. The person has to call.
 - At most 100 forms wait at one mosque. More would mean invented requests or too few people, so the page then shows only the number to ring.
+- One address can send 30 forms and look-ups in a minute. A whole mosque behind one address could reach that, and then waits a minute.
+- A lead gets at most 5 emails an hour about new requests, so that a flood does not fill the inbox. The page always shows all of them.
+- Hours of less than one hour are refused, because nobody could choose a safe time in them.
+- A person with full access to the database could read a case. Limit who has that access, and record its use.
 - The platform cannot know that a volunteer called at a safe time. It only says so clearly.
 - Switching the service off also closes the page where people follow their request. Close the form first, finish the open cases, then switch it off.
 - One year after the end is a working period for keeping a case, and 28 days for asking for a review. The operator has to confirm both.

@@ -77,6 +77,10 @@ An exclusion rule in the database refuses two bookings of one room that overlap,
 
 The database asks for a live reason on each request: a teaching assignment for that class, or a guardian link to that child, that has neither ended nor run out. No role opens every child by itself except the safeguarding lead of that mosque. The worker can erase a child's record a year after they leave, and can read nothing else there ([decision 0010](decisions/0010-children-guardians-and-classes.md)).
 
+## Asking for private help
+
+A person without an account holds a reference, and the database opens the one request with its fingerprint. At the mosque a role alone opens no case. A volunteer needs the case, a reviewer needs the review, and both lose it when they finish. The page is never stored, cached or kept for offline use. Emails to staff say only that something waits ([decision 0011](decisions/0011-asking-for-private-help.md)).
+
 ## Public answers
 
 Public pages carry an `ETag` made from the answer itself and `Cache-Control: public, no-cache`: a cache may keep a copy but must ask before each use, so a correction is never hidden. Directory answers move with the clock and can hold a searched district, so they are not stored. A withdrawn day or an expired source answers 410, a day nobody approved answers 404, and neither is stored.

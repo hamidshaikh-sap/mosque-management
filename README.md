@@ -17,7 +17,7 @@ Each mosque controls its own timetable, notices and access. Everyone shares one 
 
 The platform never calculates an iqamah, an Eid date or a moon sighting. Every time comes from a source the mosque approved. It gives no religious rulings.
 
-Events, booking, shifts, messages, rooms, equipment, repairs, appointments and children's classes are built. Private help and finance are not yet.
+Events, booking, shifts, messages, rooms, equipment, repairs, appointments, children's classes and private help are built. Finance is not yet.
 
 ## Run it locally
 

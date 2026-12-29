@@ -92,9 +92,9 @@ The blueprint lists 53 item codes and their phases but not their definitions; th
 
 | Item | What it is                                           | Check that proves it                            | State |
 | ---- | ---------------------------------------------------- | ----------------------------------------------- | ----- |
-| W01  | Callback request with minimal fields and a reference | The form has no free-text field                 | Open  |
-| W02  | Assigned cases with restricted notes                 | A site administrator cannot read a case         | Open  |
-| W03  | Review, appeal and closure                           | The reviewer is not the original decision maker | Open  |
+| W01  | Callback request with minimal fields and a reference | The form has no free-text field                 | Built |
+| W02  | Assigned cases with restricted notes                 | A site administrator cannot read a case         | Built |
+| W03  | Review, appeal and closure                           | The reviewer is not the original decision maker | Built |
 
 ## Finance
 
