@@ -239,11 +239,15 @@ async function startWorld() {
       insertCare(t.admin, site, { lead: author, volunteer: await find(volunteer) }),
     company,
     /** Giving switched on, with a charity, two funds, a campaign, one gift and its whole way. */
-    async finance(site: SiteKey, who: { treasurer?: string; reviewer?: string } = {}) {
+    async finance(
+      site: SiteKey,
+      who: { treasurer?: string; reviewer?: string; realMoney?: boolean } = {},
+    ) {
       await enableModule(t.admin, site, 'finance', approver);
       return insertFinance(t.admin, site, {
         treasurer: who.treasurer ? await find(who.treasurer) : author,
         reviewer: who.reviewer ? await find(who.reviewer) : approver,
+        realMoney: who.realMoney,
       });
     },
     giving: (site: SiteKey) => enableModule(t.admin, site, 'finance', approver),

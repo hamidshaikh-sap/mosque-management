@@ -9310,7 +9310,7 @@ export interface paths {
                 query?: {
                     cursor?: string;
                     limit?: number;
-                    view?: "open" | "all";
+                    view?: "open" | "explained" | "all";
                 };
                 header?: never;
                 path: {
@@ -10085,18 +10085,6 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** @description In the book, and not on the statement. */
-        StatementEntry: {
-            /** Format: uuid */
-            journalId: string;
-            kind: string;
-            /** @description Its purpose, or the payment company’s own number. */
-            label: string;
-            bookedOn: components["schemas"]["LocalDate"];
-            /** @description Whole pence in pounds sterling. */
-            pence: number;
-            explanation: string | null;
-        };
         ImportInput: {
             csv: string;
             source: components["schemas"]["Source"];
@@ -10136,6 +10124,19 @@ export interface components {
             roomId: string | null;
             /** Format: uuid */
             itemId: string | null;
+        };
+        /** @description In the book, and not on the statement. */
+        StatementEntry: {
+            /** Format: uuid */
+            journalId: string;
+            kind: string;
+            /** @description Its purpose, or the payment company’s own number. */
+            label: string;
+            bookedOn: components["schemas"]["LocalDate"];
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            explanation: string | null;
+            explainedBy: string | null;
         };
         RoomBookingInput: {
             /** Format: uuid */
@@ -10259,7 +10260,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description For a payment out: you and your family gain nothing from it.
+             * @description For a payment out or a correction: you and your family gain nothing from it.
              * @default false
              */
             independent: boolean;
@@ -10725,32 +10726,6 @@ export interface components {
                 outdated: boolean;
             }[];
         };
-        StatementLine: {
-            /** Format: uuid */
-            id: string;
-            onDay: components["schemas"]["LocalDate"];
-            text: string;
-            /** @description Whole pence in pounds sterling. */
-            pence: number;
-            match: {
-                /** Format: uuid */
-                journalId: string;
-                kind: string;
-                /** @description Its purpose, or the payment company’s own number. */
-                label: string;
-                bookedOn: components["schemas"]["LocalDate"];
-            } | null;
-            explanation: string | null;
-            /** @description Entries of the same amount without a line, nearest day first. A person chooses. */
-            could: {
-                /** Format: uuid */
-                journalId: string;
-                kind: string;
-                /** @description Its purpose, or the payment company’s own number. */
-                label: string;
-                bookedOn: components["schemas"]["LocalDate"];
-            }[];
-        };
         StaffTime: {
             /** Format: uuid */
             id: string;
@@ -10799,6 +10774,33 @@ export interface components {
             unconfirmedBefore: components["schemas"]["SlotOnDate"][];
             /** @enum {string} */
             reason: "found" | "today_not_approved" | "tomorrow_not_approved" | "nothing_scheduled";
+        };
+        StatementLine: {
+            /** Format: uuid */
+            id: string;
+            onDay: components["schemas"]["LocalDate"];
+            text: string;
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            match: {
+                /** Format: uuid */
+                journalId: string;
+                kind: string;
+                /** @description Its purpose, or the payment company’s own number. */
+                label: string;
+                bookedOn: components["schemas"]["LocalDate"];
+            } | null;
+            explanation: string | null;
+            answeredBy: string | null;
+            /** @description Entries of the same amount without a line, nearest day first. A person chooses. */
+            could: {
+                /** Format: uuid */
+                journalId: string;
+                kind: string;
+                /** @description Its purpose, or the payment company’s own number. */
+                label: string;
+                bookedOn: components["schemas"]["LocalDate"];
+            }[];
         };
         StaffRoom: {
             /** Format: uuid */
@@ -11072,36 +11074,6 @@ export interface components {
                 giftAidTo: string | null;
             }[];
         };
-        BankStatement: {
-            /** Format: uuid */
-            id: string;
-            fromOn: components["schemas"]["LocalDate"];
-            toOn: components["schemas"]["LocalDate"];
-            /** @description Whole pence in pounds sterling. */
-            openingPence: number;
-            /** @description Whole pence in pounds sterling. */
-            closingPence: number;
-            /** @enum {string} */
-            state: "matching" | "ready" | "approved" | "dropped";
-            /** @description Why the reviewer sent it back. */
-            note: string | null;
-            /** @description What still keeps it from being closed. */
-            gap: string | null;
-            lines: number;
-            openLines: number;
-            openEntries: number;
-            preparedBy: string;
-            /** Format: date-time */
-            preparedAt: string;
-            /** @description You prepared it, so somebody else has to check it. */
-            mine: boolean;
-            /** @enum {string|null} */
-            result: "approved" | "refused" | null;
-            reviewedBy: string | null;
-            /** Format: date-time */
-            reviewedAt: string | null;
-            reason: string | null;
-        };
         MoneyEntryInput: {
             /** @enum {string} */
             kind: "payment_out";
@@ -11191,34 +11163,6 @@ export interface components {
         };
         /** @enum {string} */
         Permission: "registry:verify" | "registry:suspend" | "registry:status" | "operator:policy" | "operator:admins" | "site:read" | "site:profile" | "site:grants" | "site:audit" | "site:modules" | "timetable:read" | "timetable:draft" | "timetable:approve" | "content:read" | "content:draft" | "content:approve" | "content:withdraw" | "participation:manage" | "shifts:manage" | "facilities:use" | "facilities:manage" | "appointments:manage" | "reports:read" | "education:teach" | "education:safeguard" | "care:triage" | "care:work" | "care:review" | "finance:read" | "finance:prepare" | "finance:review";
-        Charity: {
-            /** Format: uuid */
-            id: string;
-            legalName: string;
-            register: components["schemas"]["CharityRegister"];
-            registerNumber: string;
-            /** @description What HMRC calls the charity. Null when it has no Gift Aid. */
-            hmrcRef: string | null;
-            providerAccount: string;
-            bankEnding: string;
-            /** @description Where the trustees’ decision is written. */
-            authority: string;
-            /** @description Whether the server has a key for this payment account. */
-            connected: boolean;
-            /** Format: date-time */
-            endedAt: string | null;
-            preparedBy: string;
-            /** Format: date-time */
-            preparedAt: string;
-            /** @description You prepared it, so somebody else has to check it. */
-            mine: boolean;
-            /** @enum {string|null} */
-            result: "approved" | "refused" | null;
-            reviewedBy: string | null;
-            /** Format: date-time */
-            reviewedAt: string | null;
-            reason: string | null;
-        };
         EventDate: {
             /** Format: uuid */
             id: string;
@@ -11249,6 +11193,36 @@ export interface components {
                 maxSeats: number;
                 offerMinutes: number;
             } | null;
+        };
+        Charity: {
+            /** Format: uuid */
+            id: string;
+            legalName: string;
+            register: components["schemas"]["CharityRegister"];
+            registerNumber: string;
+            /** @description What HMRC calls the charity. Null when it has no Gift Aid. */
+            hmrcRef: string | null;
+            providerAccount: string;
+            bankEnding: string;
+            /** @description Where the trustees’ decision is written. */
+            authority: string;
+            /** @description Entered in test mode. Nothing in its book is real, and it stays like that. */
+            test: boolean;
+            /** @description Whether the server has a key for this payment account, in the same mode. */
+            connected: boolean;
+            /** Format: date-time */
+            endedAt: string | null;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it or worked on it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
         };
         DraftInput: {
             /** @enum {string} */
@@ -11333,7 +11307,7 @@ export interface components {
             preparedBy: string;
             /** Format: date-time */
             preparedAt: string;
-            /** @description You prepared it, so somebody else has to check it. */
+            /** @description You prepared it or worked on it, so somebody else has to check it. */
             mine: boolean;
             /** @enum {string|null} */
             result: "approved" | "refused" | null;
@@ -11407,7 +11381,50 @@ export interface components {
             preparedBy: string;
             /** Format: date-time */
             preparedAt: string;
-            /** @description You prepared it, so somebody else has to check it. */
+            /** @description You prepared it or worked on it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
+        };
+        BankStatement: {
+            /** Format: uuid */
+            id: string;
+            fromOn: components["schemas"]["LocalDate"];
+            toOn: components["schemas"]["LocalDate"];
+            /** @description Whole pence in pounds sterling. */
+            openingPence: number;
+            /** @description Whole pence in pounds sterling. */
+            closingPence: number;
+            /** @enum {string} */
+            state: "matching" | "ready" | "approved" | "dropped";
+            /** @description Why the reviewer sent it back. */
+            note: string | null;
+            /** @description What still keeps it from being closed. */
+            gap: string | null;
+            lines: number;
+            openLines: number;
+            openEntries: number;
+            /** @description What has an explanation in place of a match. */
+            explained: {
+                lines: number;
+                /** @description Whole pence in pounds sterling. */
+                linesPence: number;
+                entries: number;
+                /** @description Whole pence in pounds sterling. */
+                entriesPence: number;
+            };
+            /** @description At the bank on the last day, as the book has it. */
+            bookPence: number;
+            /** @description Who entered, matched, explained or finished it. None of them can approve it. */
+            workedBy: string[];
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it or worked on it, so somebody else has to check it. */
             mine: boolean;
             /** @enum {string|null} */
             result: "approved" | "refused" | null;
@@ -11446,7 +11463,7 @@ export interface components {
             preparedBy: string;
             /** Format: date-time */
             preparedAt: string;
-            /** @description You prepared it, so somebody else has to check it. */
+            /** @description You prepared it or worked on it, so somebody else has to check it. */
             mine: boolean;
             /** @enum {string|null} */
             result: "approved" | "refused" | null;
@@ -11459,55 +11476,6 @@ export interface components {
         AccessList: {
             grants: components["schemas"]["GrantView"][];
             invitations: components["schemas"]["InvitationView"][];
-        };
-        MoneyEntry: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "payment_out" | "provider_item" | "gift_aid" | "correction";
-            /** @description Whole pence in pounds sterling. */
-            pence: number;
-            payee: string | null;
-            purpose: string;
-            parts: {
-                fund: {
-                    /** Format: uuid */
-                    id: string;
-                    name: string;
-                };
-                /** @description Whole pence in pounds sterling. */
-                pence: number;
-            }[];
-            item: {
-                id: string;
-                kind: string;
-                /** @description Whole pence in pounds sterling. */
-                pence: number;
-                /** @enum {string} */
-                account: "donations" | "fees" | "refunds" | "disputes";
-            } | null;
-            /** Format: uuid */
-            claimId: string | null;
-            corrects: {
-                /** Format: uuid */
-                id: string;
-                /** @enum {string} */
-                kind: "payment_out" | "provider_item" | "gift_aid" | "correction";
-                payee: string | null;
-                purpose: string;
-                bookedOn: components["schemas"]["LocalDate"];
-            } | null;
-            preparedBy: string;
-            /** Format: date-time */
-            preparedAt: string;
-            /** @description You prepared it, so somebody else has to check it. */
-            mine: boolean;
-            /** @enum {string|null} */
-            result: "approved" | "refused" | null;
-            reviewedBy: string | null;
-            /** Format: date-time */
-            reviewedAt: string | null;
-            reason: string | null;
         };
         MonthlyReport: {
             month: components["schemas"]["Month"];
@@ -11671,6 +11639,64 @@ export interface components {
                 open: boolean;
             }[];
         };
+        MoneyEntry: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "payment_out" | "provider_item" | "gift_aid" | "correction";
+            /** @description Whole pence in pounds sterling. */
+            pence: number;
+            payee: string | null;
+            purpose: string;
+            /** @description For a correction, the parts of the entry that it takes back. */
+            parts: {
+                fund: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+            }[];
+            item: {
+                id: string;
+                kind: string;
+                /** @description Whole pence in pounds sterling. */
+                pence: number;
+                /** @enum {string} */
+                account: "donations" | "fees" | "refunds" | "disputes";
+            } | null;
+            /** @description The claim that HMRC paid, for Gift Aid received. */
+            claim: {
+                /** Format: uuid */
+                id: string;
+                sentOn: components["schemas"]["LocalDate"] | null;
+                /** @description Whole pence in pounds sterling. */
+                asksPence: number;
+                /** @description Whole pence in pounds sterling. */
+                paidPence: number;
+            } | null;
+            corrects: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "payment_out" | "provider_item" | "gift_aid" | "correction";
+                payee: string | null;
+                purpose: string;
+                bookedOn: components["schemas"]["LocalDate"];
+            } | null;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            /** @description You prepared it or worked on it, so somebody else has to check it. */
+            mine: boolean;
+            /** @enum {string|null} */
+            result: "approved" | "refused" | null;
+            reviewedBy: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reason: string | null;
+        };
         Booking: {
             /** Format: uuid */
             id: string;
@@ -11686,30 +11712,6 @@ export interface components {
                 name: string;
             } | null;
             event: components["schemas"]["EventDate"];
-        };
-        FinanceOverview: {
-            /** @description No real money moves here. */
-            test: boolean;
-            charity: components["schemas"]["Charity"] | null;
-            funds: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                /** @description Whole pence in pounds sterling. */
-                bankPence: number;
-                /** @description Whole pence in pounds sterling. */
-                providerPence: number;
-            }[];
-            toCheck: {
-                charity: number;
-                fund: number;
-                campaign: number;
-                entry: number;
-                claim: number;
-                statement: number;
-            };
-            problems: number;
-            openDeposits: number;
         };
         StaffEvent: {
             /** Format: uuid */
@@ -11761,6 +11763,32 @@ export interface components {
             changes: components["schemas"]["FieldChange"][];
             liveRevision: number;
             upToDate: boolean;
+        };
+        FinanceOverview: {
+            /** @description No real money moves here. */
+            test: boolean;
+            /** @description Whether this book is a rehearsal, whatever the platform runs in now. Null before the first charity. */
+            bookTest: boolean | null;
+            charity: components["schemas"]["Charity"] | null;
+            funds: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description Whole pence in pounds sterling. */
+                bankPence: number;
+                /** @description Whole pence in pounds sterling. */
+                providerPence: number;
+            }[];
+            toCheck: {
+                charity: number;
+                fund: number;
+                campaign: number;
+                entry: number;
+                claim: number;
+                statement: number;
+            };
+            problems: number;
+            openDeposits: number;
         };
         /** @description For the lead: no number, note or answer. */
         HelpRequest: {

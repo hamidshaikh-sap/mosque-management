@@ -91,6 +91,7 @@ export default function Entries() {
 
 function OneEntry({ entry: e }: { entry: Entry }) {
   const out = e.kind === 'payment_out';
+  const gains = out ? 'payment' : e.kind === 'correction' ? 'correction' : undefined;
   // An entry has no direction of its own, but a movement at the payment company has one.
   const amount = e.item?.pence ?? e.pence;
   return (
@@ -108,6 +109,14 @@ function OneEntry({ entry: e }: { entry: Entry }) {
           The payment company {e.item.pence < 0 ? 'took this' : 'added this'}:{' '}
           {plainWords(e.item.kind)}, <Code>{e.item.id}</Code>. It counts as{' '}
           {ACCOUNT[e.item.account]}.
+        </p>
+      )}
+      {e.claim && (
+        <p className="text-quiet">
+          {e.claim.sentOn ? `The claim sent on ${shortDate(e.claim.sentOn)}` : 'The claim'} asked
+          for <Money pence={e.claim.asksPence} />. The book has <Money pence={e.claim.paidPence} />{' '}
+          of it
+          {e.result === null && ' without this entry'}.
         </p>
       )}
       {e.corrects && (
@@ -130,12 +139,17 @@ function OneEntry({ entry: e }: { entry: Entry }) {
         what="entry"
         item={e}
         name={`${ENTRY[e.kind]}, ${pounds(amount)}`}
-        independent={out}
+        independent={gains}
       >
         {out ? (
           <p>
             Compare the payee and the amount with the invoice or the decision, and the purpose with
             the rules of the fund. After this, somebody pays it at the bank.
+          </p>
+        ) : e.kind === 'correction' ? (
+          <p>
+            Find out why the first entry was wrong, and compare that with the bank. If somebody was
+            paid, the payment stays in the book. After this, the funds have the money again.
           </p>
         ) : (
           <p>

@@ -377,14 +377,18 @@ export class Database {
    * for. It is taken in while a mosque is suspended as well: refunds and deposits do not stop.
    * Null when no mosque has ever had this account approved.
    */
-  withProvider<T>(account: string, fn: (tx: ProviderTx) => Promise<T>): Promise<T | null> {
+  withProvider<T>(
+    account: string,
+    test: boolean,
+    fn: (tx: ProviderTx) => Promise<T>,
+  ): Promise<T | null> {
     return this.transact('provider', async (db) => {
       const now = this.now();
       await setContext(db, { scope: 'provider', credential: account });
       const [found] = await db
         .select({ orgId: recipient.orgId, mosqueId: recipient.mosqueId })
         .from(recipient)
-        .where(eq(recipient.providerAccount, account))
+        .where(and(eq(recipient.providerAccount, account), eq(recipient.test, test)))
         .limit(1);
       if (!found) return null;
       await setContext(db, { scope: 'provider', credential: account, ...found, now });

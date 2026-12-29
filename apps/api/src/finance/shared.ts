@@ -1,5 +1,7 @@
-import { sql } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { AccessError, type Credential, type Database, type SiteTx } from '@mosque/db';
+import { recipient } from '@mosque/db/schema/finance';
+import type { Payments } from '@mosque/payments';
 import { ApiProblem } from '../http/problem.js';
 import { ruleOf } from '../registry/shared.js';
 
@@ -49,6 +51,28 @@ export const preparedNow = (tx: SiteTx) => ({
   preparedBy: tx.actor.personId,
   preparedAt: tx.now,
 });
+/** Test or real: what the charity that was approved last was entered in. A book never changes. */
+export const modeOfBook = async (tx: SiteTx): Promise<boolean | undefined> =>
+  (
+    await tx.db
+      .select({ test: recipient.test })
+      .from(recipient)
+      .where(eq(recipient.result, 'approved'))
+      .orderBy(desc(recipient.reviewedAt))
+      .limit(1)
+  )[0]?.test;
+/** Money leaves, or is claimed, only from a book that was made in the mode that runs now. */
+export async function sameMode(tx: SiteTx, payments: Payments): Promise<void> {
+  const book = await modeOfBook(tx);
+  if (book !== undefined && book !== payments.test)
+    throw new ApiProblem(
+      409,
+      'other_mode',
+      payments.test
+        ? 'This book is for real money, and the platform runs in test mode. Ask the person who runs it.'
+        : 'This book was made in test mode, so nothing in it is real. Do not pay from it, and claim nothing from HMRC.',
+    );
+}
 /** Numbers in time order, for a row that has to name itself. */
 export async function newId(tx: SiteTx): Promise<string> {
   const { rows } = await tx.db.execute<{ id: string }>(sql`select uuidv7() as id`);
@@ -72,6 +96,10 @@ const PROBLEMS: Record<string, [code: string, detail: string]> = {
   recipient_other_charity: [
     'other_charity',
     'This book belongs to another charity. A Gift Aid declaration cannot move, so a new charity needs a new mosque record. Ask the network team.',
+  ],
+  recipient_other_mode: [
+    'other_mode',
+    'This book already holds entries of the other mode, test or real. The two never mix, so this needs a new mosque record. Ask the network team.',
   ],
   // Funds and campaigns
   fund_fees_from: [
@@ -106,10 +134,7 @@ const PROBLEMS: Record<string, [code: string, detail: string]> = {
     'A fund does not hold this much at the bank. Money that is still with the payment company does not count.',
   ],
   entry_item: ['item_explained', 'This item is in the book already.'],
-  entry_independent: [
-    'say_independent',
-    'Confirm that you and your family gain nothing from this payment.',
-  ],
+  entry_independent: ['say_independent', 'Confirm that you and your family gain nothing from it.'],
   entry_claim: [
     'claim_not_sent',
     'The claim has to be approved and sent to HMRC first, and the money goes to the funds that it names.',
@@ -125,7 +150,7 @@ const PROBLEMS: Record<string, [code: string, detail: string]> = {
   claim_empty: ['claim_empty', 'No gift can be claimed at the moment.'],
   claim_out_of_date: [
     'claim_out_of_date',
-    'A gift in this claim came back, or its declaration was withdrawn. Refuse it and prepare a new one.',
+    'A gift in this claim came back, its declaration was withdrawn, or a refund did not arrive. Refuse it and prepare a new one.',
   ],
   claim_sent_on: ['claim_sent_on', 'Enter a day from the approval of the claim until today.'],
   // Bank statements
@@ -147,6 +172,10 @@ const PROBLEMS: Record<string, [code: string, detail: string]> = {
   statement_entries_open: [
     'statement_entries_open',
     'Some entries in the book are not on the statement and have no explanation yet.',
+  ],
+  statement_worked_on: [
+    'another_person',
+    'You matched, explained or finished part of this statement, so somebody else has to check it.',
   ],
   statement_not_ready: ['statement_not_ready', 'The treasurer has not marked it ready.'],
   statement_locked: [

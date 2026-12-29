@@ -96,6 +96,7 @@ function Charities() {
                           'Payment account',
                           <span key="account" className="break-all">
                             {c.providerAccount}
+                            {c.test && ' (test mode)'}
                             {!c.connected && !c.endedAt && (
                               <strong className="text-alert">
                                 {' '}

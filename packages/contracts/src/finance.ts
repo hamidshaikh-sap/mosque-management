@@ -6,11 +6,13 @@ import {
   fullPostcode,
   FUND_KINDS,
   GIFT_STATES,
+  isOneCell,
   ITEM_ACCOUNTS,
   LEAST_GIFT_PENCE,
   MOST_GIFT_PENCE,
   PAYMENT_PROBLEMS,
   REGISTERS,
+  saysSomething,
 } from '@mosque/domain';
 import { z } from 'zod';
 import { Id, Instant, Language, LocalDate, Ok, Slug, text, TimeInput } from './common.js';
@@ -72,9 +74,14 @@ export const Giving = z
       .meta({ description: 'What can be given to at this moment, at most 50.' }),
   })
   .meta({ id: 'Giving' });
-/** HMRC's schedule takes these lengths, and a spreadsheet would run a cell that starts so. */
+/**
+ * One cell of HMRC's schedule, which takes these lengths. A spreadsheet would run a cell that starts
+ * with a sign, and would start another cell or row at a tab or a new line.
+ */
 const donorText = (max: number) =>
-  text(max).refine((v) => !/^[-=+@]/.test(v), 'Start with a letter or a number.');
+  text(max)
+    .refine((v) => !/^[-=+@]/.test(v), 'Start with a letter or a number.')
+    .refine(isOneCell, 'Write it on one line, without a long number.');
 export const GiftAidInput = z
   .strictObject({
     title: donorText(4).nullable(),
@@ -151,7 +158,7 @@ const Checked = {
   preparedBy: z.string(),
   preparedAt: Instant,
   mine: z.boolean().meta({
-    description: 'You prepared it, so somebody else has to check it.',
+    description: 'You prepared it or worked on it, so somebody else has to check it.',
   }),
   result: z.enum(['approved', 'refused']).nullable(),
   reviewedBy: z.string().nullable(),
@@ -180,8 +187,11 @@ export const Charity = z
   .strictObject({
     id: Id,
     ...CharityFacts,
+    test: z.boolean().meta({
+      description: 'Entered in test mode. Nothing in its book is real, and it stays like that.',
+    }),
     connected: z.boolean().meta({
-      description: 'Whether the server has a key for this payment account.',
+      description: 'Whether the server has a key for this payment account, in the same mode.',
     }),
     endedAt: Instant.nullable(),
     ...Checked,
@@ -281,7 +291,9 @@ export const MoneyEntry = z
     pence: Pence,
     payee: z.string().nullable(),
     purpose: z.string(),
-    parts: z.array(z.strictObject({ fund: Named, pence: Pence })),
+    parts: z.array(z.strictObject({ fund: Named, pence: Pence })).meta({
+      description: 'For a correction, the parts of the entry that it takes back.',
+    }),
     item: z
       .strictObject({
         id: z.string(),
@@ -290,7 +302,10 @@ export const MoneyEntry = z
         account: z.enum(ITEM_ACCOUNTS),
       })
       .nullable(),
-    claimId: Id.nullable(),
+    claim: z
+      .strictObject({ id: Id, sentOn: LocalDate.nullable(), asksPence: Pence, paidPence: Pence })
+      .nullable()
+      .meta({ description: 'The claim that HMRC paid, for Gift Aid received.' }),
     corrects: z
       .strictObject({
         id: Id,
@@ -408,14 +423,16 @@ export const ClaimMark = z
   .strictObject({ sentOn: LocalDate.optional(), held: z.boolean().optional() })
   .refine((v) => v.sentOn !== undefined || v.held !== undefined, 'Say what changed.')
   .meta({ id: 'ClaimMark' });
+const explanation = (max: number) => text(max).refine(saysSomething, 'Say it in a few words.');
 export const ProblemExplanation = z
-  .strictObject({ explanation: text(500, 3) })
+  .strictObject({ explanation: explanation(500) })
   .meta({ id: 'ProblemExplanation' });
 export const EntryExplanation = z
-  .strictObject({ explanation: text(300, 3) })
+  .strictObject({ explanation: explanation(300) })
   .meta({ id: 'EntryExplanation' });
 
 const Balance = z.number().int().min(-MOST_PENCE).max(MOST_PENCE);
+export const STATEMENT_LINES = 2000;
 export const StatementInput = z
   .strictObject({
     fromOn: LocalDate,
@@ -430,7 +447,7 @@ export const StatementInput = z
           pence: Balance.refine((n) => n !== 0, 'A line moves some money.'),
         }),
       )
-      .max(2000),
+      .max(STATEMENT_LINES),
   })
   .meta({ id: 'StatementInput' });
 export const Statement = z
@@ -446,6 +463,18 @@ export const Statement = z
     lines: z.number().int(),
     openLines: z.number().int(),
     openEntries: z.number().int(),
+    explained: z
+      .strictObject({
+        lines: z.number().int(),
+        linesPence: Pence,
+        entries: z.number().int(),
+        entriesPence: Pence,
+      })
+      .meta({ description: 'What has an explanation in place of a match.' }),
+    bookPence: Pence.meta({ description: 'At the bank on the last day, as the book has it.' }),
+    workedBy: z.array(z.string()).meta({
+      description: 'Who entered, matched, explained or finished it. None of them can approve it.',
+    }),
     ...Checked,
   })
   .meta({ id: 'BankStatement' });
@@ -464,6 +493,7 @@ export const StatementLine = z
     pence: Pence,
     match: Match.nullable(),
     explanation: z.string().nullable(),
+    answeredBy: z.string().nullable(),
     could: z.array(Match).meta({
       description:
         'Entries of the same amount without a line, nearest day first. A person chooses.',
@@ -475,12 +505,13 @@ export const StatementEntry = z
     ...InTheBook,
     pence: Pence,
     explanation: z.string().nullable(),
+    explainedBy: z.string().nullable(),
   })
   .meta({ id: 'StatementEntry', description: 'In the book, and not on the statement.' });
 export const LineAnswer = z
   .union([
     z.strictObject({ journalId: Id }),
-    z.strictObject({ explanation: text(300, 3) }),
+    z.strictObject({ explanation: explanation(300) }),
     z.strictObject({ open: z.literal(true) }),
   ])
   .meta({ id: 'LineAnswer' });
@@ -489,6 +520,10 @@ const Count = z.number().int();
 export const FinanceOverview = z
   .strictObject({
     test: Test,
+    bookTest: z.boolean().nullable().meta({
+      description:
+        'Whether this book is a rehearsal, whatever the platform runs in now. Null before the first charity.',
+    }),
     charity: Charity.nullable(),
     funds: z.array(z.strictObject({ ...Named.shape, bankPence: Pence, providerPence: Pence })),
     toCheck: z.strictObject({
@@ -512,7 +547,7 @@ export const MoneyDecision = z
       what: z.enum([...WHAT, 'statement']),
       id: Id,
       independent: z.boolean().default(false).meta({
-        description: 'For a payment out: you and your family gain nothing from it.',
+        description: 'For a payment out or a correction: you and your family gain nothing from it.',
       }),
     }),
     z.strictObject({
@@ -805,7 +840,10 @@ export const financeRoutes = {
     path: `${FINANCE}/statements/{statementId}/lines`,
     summary: 'Its lines in the order they were entered',
     params: one('statementId'),
-    query: z.strictObject({ ...pageQuery, view: z.enum(['open', 'all']).default('all') }),
+    query: z.strictObject({
+      ...pageQuery,
+      view: z.enum(['open', 'explained', 'all']).default('all'),
+    }),
     responses: { 200: ok(page(StatementLine)) },
   }),
   answerStatementLine: route({

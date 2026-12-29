@@ -62,6 +62,9 @@ export default function OneStatement() {
   );
 }
 
+const counted = (n: number, what: 'line' | 'entry') =>
+  `${String(n)} ${n === 1 ? what : { line: 'lines', entry: 'entries' }[what]}`;
+
 function Head({ statement: s }: { statement: Statement }) {
   const { mosqueId, path, may } = useStatement();
   const move = useWrite(
@@ -87,6 +90,18 @@ function Head({ statement: s }: { statement: Statement }) {
       <p className="text-lg">
         <Money pence={s.openingPence} /> at the start, <Money pence={s.closingPence} /> at the end
       </p>
+      <p>
+        On the last day the bank has <Money pence={s.closingPence} />, and the book has{' '}
+        <Money pence={s.bookPence} />.
+      </p>
+      {s.explained.lines + s.explained.entries > 0 && (
+        <p>
+          Explained, but not matched: {counted(s.explained.lines, 'line')} of the bank (
+          <Money pence={s.explained.linesPence} />) and {counted(s.explained.entries, 'entry')} of
+          the book (<Money pence={s.explained.entriesPence} />
+          ).
+        </p>
+      )}
       {s.note && s.state === 'matching' && (
         <div className="mt-3 max-w-2xl">
           <Note tone="alert">The reviewer sent it back: {s.note}</Note>
@@ -105,7 +120,11 @@ function Head({ statement: s }: { statement: Statement }) {
         <Standing what="statement" item={s} name="this statement" sendBack={sendBack}>
           <p>
             Compare the days, both balances and a few lines with the bank’s own statement, not with
-            a copy from the treasurer. Read every explanation below.
+            a copy from the treasurer.
+          </p>
+          <p>
+            Read every explanation below. An explanation closes a gap without an entry in the book,
+            so ask for proof of a large one.
           </p>
         </Standing>
       )}
@@ -143,18 +162,23 @@ function Head({ statement: s }: { statement: Statement }) {
   );
 }
 
+const by = (who: string | null) => who && <span className="text-quiet"> · {who}</span>;
 type Match = Shape<'StatementLine'>['could'][number];
 const matchText = (m: Match) => `${journalText(m)}, ${m.label}, ${shortDate(m.bookedOn)}`;
 
 function Lines({ statement }: { statement: Statement }) {
   const { mosqueId, statementId } = useStatement();
-  const [view, setView] = useState<'open' | 'all'>(statement.openLines > 0 ? 'open' : 'all');
+  const explained = statement.explained.lines;
+  const [view, setView] = useState<'open' | 'explained' | 'all'>(
+    statement.openLines > 0 ? 'open' : explained > 0 ? 'explained' : 'all',
+  );
   const query = useInfiniteQuery(linesQuery(mosqueId, statementId, view));
   return (
     <Panel title="Lines of the bank">
       <Views
         of={[
           ['open', `Open (${String(statement.openLines)})`],
+          ['explained', `Explained (${String(explained)})`],
           ['all', `All (${String(statement.lines)})`],
         ]}
         view={view}
@@ -166,7 +190,11 @@ function Lines({ statement }: { statement: Statement }) {
           if (!all.length)
             return (
               <Empty>
-                {view === 'open' ? 'Every line has an answer.' : 'This statement has no lines.'}
+                {view === 'open'
+                  ? 'Every line has an answer.'
+                  : view === 'explained'
+                    ? 'No line is only explained.'
+                    : 'This statement has no lines.'}
               </Empty>
             );
           return (
@@ -210,8 +238,18 @@ function Line({ line: l, change }: { line: Shape<'StatementLine'>; change: boole
         </span>
         <Money pence={l.pence} />
       </p>
-      {l.match && <p className="text-quiet">In the book: {matchText(l.match)}</p>}
-      {l.explanation && <p className="max-w-2xl">Not in the book: {l.explanation}</p>}
+      {l.match && (
+        <p className="text-quiet">
+          In the book: {matchText(l.match)}
+          {by(l.answeredBy)}
+        </p>
+      )}
+      {l.explanation && (
+        <p className="max-w-2xl">
+          Not in the book: {l.explanation}
+          {by(l.answeredBy)}
+        </p>
+      )}
       {can && answered && (
         <button
           type="button"
@@ -344,7 +382,12 @@ function Missing({ entry: e, change }: { entry: Shape<'StatementEntry'>; change:
         <span className="break-words">{matchText(e)}</span>
         <Money pence={e.pence} />
       </p>
-      {e.explanation && <p className="max-w-2xl">{e.explanation}</p>}
+      {e.explanation && (
+        <p className="max-w-2xl">
+          {e.explanation}
+          {by(e.explainedBy)}
+        </p>
+      )}
       {change && may('finance:prepare') && !open && (
         <button type="button" className="button mt-2" onClick={() => setOpen(true)}>
           {e.explanation ? 'Change this' : 'Explain'}

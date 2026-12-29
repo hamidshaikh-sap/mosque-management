@@ -31,10 +31,12 @@ import {
   DONE,
   eitherOfThem,
   explain,
+  modeOfBook,
   MONEY_CHANGED,
   newId,
   peopleOf,
   preparedNow,
+  sameMode,
 } from './shared.js';
 
 type CharityInput = InputOf<typeof routes.prepareCharity>['body'];
@@ -74,6 +76,7 @@ export class SetupService {
         .orderBy(asc(fund.name), asc(fund.id));
       return {
         test: this.payments.test,
+        bookTest: (await modeOfBook(tx)) ?? null,
         charity,
         funds,
         toCheck: {
@@ -99,6 +102,8 @@ export class SetupService {
       .withSite(credential, mosqueId, 'finance:review', async (tx) => {
         const table = TABLES[input.what];
         const approved = input.result === 'approved';
+        if (approved && (input.what === 'entry' || input.what === 'claim'))
+          await sameMode(tx, this.payments);
         const answer = {
           reviewedBy: tx.actor.personId,
           reviewedAt: tx.now,
@@ -122,7 +127,7 @@ export class SetupService {
       .catch(explain);
   }
 
-  /** Only a payment out needs the reviewer to say that they gain nothing from it. */
+  /** A payment out, and the entry that takes one back, need the word of somebody who gains nothing. */
   private async approveEntry(
     tx: SiteTx,
     input: Extract<Decision, { result: 'approved' }>,
@@ -133,7 +138,8 @@ export class SetupService {
       .from(entry)
       .where(and(eq(entry.id, input.id), isNull(entry.result)));
     if (!row) return refuseMissing(tx, input);
-    const independent = row.kind === 'payment_out' ? input.independent : null;
+    const asked = row.kind === 'payment_out' || row.kind === 'correction';
+    const independent = asked ? input.independent : null;
     const { rowCount } = await tx.db
       .update(entry)
       .set({ ...answer, independent })
@@ -155,7 +161,7 @@ export class SetupService {
       const { body } = await once(tx, { key, route: 'prepareCharity', body: input }, async () => {
         const [made] = await tx.db
           .insert(recipient)
-          .values({ ...input, ...preparedNow(tx) })
+          .values({ ...input, test: this.payments.test, ...preparedNow(tx) })
           .returning({ id: recipient.id });
         if (!made) throw new Error('The charity was not stored');
         await tx.audit('charity.prepared', made.id);
@@ -179,7 +185,9 @@ export class SetupService {
       providerAccount: r.providerAccount,
       bankEnding: r.bankEnding,
       authority: r.authority,
-      connected: this.payments.for(r.providerAccount) !== undefined,
+      test: r.test,
+      connected:
+        r.test === this.payments.test && this.payments.for(r.providerAccount) !== undefined,
       endedAt: r.endedAt?.toISOString() ?? null,
       ...checked(tx, r, name),
     }));

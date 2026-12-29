@@ -3,8 +3,10 @@ import { and, asc, desc, eq, exists, inArray, isNull, lt, sql } from 'drizzle-or
 import type { routes } from '@mosque/contracts';
 import { Database, once, type Credential, type SiteTx } from '@mosque/db';
 import { SIGNED_WAIT_DAYS, type PaymentProblem } from '@mosque/domain';
+import { Payments } from '@mosque/payments';
 import {
   campaign,
+  claim,
   claimItem,
   declaration,
   deposit,
@@ -27,7 +29,8 @@ import {
   UUID,
   type Paging,
 } from '../registry/shared.js';
-import { checked, DONE, eitherOfThem, explain, peopleOf, preparedNow } from './shared.js';
+import { claimViews } from './claims.service.js';
+import { checked, DONE, eitherOfThem, explain, peopleOf, preparedNow, sameMode } from './shared.js';
 
 type EntryInput = InputOf<typeof routes.prepareMoneyEntry>['body'];
 type EntryRow = typeof entry.$inferSelect;
@@ -39,7 +42,10 @@ interface Part {
 /** What people write in the book, and what the payment company sent. */
 @Injectable()
 export class BookService {
-  constructor(private readonly database: Database) {}
+  constructor(
+    private readonly database: Database,
+    private readonly payments: Payments,
+  ) {}
 
   entries(credential: Credential, mosqueId: string, query: Paging & { view: 'waiting' | 'all' }) {
     return this.read(credential, mosqueId, async (tx) => {
@@ -62,6 +68,7 @@ export class BookService {
 
   prepare(credential: Credential, mosqueId: string, key: string, input: EntryInput) {
     return this.write(credential, mosqueId, async (tx) => {
+      await sameMode(tx, this.payments);
       const { body } = await once(
         tx,
         { key, route: 'prepareMoneyEntry', body: input },
@@ -358,17 +365,6 @@ const isForPerson = (tx: SiteTx, source: string, seenAt: Date | undefined) =>
 
 async function entryViews(tx: SiteTx, rows: EntryRow[]) {
   if (rows.length === 0) return [];
-  const parts = await tx.db
-    .select({ entryId: entryPart.entryId, id: fund.id, name: fund.name, pence: entryPart.pence })
-    .from(entryPart)
-    .innerJoin(fund, eq(fund.id, entryPart.fundId))
-    .where(
-      inArray(
-        entryPart.entryId,
-        rows.map((r) => r.id),
-      ),
-    )
-    .orderBy(asc(fund.name));
   const itemIds = rows.flatMap((r) => (r.itemId ? [r.itemId] : []));
   const items = itemIds.length
     ? await tx.db.select().from(depositItem).where(inArray(depositItem.id, itemIds))
@@ -377,19 +373,34 @@ async function entryViews(tx: SiteTx, rows: EntryRow[]) {
   const wrong = wrongIds.length
     ? await tx.db
         .select({
-          id: journal.id,
-          kind: entry.kind,
-          payee: entry.payee,
-          purpose: entry.purpose,
-          bookedOn: journal.bookedOn,
+          entryId: entry.id,
+          about: {
+            id: journal.id,
+            kind: entry.kind,
+            payee: entry.payee,
+            purpose: entry.purpose,
+            bookedOn: journal.bookedOn,
+          },
         })
         .from(journal)
         .innerJoin(entry, eq(journal.source, sql`'entry:' || ${entry.id}`))
         .where(inArray(journal.id, wrongIds))
     : [];
+  const parts = await tx.db
+    .select({ entryId: entryPart.entryId, id: fund.id, name: fund.name, pence: entryPart.pence })
+    .from(entryPart)
+    .innerJoin(fund, eq(fund.id, entryPart.fundId))
+    .where(inArray(entryPart.entryId, [...rows.map((r) => r.id), ...wrong.map((w) => w.entryId)]))
+    .orderBy(asc(fund.name));
+  const claimIds = rows.flatMap((r) => (r.claimId ? [r.claimId] : []));
+  const claims = claimIds.length
+    ? await claimViews(tx, await tx.db.select().from(claim).where(inArray(claim.id, claimIds)))
+    : [];
   const name = await namesOf(tx, rows.flatMap(peopleOf));
   return rows.map((r) => {
     const item = items.find((i) => i.id === r.itemId);
+    const paid = claims.find((c) => c.id === r.claimId);
+    const corrected = wrong.find((w) => w.about.id === r.corrects);
     return {
       id: r.id,
       kind: r.kind,
@@ -397,14 +408,16 @@ async function entryViews(tx: SiteTx, rows: EntryRow[]) {
       payee: r.payee,
       purpose: r.purpose,
       parts: parts
-        .filter((p) => p.entryId === r.id)
+        .filter((p) => p.entryId === (corrected?.entryId ?? r.id))
         .map((p) => ({ fund: { id: p.id, name: p.name }, pence: p.pence })),
       item:
         item && r.itemAccount
           ? { id: item.id, kind: item.kind, pence: item.pence, account: r.itemAccount }
           : null,
-      claimId: r.claimId,
-      corrects: wrong.find((w) => w.id === r.corrects) ?? null,
+      claim: paid
+        ? { id: paid.id, sentOn: paid.sentOn, asksPence: paid.asksPence, paidPence: paid.paidPence }
+        : null,
+      corrects: corrected?.about ?? null,
       ...checked(tx, r, name),
     };
   });

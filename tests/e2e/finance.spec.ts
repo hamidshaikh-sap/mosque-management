@@ -26,11 +26,18 @@ test.beforeEach(() => {
 });
 test.afterEach(() => expect(faults.flat()).toEqual([]));
 
-async function staff(world: World, browser: Browser, name: string, role: Role, at = NOW) {
-  const token = await world.person(name, [{ role, at: 'a1' }]);
+async function staff(
+  world: World,
+  browser: Browser,
+  name: string,
+  role: Role,
+  at = NOW,
+  site: 'a1' | 'a2' = 'a1',
+) {
+  const token = await world.person(name, [{ role, at: site }]);
   const page = await colleague(world, browser, token, at);
   faults.push(watch(page));
-  await page.goto(STAFF);
+  await page.goto(`/sites/${IDS[site]}`);
   await page.getByRole('link', { name: 'Sign in' }).click();
   await expect(page.getByText(name).first()).toBeVisible();
   return page;
@@ -58,13 +65,13 @@ const open = async (page: Page, part: string) => {
 const send = (page: Page) => button(page, 'Send it to the reviewer').click();
 
 /** The reviewer looks at one part, agrees to one record, and sees that it counts. */
-async function approve(page: Page, part: string, name: string, gain = false) {
+async function approve(page: Page, part: string, name: string, gain?: 'payment' | 'correction') {
   await open(page, part);
   await button(page, `Approve: ${name}`).click();
   if (gain) {
     await button(page, 'Approve it').click();
-    await expect(page.getByText('Tick this to approve the payment.')).toBeVisible();
-    await page.getByLabel('My family and I gain nothing from this payment').check();
+    await expect(page.getByText(`Tick this to approve the ${gain}.`)).toBeVisible();
+    await page.getByLabel(`My family and I gain nothing from this ${gain}`).check();
   }
   // The button goes at once, and what follows needs the answer.
   const answer = page.waitForResponse((r) => r.request().method() === 'POST');
@@ -323,7 +330,7 @@ test('from an empty book to a bank statement that two people agree to', async ({
   await button(treasurer, 'Remove fund 2').click();
   await send(treasurer);
   await expect(says(treasurer, 'Payment out: Example Roofers')).toBeVisible();
-  await approve(reviewer, 'entries', 'Payment out, £10.00', true);
+  await approve(reviewer, 'entries', 'Payment out, £10.00', 'payment');
   await open(treasurer, '');
   const row = treasurer.getByRole('row', { name: /General fund/ });
   await expect(row).toContainText('£13.50');
@@ -341,6 +348,8 @@ test('from an empty book to a bank statement that two people agree to', async ({
   await expect(says(treasurer, 'The lines lead to £23.50, but')).toBeVisible();
   await button(treasurer, 'Enter it').click();
   await expect(field(treasurer, 'Lines')).toBeVisible();
+  await field(treasurer, 'Lines').fill('05/07/2027\tPAYOUT\t0.01\n'.repeat(2001));
+  await expect(says(treasurer, 'One statement holds up to 2,000 lines.')).toBeVisible();
   await field(treasurer, 'Lines').fill('05/07/2027\tPAYOUT\t23.50\n05/07/2027\tRENT\t1.00');
   await expect(says(treasurer, 'The lines lead to the closing balance of £24.50.')).toBeVisible();
   await accessible(treasurer);
@@ -351,10 +360,13 @@ test('from an empty book to a bank statement that two people agree to', async ({
   await button(treasurer, /^It is Deposit at the bank/).click();
   await expect(button(treasurer, 'Open (1)')).toBeVisible();
   await button(treasurer, 'It is not in the book: RENT').click();
+  await field(treasurer, 'Why the book does not have it').fill('...');
+  await button(treasurer, 'Save').click();
+  await expect(says(treasurer, 'Say it in a few words.')).toBeVisible();
   await field(treasurer, 'Why the book does not have it').fill('Rent for the side hall');
   await button(treasurer, 'Save').click();
   await expect(says(treasurer, 'Some entries in the book are not on the statement')).toBeVisible();
-  await button(treasurer, /^Explain/).click();
+  await button(treasurer, /^Explain\s?:/).click();
   await field(treasurer, 'Why the bank does not show it yet').fill('Leaves the bank tomorrow');
   await button(treasurer, 'Save').click();
   await expect(says(treasurer, 'Every line and every entry has an answer.')).toBeVisible();
@@ -373,6 +385,14 @@ test('from an empty book to a bank statement that two people agree to', async ({
   await send(treasurer);
   await expect(button(treasurer, 'Take it back')).toBeVisible();
   await reviewer.reload();
+  // What nobody matched comes first, with who explained it.
+  const gap = 'Explained, but not matched: 1 line of the bank (£1.00) and 1 entry of the book';
+  await expect(says(reviewer, gap)).toBeVisible();
+  await expect(says(reviewer, 'the bank has £24.50, and the book has £13.50')).toBeVisible();
+  await expect(button(reviewer, 'Explained (1)')).toHaveAttribute('aria-pressed', 'true');
+  const hall = 'Not in the book: Rent for the side hall · Tariq Treasurer';
+  await expect(says(reviewer, hall)).toBeVisible();
+  await expect(says(reviewer, 'PAYOUT')).toHaveCount(0);
   await button(reviewer, 'Approve: this statement').click();
   await accessible(reviewer);
   await button(reviewer, 'Approve it').click();
@@ -387,7 +407,8 @@ test('from an empty book to a bank statement that two people agree to', async ({
   await send(treasurer);
   await open(reviewer, 'entries');
   await expect(says(reviewer, 'It takes back “Payment out: Example Roofers” of')).toBeVisible();
-  await approve(reviewer, 'entries', 'Correction, £10.00');
+  await expect(says(reviewer, 'General fund: £10.00')).toBeVisible();
+  await approve(reviewer, 'entries', 'Correction, £10.00', 'correction');
   await treasurer.reload();
   await expect(says(treasurer, 'Corrected by an opposite entry.')).toBeVisible();
   await expect(treasurer.getByRole('heading', { level: 2, name: /^Correction/ })).toBeVisible();
@@ -442,6 +463,9 @@ test('Gift Aid: the names open on request, and HMRC’s answer goes into the boo
   await field(treasurer, 'Where you saw it').fill('HMRC letter of 5 July');
   await send(treasurer);
   await expect(field(treasurer, 'Where you saw it')).toHaveCount(0);
+  await open(reviewer, 'entries');
+  const asked = 'The claim sent on Mon 5 Jul 2027 asked for £20.00. The book has £0.00 of it';
+  await expect(says(reviewer, asked)).toBeVisible();
   await approve(reviewer, 'entries', 'Gift Aid received, £20.00');
   await open(treasurer, 'gift-aid');
   await expect(says(treasurer, 'HMRC has paid £20.00')).toBeVisible();
@@ -466,6 +490,50 @@ test('Gift Aid: the names open on request, and HMRC’s answer goes into the boo
   await pass(world, [treasurer], 9 * 60 + 10);
   await expect(says(treasurer, 'nobody used this page for ten minutes')).toBeVisible();
   await expect(treasurer.getByText('Sentinel').filter({ visible: true })).toHaveCount(0);
+});
+
+test('test money and real money never look alike', async ({ world, browser, page: phone }) => {
+  await sameClock(world, phone, NOW);
+  await world.finance('a1');
+  await world.finance('a2', { realMoney: true });
+  const treasurer = await staff(world, browser, 'Tariq Treasurer', 'treasurer');
+  for (const part of ['', 'giving', 'entries', 'bank', 'gift-aid', 'book']) {
+    await open(treasurer, part);
+    await expect(says(treasurer, 'Test mode. No real money moves'), part).toBeVisible();
+  }
+  await treasurer.emulateMedia({ media: 'print' });
+  await expect(says(treasurer, 'Test mode. No real money moves')).toBeVisible();
+
+  // This book is for real money, and the platform runs in test mode.
+  await phone.goto(GIVE.replace('example-north', 'example-west'));
+  await expect(says(phone, 'You cannot give here at the moment')).toBeVisible();
+  const other = await staff(world, browser, 'Wafa West', 'treasurer', NOW, 'a2');
+  await other.goto(`/sites/${IDS.a2}/money/entries`);
+  await expect(says(other, 'This book is for real money, but')).toBeVisible();
+  await accessible(other);
+});
+
+test('nobody is told that nothing was paid when nobody knows', async ({ world, page: phone }) => {
+  await sameClock(world, phone, NOW);
+  await world.finance('a1');
+  await phone.goto(GIVE);
+  await phone.getByLabel('Amount in pounds').fill('30');
+  // The answer gets lost on the way, after the payment page was opened.
+  await phone.route('**/gifts', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await button(phone, 'Continue').click();
+  await expect(button(phone, 'Continue')).toBeEnabled();
+  await phone.unroute('**/gifts');
+  world.company.fail(...Array.from({ length: 3 }, () => ({ status: 500, code: 'down' })));
+  await button(phone, 'Continue').click();
+  await expect(says(phone, 'We do not know yet whether this gift was paid.')).toBeVisible();
+  await expect(says(phone, 'Nothing was paid')).toHaveCount(0);
+  // The same form again opens the same page, not a second one.
+  await button(phone, 'Continue').click();
+  await expect(link(phone, 'Go to the payment page')).toBeVisible();
+  expect(world.company.events(ACCOUNT)).toEqual([]);
 });
 
 test('no other role reaches the money, and each of the two sees only their own buttons', async ({

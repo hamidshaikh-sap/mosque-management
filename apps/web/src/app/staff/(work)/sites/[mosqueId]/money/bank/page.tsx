@@ -3,7 +3,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { MoneyEntryInput, ProblemExplanation, StatementInput } from '@mosque/contracts';
+import {
+  MoneyEntryInput,
+  ProblemExplanation,
+  STATEMENT_LINES,
+  StatementInput,
+} from '@mosque/contracts';
 import { ITEM_ACCOUNTS, pounds, readStatement } from '@mosque/domain';
 import {
   AreaField,
@@ -165,6 +170,7 @@ function StatementForm({
   const [opening, closing, pasted] = form.watch(['opening', 'closing', 'pasted']);
   const { rows, wrong } = readStatement(pasted);
   const sum = statementSum(rows, opening, closing);
+  const tooMany = rows.length > STATEMENT_LINES;
   const amountWrong = `${AMOUNT_WRONG} Write a minus sign in front if it is below zero.`;
   return (
     <form
@@ -221,7 +227,9 @@ function StatementForm({
         error={
           wrong.length
             ? `Nobody can read ${wrong.length === 1 ? 'line' : 'lines'} ${wrong.slice(0, 10).join(', ')}${wrong.length > 10 ? ' and more' : ''}. Each needs a date, some words and one amount.`
-            : undefined
+            : tooMany
+              ? `One statement holds up to ${STATEMENT_LINES.toLocaleString('en-GB')} lines. Enter fewer days at once.`
+              : undefined
         }
       />
       <div aria-live="polite" className="mb-4 empty:hidden">

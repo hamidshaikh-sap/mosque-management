@@ -9,7 +9,14 @@ import { child, introduction } from './schema/education.js';
 import { appointment, loan } from './schema/facilities.js';
 import { declaration, event as moneyEvent, gift, recipient } from './schema/finance.js';
 import { helper, registration } from './schema/participation.js';
-import { invitation, loginAttempt, moduleState, mosque, session } from './schema/registry.js';
+import {
+  invitation,
+  loginAttempt,
+  moduleState,
+  mosque,
+  organisation,
+  session,
+} from './schema/registry.js';
 import { requireOpenSite, setContext, type Module, type Tx } from './scoped-tx.js';
 
 export interface WaitingEvent {
@@ -129,8 +136,8 @@ export class WorkerDatabase {
   }
 
   /**
-   * Every site, or every one with one of these services switched on, for a round of checks. Each
-   * check then opens its own transaction.
+   * Every open site, or every one with one of these services switched on, for a round of checks.
+   * Each check then opens its own transaction.
    */
   sites(...services: Module[]): Promise<{ orgId: string; mosqueId: string }[]> {
     return this.root.transaction(async (db) => {
@@ -138,9 +145,11 @@ export class WorkerDatabase {
       return db
         .select({ orgId: mosque.orgId, mosqueId: mosque.id })
         .from(mosque)
+        .innerJoin(organisation, eq(organisation.id, mosque.orgId))
         .where(
           and(
             eq(mosque.status, 'listed'),
+            eq(organisation.status, 'verified'),
             services.length
               ? sql`exists (select from ${moduleState} where ${moduleState.mosqueId} = ${mosque.id}
                   and ${inArray(moduleState.module, services)} and ${moduleState.enabled})`
@@ -176,8 +185,11 @@ export class WorkerDatabase {
     });
   }
 
-  /** Every payment account that was ever approved. An old one still sends refunds and deposits. */
-  moneySites(): Promise<MoneySite[]> {
+  /**
+   * Every payment account that was ever approved, in test mode or for real money. An old one still
+   * sends refunds and deposits.
+   */
+  moneySites(test: boolean): Promise<MoneySite[]> {
     return this.root.transaction(async (db) => {
       await setContext(db, { scope: 'relay' });
       return db
@@ -187,7 +199,7 @@ export class WorkerDatabase {
           account: recipient.providerAccount,
         })
         .from(recipient)
-        .where(eq(recipient.result, 'approved'))
+        .where(and(eq(recipient.result, 'approved'), eq(recipient.test, test)))
         .orderBy(recipient.mosqueId, recipient.providerAccount);
     });
   }

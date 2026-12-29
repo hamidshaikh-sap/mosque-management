@@ -246,7 +246,11 @@ export const statementQuery = (mosqueId: string, statementId: string) =>
         }),
       ),
   });
-export const linesQuery = (mosqueId: string, statementId: string, view: 'open' | 'all') =>
+export const linesQuery = (
+  mosqueId: string,
+  statementId: string,
+  view: 'open' | 'explained' | 'all',
+) =>
   infiniteQueryOptions({
     queryKey: [...statementKey(mosqueId, statementId), 'lines', view],
     ...paged,

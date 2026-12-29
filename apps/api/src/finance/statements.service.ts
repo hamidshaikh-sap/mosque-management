@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import type { routes } from '@mosque/contracts';
 import { Database, once, type Credential, type SiteTx } from '@mosque/db';
 import { openItem, statement, statementLine } from '@mosque/db/schema/finance';
 import type { InputOf } from '../http/endpoint.js';
 import { ApiProblem, notFound } from '../http/problem.js';
 import { decodeCursor, namesOf, pageOf, UUID, type Paging } from '../registry/shared.js';
-import { checked, explain, peopleOf, preparedNow } from './shared.js';
+import { checked, explain, preparedNow } from './shared.js';
 
 type StatementInput = InputOf<typeof routes.enterStatement>['body'];
 type Answer = InputOf<typeof routes.answerStatementLine>['body'];
@@ -80,7 +80,7 @@ export class StatementsService {
     credential: Credential,
     mosqueId: string,
     statementId: string,
-    query: Paging & { view: 'open' | 'all' },
+    query: Paging & { view: 'open' | 'explained' | 'all' },
   ) {
     return this.read(credential, mosqueId, async (tx) => {
       await oneStatement(tx, statementId);
@@ -94,7 +94,9 @@ export class StatementsService {
             after ? gt(statementLine.id, after) : undefined,
             query.view === 'open'
               ? and(isNull(statementLine.journalId), isNull(statementLine.explanation))
-              : undefined,
+              : query.view === 'explained'
+                ? isNotNull(statementLine.explanation)
+                : undefined,
           ),
         )
         .orderBy(asc(statementLine.id))
@@ -115,6 +117,10 @@ export class StatementsService {
         where l.statement_id = ${statementId}
           and l.id = any(${sql.param(rows.map((r) => r.id))}::uuid[])
         order by l.id, abs(j.booked_on - l.on_day), j.id`);
+      const name = await namesOf(
+        tx,
+        rows.map((r) => r.answeredBy),
+      );
       return {
         items: rows.map((r) => {
           const own = matches.filter((m) => m.line_id === r.id);
@@ -126,6 +132,7 @@ export class StatementsService {
             pence: r.pence,
             match: chosen ? bookView(chosen) : null,
             explanation: r.explanation,
+            answeredBy: r.answeredBy && name(r.answeredBy),
             could: own.filter((m) => !m.chosen).map(bookView),
           };
         }),
@@ -157,17 +164,25 @@ export class StatementsService {
     return this.read(credential, mosqueId, async (tx) => {
       await oneStatement(tx, statementId);
       const after = decodeCursor(paging.cursor, UUID);
-      const { rows } = await tx.db.execute<Found & { pence: string; explanation: string | null }>(
-        sql`select j.id, j.kind, j.booked_on, ${LABEL}, app.at_the_bank(j.id) as pence, o.explanation
+      const { rows } = await tx.db.execute<
+        Found & { pence: string; explanation: string | null; explained_by: string | null }
+      >(
+        sql`select j.id, j.kind, j.booked_on, ${LABEL}, app.at_the_bank(j.id) as pence,
+          o.explanation, o.explained_by
           ${NOT_ON_IT(statementId)} ${after ? sql`and j.id > ${after}` : sql``}
           order by j.id limit ${paging.limit + 1}`,
       );
       const page = pageOf(rows, paging.limit);
+      const name = await namesOf(
+        tx,
+        page.rows.map((r) => r.explained_by),
+      );
       return {
         items: page.rows.map((r) => ({
           ...bookView(r),
           pence: Number(r.pence),
           explanation: r.explanation,
+          explainedBy: r.explained_by && name(r.explained_by),
         })),
         nextCursor: page.nextCursor,
       };
@@ -290,16 +305,40 @@ async function statementView(tx: SiteTx, r: StatementRow) {
   const { rows } = await tx.db.execute<{
     lines: number;
     open_lines: number;
+    explained_lines: number;
+    lines_pence: string;
+    line_people: string[];
     open_entries: number;
+    explained_entries: number;
+    entries_pence: string;
+    entry_people: string[];
+    book_pence: string;
     gap: string | null;
-  }>(sql`select
-    (select count(*)::int from ${statementLine} where statement_id = ${r.id}) as lines,
-    (select count(*)::int from ${statementLine} where statement_id = ${r.id}
-      and num_nonnulls(journal_id, explanation) = 0) as open_lines,
-    (select count(*)::int ${NOT_ON_IT(r.id)} and o.journal_id is null) as open_entries,
-    ${open ? sql`app.statement_gap(${r.id})` : sql`null::text`} as gap`);
+  }>(sql`select l.*, e.*,
+    (select coalesce(sum(b.pence), 0) from finance.line b join finance.journal j on j.id = b.journal_id
+      where b.account = 'bank' and j.booked_on <= ${r.toOn}) as book_pence,
+    ${open ? sql`app.statement_gap(${r.id})` : sql`null::text`} as gap
+    from (select count(*)::int as lines,
+        count(*) filter (where num_nonnulls(journal_id, explanation) = 0)::int as open_lines,
+        count(explanation)::int as explained_lines,
+        coalesce(sum(pence) filter (where explanation is not null), 0) as lines_pence,
+        coalesce(array_agg(distinct answered_by) filter (where answered_by is not null), '{}') as line_people
+        from ${statementLine} where statement_id = ${r.id}) l,
+      (select count(*) filter (where o.journal_id is null)::int as open_entries,
+        count(o.journal_id)::int as explained_entries,
+        coalesce(sum(app.at_the_bank(j.id)) filter (where o.journal_id is not null), 0) as entries_pence,
+        coalesce(array_agg(distinct o.explained_by) filter (where o.explained_by is not null), '{}') as entry_people
+        ${NOT_ON_IT(r.id)}) e`);
   const [counted] = rows;
-  const name = await namesOf(tx, peopleOf(r));
+  if (!counted) throw new Error('The statement was not counted');
+  const workers = [
+    ...new Set(
+      [r.preparedBy, r.readyBy, ...counted.line_people, ...counted.entry_people].filter(
+        (id) => id !== null,
+      ),
+    ),
+  ];
+  const name = await namesOf(tx, [...workers, r.reviewedBy]);
   return {
     id: r.id,
     fromOn: r.fromOn,
@@ -314,10 +353,19 @@ async function statementView(tx: SiteTx, r: StatementRow) {
           ? ('ready' as const)
           : ('matching' as const),
     note: r.note,
-    gap: counted?.gap ?? null,
-    lines: counted?.lines ?? 0,
-    openLines: counted?.open_lines ?? 0,
-    openEntries: counted?.open_entries ?? 0,
+    gap: counted.gap,
+    lines: counted.lines,
+    openLines: counted.open_lines,
+    openEntries: counted.open_entries,
+    explained: {
+      lines: counted.explained_lines,
+      linesPence: Number(counted.lines_pence),
+      entries: counted.explained_entries,
+      entriesPence: Number(counted.entries_pence),
+    },
+    bookPence: Number(counted.book_pence),
+    workedBy: workers.map(name),
     ...checked(tx, r, name),
+    mine: workers.includes(tx.actor.personId),
   };
 }

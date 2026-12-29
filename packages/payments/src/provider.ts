@@ -110,16 +110,20 @@ export class Provider {
     return { ref: session.id, url };
   }
 
-  /** Close a page so that nobody can pay on it any more. A page that is paid or closed stays so. */
-  async closePage(ref: string): Promise<'closed' | 'was_not_open'> {
+  /**
+   * Close a page so that nobody can pay on it any more. Nobody paid on one that was closed now, or
+   * that had `expired`. Somebody went through one that is `complete`.
+   */
+  async closePage(ref: string): Promise<'closed' | 'expired' | 'complete'> {
     try {
       await this.ask(() => this.stripe.checkout.sessions.expire(ref));
       return 'closed';
     } catch (error) {
       // They refuse to close a page that is not open. Ask what it is, instead of reading the words.
       const session = await this.ask(() => this.stripe.checkout.sessions.retrieve(ref));
-      if (session.status === 'open') throw error;
-      return 'was_not_open';
+      if (session.status === 'expired') return 'expired';
+      if (session.status === 'complete') return 'complete';
+      throw error;
     }
   }
 

@@ -1,5 +1,5 @@
 import { atSite, enableModule, IDS, insertFinance, siteOf } from '@mosque/db/testing';
-import { factsOf, Payments, PAYMENT_SETTINGS } from '@mosque/payments';
+import { factsOf, Payments, PAYMENT_SETTINGS, Provider } from '@mosque/payments';
 import { startStandIn, type StandIn, type StandInEvent } from '@mosque/payments/stand-in';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -346,9 +346,15 @@ describe('money that goes back', () => {
     const nobody = structuredClone(event);
     nobody.id = 'evt_nobody';
     nobody.data.object.payment_intent = null;
-    await arrive(event, nobody);
+    // Signed for another account, but about our payment.
+    const other = { ...(await company.refund(page, 1_000, { quiet: true })).event, account: OTHER };
+    await arrive(event, nobody, other);
     await post();
-    expect(await states()).toMatchObject({ [event.id]: 'amount', evt_nobody: 'no_gift' });
+    expect(await states()).toMatchObject({
+      [event.id]: 'amount',
+      evt_nobody: 'no_gift',
+      [other.id]: 'other_account',
+    });
     expect(await book()).toHaveLength(1);
   });
 });
@@ -718,6 +724,70 @@ describe('payment pages', () => {
     expect(status(page)).toBe('expired');
   });
 
+  it('close when the whole operator is suspended, and nobody there is written to', async () => {
+    const { page } = await gift(1_000);
+    expect(await w.worker.database.sites()).toHaveLength(3);
+    await w.t.admin.query(`update registry.organisation set status = 'suspended' where id = $1`, [
+      A1.orgId,
+    ]);
+    await w.worker.moneyRounds();
+    expect(status(page)).toBe('expired');
+    expect(await w.worker.database.sites()).toEqual([siteOf('b1')]);
+  });
+
+  it('close ten at a time, and one that cannot be closed does not keep the others open', async () => {
+    const pages: string[] = [];
+    for (let i = 0; i < 25; i++) pages.push((await gift(100)).page);
+    const real = Object.getOwnPropertyDescriptor(Provider.prototype, 'closePage')?.value as (
+      this: Provider,
+      ref: string,
+    ) => ReturnType<Provider['closePage']>;
+    let [running, most] = [0, 0];
+    const close = vi.spyOn(Provider.prototype, 'closePage').mockImplementation(async function (
+      this: Provider,
+      ref: string,
+    ) {
+      most = Math.max(most, ++running);
+      await new Promise((r) => setTimeout(r, 5));
+      running -= 1;
+      if (ref === pages[3]) throw new Error('no answer');
+      return real.call(this, ref);
+    });
+    await stop();
+    await w.worker.moneyRounds();
+    expect(most).toBe(10);
+    const still = () => pages.filter((p) => status(p) === 'open');
+    expect(still()).toEqual([pages[3]]);
+    const waiting = () => as(`select id from finance.gift where status = 'started'`);
+    expect(await waiting()).toHaveLength(1);
+    close.mockRestore();
+    await w.worker.moneyRounds();
+    expect([still(), await waiting()]).toEqual([[], []]);
+  });
+
+  it('that ran out by themselves are not asked about twice', async () => {
+    const { id: ended, page } = await gift(1_000);
+    await new Payments(Settings.parse(company.settings)).for(ACCOUNT)?.closePage(page);
+    await stop();
+    await w.worker.moneyRounds();
+    expect(await giftRow(ended)).toMatchObject({ status: 'expired' });
+  });
+
+  it('of the other mode, test or real, are left alone, and so is their book', async () => {
+    const { page } = await gift(1_000);
+    await arrive(await company.pay(page, { quiet: true }));
+    // Its charity was entered for real money, and this worker has a key for test mode.
+    await w.t.admin.query('alter table finance.recipient disable trigger user');
+    await w.t.admin.query('update finance.recipient set test = false');
+    const calls = company.calls.length;
+    await w.worker.moneyRounds();
+    expect(await w.worker.handle({ event: await w.event('a1', 'money.arrived', {}) })).toEqual({
+      skipped: 'nothing_to_do',
+    });
+    expect(company.calls).toHaveLength(calls);
+    expect(await book()).toEqual([]);
+  });
+
   it('are not asked about again once none of them can be open', async () => {
     const { page } = await gift(1_000);
     await stop();
@@ -801,5 +871,11 @@ describe('what staff hear about it', () => {
     await w.worker.round();
     expect(mails().map((m) => m.to.split('@')[0])).toEqual(['both', 'tre']);
     expect(mails()[0]?.text).not.toMatch(/deposit|bank|£|payment company/i);
+    // Refunds and deposits go on after giving is switched off, and so do their questions.
+    await as(`update registry.module_state set enabled = false where module = 'finance'`);
+    w.setNow(new Date(START.getTime() + 4 * DAY + HOUR));
+    w.outgoing.length = 0;
+    await w.worker.round();
+    expect(mails().map((m) => m.to.split('@')[0])).toEqual(['both', 'tre']);
   });
 });

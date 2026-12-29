@@ -256,7 +256,7 @@ const BODIES: Record<string, unknown> = {
     purpose: 'Example',
   },
   'post /v1/mosques/{mosqueId}/finance/payment-problems/{eventId}/explanation': {
-    explanation: 'Example',
+    explanation: 'Bank charges',
   },
   'patch /v1/mosques/{mosqueId}/finance/claims/{claimId}': { held: true },
   'post /v1/mosques/{mosqueId}/finance/statements': {
@@ -268,7 +268,7 @@ const BODIES: Record<string, unknown> = {
   },
   'put /v1/mosques/{mosqueId}/finance/statements/{statementId}/lines/{lineId}': { open: true },
   'put /v1/mosques/{mosqueId}/finance/statements/{statementId}/entries/{journalId}': {
-    explanation: 'Example',
+    explanation: 'Bank charges',
   },
   'post /v1/mosques/{mosqueId}/finance/statements/{statementId}/state': { to: 'ready' },
   'post /v1/mosques/{mosqueId}/finance/statements/{statementId}/return': { note: 'Example' },

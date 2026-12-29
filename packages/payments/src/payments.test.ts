@@ -88,11 +88,11 @@ describe('a payment page', () => {
   it('closes once, and a page that was paid stays paid', async () => {
     const page = await provider.openPage(request());
     expect(await provider.closePage(page.ref)).toBe('closed');
-    expect(await provider.closePage(page.ref)).toBe('was_not_open');
+    expect(await provider.closePage(page.ref)).toBe('expired');
     await expect(company.pay(page.ref)).rejects.toThrow('closed');
     const paid = await provider.openPage(request({ gift: GIFT.replace(/1$/, '2') }));
     await company.pay(paid.ref);
-    expect(await provider.closePage(paid.ref)).toBe('was_not_open');
+    expect(await provider.closePage(paid.ref)).toBe('complete');
     expect(company.session(paid.ref).status).toBe('complete');
   });
 
