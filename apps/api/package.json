@@ -34,5 +34,15 @@
     "unplugin-swc": "catalog:",
     "vitest": "catalog:",
     "@types/oidc-provider": "catalog:"
+  },
+  "exports": {
+    "./app": {
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    }
   }
 }

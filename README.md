@@ -43,6 +43,12 @@ pnpm check
 
 This runs formatting, types, lint, module boundaries, contract drift, migration drift and all tests. The database tests start their own PostgreSQL 18 in Docker.
 
+```bash
+pnpm test:e2e
+```
+
+This builds the site and drives it in a real browser, with a clock the test controls.
+
 ## Find your way around
 
 | Folder               | Contents                                                                                                                                                 |

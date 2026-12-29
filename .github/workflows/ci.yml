@@ -38,6 +38,18 @@ jobs:
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm build:packages
       - run: pnpm test
+  browser:
+    name: Browser and accessibility tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: pnpm --filter @mosque/tests exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
   security:
     name: Dependencies and secrets
     runs-on: ubuntu-latest
