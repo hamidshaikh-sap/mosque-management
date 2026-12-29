@@ -373,7 +373,7 @@ export const plain = (text: string) =>
   new RegExp(
     text
       .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      .replace(/£?\d(?:[\d:,]|\\\.\d)*/g, (n) => `\u2066?${n}\u2069?`),
+      .replace(/£?\d(?:\d|(?:[:,]|\\\.)\d)*/g, (n) => `\u2066?${n}\u2069?`),
   );
 
 /** The device slept, or the test only needs the end: jump, firing each timer once at most. */

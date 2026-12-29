@@ -66,7 +66,10 @@ async function approve(page: Page, part: string, name: string, gain = false) {
     await expect(page.getByText('Tick this to approve the payment.')).toBeVisible();
     await page.getByLabel('My family and I gain nothing from this payment').check();
   }
+  // The button goes at once, and what follows needs the answer.
+  const answer = page.waitForResponse((r) => r.request().method() === 'POST');
   await button(page, 'Approve it').click();
+  expect((await answer).ok()).toBe(true);
   await expect(button(page, `Approve: ${name}`)).toHaveCount(0);
   await expect(button(page, 'Approve it')).toHaveCount(0);
 }
@@ -457,7 +460,10 @@ test('Gift Aid: the names open on request, and HMRC’s answer goes into the boo
   await expect(treasurer.getByText(/Withdrawn \d\d:\d\d, Mon 5 Jul 2027/)).toBeVisible();
 
   // The page hides what it shows when somebody walks away from it.
-  await pass(world, [treasurer], 10 * 60 + 10);
+  await pass(world, [treasurer], 60);
+  // A page that scrolls by itself, because something on it changed, is not a person.
+  await treasurer.evaluate(() => scrollBy(0, scrollY ? -1 : 1));
+  await pass(world, [treasurer], 9 * 60 + 10);
   await expect(says(treasurer, 'nobody used this page for ten minutes')).toBeVisible();
   await expect(treasurer.getByText('Sentinel').filter({ visible: true })).toHaveCount(0);
 });

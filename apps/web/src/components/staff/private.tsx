@@ -5,7 +5,8 @@ import { PageHead } from './kit';
 
 /** Ten minutes without a touch, and nobody may be there any more. */
 const AWAY_MS = 10 * 60_000;
-const SIGNS = ['pointerdown', 'pointermove', 'keydown', 'scroll'] as const;
+/** What only a person does. A page also scrolls by itself, when something on it changes. */
+const SIGNS = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
 
 /**
  * Names, numbers and notes, hidden when nobody uses the page. What was typed stays. The page also
