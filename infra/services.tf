@@ -35,13 +35,13 @@ locals {
     }
     # Not a service. A person starts it for one command and it ends.
     migrate = {
-      cpu      = 256, memory = 512, copies = 0, port = null, health = null
+      cpu      = 256, memory = 512, copies = 0, port = null, health = ""
       settings = {}
       secrets  = ["DATABASE_OWNER_URL"]
     }
     # The same image with the administrator's address: first set-up and restores.
     administer = {
-      cpu      = 256, memory = 512, copies = 0, port = null, health = null
+      cpu      = 256, memory = 512, copies = 0, port = null, health = ""
       settings = {}
       secrets = [
         "DATABASE_ADMIN_URL", "DATABASE_OWNER_URL", "DATABASE_API_URL",
@@ -127,18 +127,19 @@ resource "aws_ecs_task_definition" "program" {
         awslogs-stream-prefix = each.key
       }
     }
-    }, each.value.port == null ? {} : {
-    portMappings = [{ containerPort = each.value.port, protocol = "tcp" }]
-    # The worker finishes the message it is sending before it stops.
-    stopTimeout = 60
-    healthCheck = {
-      command     = ["CMD", "node", "-e", format(local.health, each.value.health)]
-      interval    = 10
-      timeout     = 5
-      retries     = 3
-      startPeriod = 30
-    }
-  })])
+    }, { for key, value in {
+      portMappings = [{ containerPort = each.value.port, protocol = "tcp" }]
+      # The worker finishes the message it is sending before it stops.
+      stopTimeout = 60
+      healthCheck = {
+        command     = ["CMD", "node", "-e", format(local.health, each.value.health)]
+        interval    = 10
+        timeout     = 5
+        retries     = 3
+        startPeriod = 30
+      }
+      # Programs without a port run one command and end.
+  } : key => value if each.value.port != null })])
 }
 
 # The web servers find the API by name.
